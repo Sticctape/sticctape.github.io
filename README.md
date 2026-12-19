@@ -45,14 +45,18 @@ Mock controls for testing: `curl -X POST localhost:8787/__mock -d '{"down":true}
 The site deploys as the Worker `streeters-site` (see `wrangler.toml`). The API is its own Worker on the more specific
 route `streeter.cc/api/v2/*`, so both live on one domain.
 
-1. Make sure the `streeter-api` Worker is deployed first (see its own README).
+1. Make sure the `streeter-api` Worker is deployed and its smoke test passes (see its own README).
 2. `npx wrangler login` (opens a browser to sign in to Cloudflare, one time only).
-3. `npm run deploy` (builds, then uploads `dist/`). Wrangler prints a `*.workers.dev` URL: open it and check the
-   menu, library and sign in. Until the domain is moved, it talks to the API at `https://streeter.cc/api/v2`, so
-   add the workers.dev URL to the API's `ALLOWED_ORIGINS` if you want to test ordering there.
-4. Cutover: uncomment the `routes` block in `wrangler.toml` and run `npm run deploy` again. Then, in the GitHub repo
-   settings, turn off GitHub Pages (or leave it; DNS decides who serves streeter.cc).
-5. Rollback: `npx wrangler rollback`, or comment the route back out and redeploy.
+3. `npm install`, then `npm run deploy` (builds, then uploads `dist/`). Wrangler prints a `*.workers.dev` URL. Until
+   the domain moves, that copy talks to the API at `https://streeter.cc/api/v2`, so add the workers.dev origin to
+   the API's `ALLOWED_ORIGINS` to sign in or order there. Check home, menu, library, a cocktail, sign in, the queue.
+4. Cutover: uncomment the `routes` block in `wrangler.toml` and run `npm run deploy` again. Requests to
+   `streeter.cc/*` now go to this Worker, while the more specific `streeter.cc/api/*` (streeter-pos) and
+   `streeter.cc/api/v2/*` (streeter-api) routes keep winning for the API. No DNS record changes: the existing
+   proxied records stay, and GitHub Pages simply stops being reached.
+5. Rollback: comment the route back out and `npm run deploy` (GitHub Pages serves again, as long as `main` still has
+   the old site), or `npx wrangler rollback` to go back to an earlier version of this Worker.
+6. Once it has been stable for a while, turn off GitHub Pages in the repo settings.
 
 `public/_headers` adds security headers and long caching for hashed files; `public/_redirects` sends the old
 `*.html` URLs to their new homes. `public/CNAME` keeps GitHub Pages working until the cutover.

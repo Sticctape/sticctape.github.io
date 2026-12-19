@@ -13,4 +13,5 @@ html_handling = "auto-trailing-slash"
 # a more specific route such as streeter.cc/api/v2/* (streeter-api) still wins over this one.
 # routes = [
 #   { pattern = "streeter.cc/*", zone_name = "streeter.cc" },
+#   { pattern = "www.streeter.cc/*", zone_name = "streeter.cc" },  # only if www has a proxied (orange) DNS record
 # ]
