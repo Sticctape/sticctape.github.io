@@ -54,7 +54,7 @@ function render() {
             eager: n++ < 2,
             orderable,
             description: item.description ?? item.cocktail.description,
-            onOrder: d => startOrder({ ...d, image: item.cocktail?.image }),
+            onOrder: d => startOrder({ ...d, image: item.cocktail?.thumb || item.cocktail?.image }),
           })
           : plainMenuCard(item.name, item.description),
       )),

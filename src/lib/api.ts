@@ -83,7 +83,24 @@ export const login = (password: string) =>
   api<{ role: Role; token: string }>('/login', { method: 'POST', body: { password }, auth: false });
 
 export const getBar = (signal?: AbortSignal) => api<Bar>('/bar', { signal });
-export const getMenu = (signal?: AbortSignal) => api<Menu>('/menu', { signal });
+
+// Photo URLs are paths on the API host. Resolve them against API_BASE so a cross-origin base (local dev) works too.
+function photo(url: string | null | undefined) {
+  if (!url) return null;
+  try {
+    return /^https?:\/\//i.test(API_BASE) ? new URL(url, API_BASE).href : url;
+  } catch {
+    return null;
+  }
+}
+function withPhotos(c: Cocktail): Cocktail {
+  return { ...c, image: photo(c.image), thumb: photo(c.thumb), placeholder: c.placeholder || null };
+}
+
+export const getMenu = (signal?: AbortSignal) => api<Menu>('/menu', { signal }).then(m => ({
+  ...m,
+  categories: m.categories.map(cat => ({ ...cat, items: cat.items.map(i => ({ ...i, cocktail: i.cocktail && withPhotos(i.cocktail) })) })),
+}));
 
 export interface CocktailQuery {
   q?: string;
@@ -101,11 +118,11 @@ export function listCocktails(query: CocktailQuery, signal?: AbortSignal) {
   if (query.sort) p.set('sort', query.sort);
   if (query.page && query.page > 1) p.set('page', String(query.page));
   const qs = p.toString();
-  return api<CocktailPage>(`/cocktails${qs ? `?${qs}` : ''}`, { signal });
+  return api<CocktailPage>(`/cocktails${qs ? `?${qs}` : ''}`, { signal }).then(r => ({ ...r, data: r.data.map(withPhotos) }));
 }
 
 export const getCocktail = (slug: string, signal?: AbortSignal) =>
-  api<Cocktail>(`/cocktails/${encodeURIComponent(slug)}`, { signal });
+  api<Cocktail>(`/cocktails/${encodeURIComponent(slug)}`, { signal }).then(withPhotos);
 
 export const placeOrder = (body: { name: string; cocktail: string; qty: number; notes: string }) =>
   api<Order>('/orders', { method: 'POST', body });

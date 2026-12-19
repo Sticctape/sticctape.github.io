@@ -84,5 +84,7 @@ types the party password once and can order all night (8 hour session). Never pu
   licence stamp, so digits are excluded with `unicode-range` and fall back to a serif. Buy the commercial licence
   (Mans Greback) if the site ever becomes commercial, and drop in the full font to get its numbers back.
 - Body text is Inter (self-hosted from `@fontsource-variable/inter`).
-- `public/img/drinks/` holds the old glass illustrations, recoloured for the dark theme; the mock uses them as
-  cocktail photos and `glass-placeholder.webp` is the fallback when Bar Assistant has no photo.
+- `public/img/drinks/` holds the old glass illustrations, recoloured for the dark theme; the mock serves them as
+  cocktail photos at `/api/v2/photos/<slug>/<id>-<version>` (and `/thumb`), like the real API, and `glass-placeholder.webp`
+  is the fallback when Bar Assistant has no photo. Cards use `thumb`, the detail page uses `image`, and the
+  `placeholder` ThumbHash shows blurred until the photo loads.

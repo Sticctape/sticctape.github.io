@@ -2,7 +2,7 @@ import { site } from '../content/site';
 import { ApiError, friendlyError, getCocktail, getMenu } from '../lib/api';
 import { onBar } from '../lib/bar';
 import { tagList } from '../lib/cards';
-import { $, drinkImage, h, stateBlock, toast } from '../lib/dom';
+import { $, drinkMedia, h, stateBlock, toast } from '../lib/dom';
 import { startOrder } from '../lib/orders';
 import { canOrder, canSeeSpecs, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
@@ -66,10 +66,10 @@ function orderArea(c: Cocktail) {
     wrap.append(h('span', { class: 'badge badge--muted' }, 'On tonight\'s menu'), h('span', { class: 'muted' }, 'Ordering opens when the bar does.'));
   } else if (!canOrder(role)) {
     wrap.append(h('span', { class: 'badge badge--ok' }, 'On tonight\'s menu'),
-      h('button', { class: 'btn btn--primary', type: 'button', onclick: (() => openSignIn({ then: () => startOrder({ slug: c.slug, name: c.name, image: c.image }) })) as EventListener }, 'Sign in to order'));
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: (() => openSignIn({ then: () => startOrder({ slug: c.slug, name: c.name, image: c.thumb || c.image }) })) as EventListener }, 'Sign in to order'));
   } else {
     wrap.append(h('span', { class: 'badge badge--ok' }, 'On tonight\'s menu'),
-      h('button', { class: 'btn btn--primary btn--lg', type: 'button', onclick: (() => startOrder({ slug: c.slug, name: c.name, image: c.image })) as EventListener }, 'Order this'));
+      h('button', { class: 'btn btn--primary btn--lg', type: 'button', onclick: (() => startOrder({ slug: c.slug, name: c.name, image: c.thumb || c.image })) as EventListener }, 'Order this'));
   }
   return wrap;
 }
@@ -114,7 +114,8 @@ function render() {
   );
 
   host.replaceChildren(h('article', { class: 'detail' },
-    h('div', { class: 'detail__media' }, drinkImage(c.image, c.name, { eager: true })),
+    // Full-size photo; the thumb (usually cached from the cards) paints first over the ThumbHash blur.
+    drinkMedia('detail__media', { src: c.image || c.thumb, placeholder: c.placeholder, preview: c.thumb }, c.name, { eager: true }),
     body,
   ));
 }

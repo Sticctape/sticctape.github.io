@@ -35,7 +35,7 @@ function renderPreview() {
   const orderable = open && canOrder(getSession()?.role);
   host.replaceChildren(...items.map((item, i) =>
     item.cocktail
-      ? cocktailCard(item.cocktail, { eager: i < 2, orderable, onOrder: d => startOrder({ ...d, image: item.cocktail?.image }) })
+      ? cocktailCard(item.cocktail, { eager: i < 2, orderable, onOrder: d => startOrder({ ...d, image: item.cocktail?.thumb || item.cocktail?.image }) })
       : plainMenuCard(item.name, item.description),
   ));
 }

@@ -1,4 +1,4 @@
-import { drinkImage, h } from './dom';
+import { drinkMedia, h } from './dom';
 import type { Cocktail } from './types';
 
 export const cocktailUrl = (slug: string) => `/cocktail/?s=${encodeURIComponent(slug)}`;
@@ -25,7 +25,7 @@ let uid = 0;
 export function cocktailCard(c: Cocktail, opts: CardOptions = {}) {
   const titleId = `c-${c.slug}-${++uid}`;
   const card = h('article', { class: 'card', 'aria-labelledby': titleId },
-    h('div', { class: 'card__media' }, drinkImage(c.image, '', { eager: opts.eager })),
+    drinkMedia('card__media', { src: c.thumb || c.image, placeholder: c.placeholder }, '', { eager: opts.eager }),
   );
   const main = h('div', { class: 'card__main' },
     h('div', { class: 'card__body' },

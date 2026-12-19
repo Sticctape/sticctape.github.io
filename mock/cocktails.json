@@ -4,6 +4,7 @@
   "name": "Campfire in Georgia",
   "description": "Mezcal and peach-habanero shrub, served beside smoldering oak.",
   "image": "/img/drinks/campfire.webp",
+  "placeholder": "+RiCBQAkeId0iJ9Gd/2QdWQHB2mCeXeIeA==",
   "tags": [
    "Smoky",
    "Spicy"
@@ -57,6 +58,7 @@
   "name": "The Canon",
   "description": null,
   "image": "/img/drinks/canon.webp",
+  "placeholder": "+BiCBQAWiWaAi3pnVwZymPGoFgl0i5W2iA==",
   "tags": [
    "Bitter",
    "Citrusy"
@@ -118,6 +120,7 @@
   "name": "London Fog",
   "description": "Earl Grey, amaro and gin, shaken silky with egg white.",
   "image": "/img/drinks/londonfog.webp",
+  "placeholder": "+RiCBQARqSWKZo/k9kNlMFIKB5l4iXk3aA==",
   "tags": [
    "Herbal",
    "Creamy"
@@ -195,6 +198,7 @@
   "name": "Redzone Flip",
   "description": null,
   "image": "/img/drinks/redzone.webp",
+  "placeholder": "+RiCBQAji4K2CYvGt6N5b/mnBpp7h3pWeA==",
   "tags": [
    "Fruity",
    "Sweet"
@@ -256,6 +260,7 @@
   "name": "Knuckles Milk Punch",
   "description": null,
   "image": "/img/drinks/milkpunch.webp",
+  "placeholder": "+RiCBQAVyDlttZ9EeVuQlQZ6CyWGiVmEZw==",
   "tags": [
    "Sweet",
    "Creamy"
@@ -317,6 +322,7 @@
   "name": "Late Night in Oaxaca",
   "description": "Mezcal, reposado and coffee liqueur, stirred dark and smoky.",
   "image": "/img/drinks/lateoaxaca.webp",
+  "placeholder": "+RiCBQAneoWNgX8YiJN/b1QKByiHeIGYVw==",
   "tags": [
    "Smoky",
    "Bitter"
@@ -386,6 +392,7 @@
   "name": "Wedding Old Fashioned",
   "description": "Bourbon, banana and chocolate bitters. The drink from the wedding.",
   "image": "/img/drinks/wedding.webp",
+  "placeholder": "+RiCBQAlxUp6iGoG51aQlyBbBkd2eXRpZw==",
   "tags": [
    "Strong",
    "Sweet"
@@ -431,6 +438,7 @@
   "name": "Midnight Banana Flip",
   "description": null,
   "image": "/img/drinks/bananaflip.webp",
+  "placeholder": "+RiCBQAjh3d1mo/UiPpT6QmpCId5iYlHiA==",
   "tags": [
    "Creamy",
    "Sweet"
@@ -500,6 +508,7 @@
   "name": "Banana Stand",
   "description": null,
   "image": "/img/drinks/bananastand.webp",
+  "placeholder": "+RiCBQASiHiGXXn1mIV4UEkMB5iJd3Y5aA==",
   "tags": [
    "Strong",
    "Sweet"
@@ -561,6 +570,7 @@
   "name": "Bananarac",
   "description": null,
   "image": "/img/drinks/bananarac.webp",
+  "placeholder": "+RiCBQAVxDmLao94t9agDCj4RwlaaplVSQ==",
   "tags": [
    "Strong",
    "Bitter"
@@ -630,6 +640,7 @@
   "name": "Ashley's Ideal Daiquiri",
   "description": "Dark rum, lime and raspberry. Ashley's house daiquiri.",
   "image": "/img/drinks/idealdaiquiri.webp",
+  "placeholder": "+RiCBQAS+EV8SVqopVSABHEFB5h6iHlHdw==",
   "tags": [
    "Tart",
    "Sweet"
@@ -675,6 +686,7 @@
   "name": "The RUMantic",
   "description": null,
   "image": "/img/drinks/rumantic.webp",
+  "placeholder": "+RiCBQATi4FK+xyYsDfAVYDdB4mIeYlniA==",
   "tags": [
    "Tart",
    "Strong"
@@ -752,6 +764,7 @@
   "name": "Good 4 U",
   "description": null,
   "image": "/img/drinks/good4u.webp",
+  "placeholder": "+RiCBQAkjlOgeH1TZIVwawRnBlllinaIVw==",
   "tags": [
    "Tart",
    "Creamy"
@@ -805,6 +818,7 @@
   "name": "Pink Pony Club",
   "description": null,
   "image": "/img/drinks/ppclub.webp",
+  "placeholder": "+RiCBQAS/EWfVmP6UwRtDPBWB5p7l2g3dg==",
   "tags": [
    "Tart",
    "Creamy"
@@ -858,6 +872,7 @@
   "name": "Amelia",
   "description": null,
   "image": "/img/drinks/amelia.webp",
+  "placeholder": "+RiCBQASxxd6iG+ShpApibUJBpl6l3lXdw==",
   "tags": [
    "Tart",
    "Floral"
@@ -911,6 +926,7 @@
   "name": "Amaretto Sour",
   "description": null,
   "image": "/img/drinks/amarettosour.webp",
+  "placeholder": null,
   "tags": [
    "Tart",
    "Sweet"
@@ -964,6 +980,7 @@
   "name": "Corpse Reviver #2",
   "description": "Gin, Lillet, Cointreau and lemon with a whisper of absinthe.",
   "image": "/img/drinks/corpse.webp",
+  "placeholder": "+RiCBQAjtwmYaou36WBlRdBVB4iKeItWaA==",
   "tags": [
    "Herbal",
    "Tart"
@@ -1025,6 +1042,7 @@
   "name": "Corn and Oil",
   "description": null,
   "image": "/img/drinks/cornoil.webp",
+  "placeholder": "+RiCBQAW42pqRZwGmoCVhAaHBghHi3RIKA==",
   "tags": [
    "Bitter",
    "Tart"
@@ -1078,6 +1096,7 @@
   "name": "Final Ward",
   "description": "A rye twist on the Last Word: equal parts, sharp and herbal.",
   "image": "/img/drinks/finalward.webp",
+  "placeholder": "+BiCBQARqEZ5houX98b5nGr6B2iLeHtHaA==",
   "tags": [
    "Herbal",
    "Tart"
@@ -1131,6 +1150,7 @@
   "name": "Painkiller",
   "description": "Navy-strength tiki comfort with pineapple, orange and coconut.",
   "image": "/img/drinks/painkiller.webp",
+  "placeholder": "+RiCBQASZqpwjX9wlq3gOwYnCKiYaIhneA==",
   "tags": [
    "Sweet",
    "Tropical"
@@ -1200,6 +1220,7 @@
   "name": "Woodward Avenue",
   "description": null,
   "image": "/img/drinks/woodwardave.webp",
+  "placeholder": "+RiCBQAj5xd4fVrp92vGX+CMBoh7eHxWaA==",
   "tags": [
    "Sweet",
    "Dry"
@@ -1261,6 +1282,7 @@
   "name": "Tropic Night Watch",
   "description": null,
   "image": "/img/drinks/tropicnightwatch.webp",
+  "placeholder": "+RiCBQAn6WV+l3/GiAuTeiMHBxh1ioGJaA==",
   "tags": [
    "Sweet",
    "Dry"

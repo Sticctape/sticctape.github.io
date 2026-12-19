@@ -353,7 +353,20 @@ main { flex: 1; }
   overflow: hidden;
 }
 .card__media::after { content: ''; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(180deg, transparent, rgb(22 17 13 / 0.9)); }
-.drink-img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-3) var(--ease-out); }
+.drink-img { position: relative; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-3) var(--ease-out); }
+.drink-img.is-loading { opacity: 0; }
+/* Blurred ThumbHash (and on the detail page the cached thumb) behind the photo, gone once it has faded in. */
+.has-preview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--preview) center / cover no-repeat;
+  filter: blur(10px);
+  transform: scale(1.1);
+  transition: opacity var(--dur-2) linear var(--dur-3);
+}
+.has-preview.is-loaded::before { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .drink-img, .has-preview::before { transition: none; } }
 .drink-img.is-placeholder, .drink-img[src^='/img/drinks/'] { object-fit: contain; padding: 9%; }
 .card__main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .card__body { display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-5); align-content: start; flex: 1; }
@@ -485,7 +498,7 @@ dialog::backdrop { background: rgb(5 3 2 / 0.7); backdrop-filter: blur(4px); -we
 }
 
 .order-summary { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-3); border-radius: var(--r-md); background: rgb(0 0 0 / 0.3); border: 1px solid var(--c-line); }
-.order-summary img { width: 3.5rem; height: 3.5rem; border-radius: var(--r-sm); object-fit: contain; background: #15100c; }
+.order-summary img { width: 3.5rem; height: 3.5rem; border-radius: var(--r-sm); object-fit: cover; background: #15100c; }
 .order-summary strong { font-family: var(--font-display); font-weight: 400; font-size: var(--step-2); line-height: 1; }
 .row { display: flex; gap: var(--sp-4); align-items: center; justify-content: space-between; flex-wrap: wrap; }
 

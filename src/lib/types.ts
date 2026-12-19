@@ -15,7 +15,10 @@ export interface Cocktail {
   slug: string;
   name: string;
   description: string | null;
+  // Photos are served by the API: /api/v2/photos/<slug>/<id>-<version> (full size) and .../thumb (~400px webp).
   image: string | null;
+  thumb: string | null;
+  placeholder: string | null; // Bar Assistant ThumbHash, base64
   tags: string[];
   in_stock: boolean;
   ingredients: Ingredient[];
