@@ -13,6 +13,57 @@ function escHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// Only allow http(s) image URLs from the API; anything else becomes empty.
+function safeImgUrl(url) {
+  try {
+    const u = new URL(String(url || ''), window.location.origin);
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+  } catch { return ''; }
+}
+
+// The session token for whoever is logged in (owner > staff > customer), or null.
+function currentAuthToken() {
+  return localStorage.getItem('ownerToken')
+    || localStorage.getItem('staffToken')
+    || localStorage.getItem('customerToken')
+    || null;
+}
+
+// Wipe every login flag and token (logout, or the API rejected our token).
+function clearAuthState() {
+  ['isOwner', 'isStaff', 'isCustomer', 'isFriend', 'ownerToken', 'staffToken', 'customerToken']
+    .forEach(k => localStorage.removeItem(k));
+}
+
+// Call when an API answers 401: the stored token is stale (expired, rotated, or pre-JWT format).
+function handleAuthExpired() {
+  if (!currentAuthToken()) return;
+  clearAuthState();
+  try { sessionStorage.clear(); } catch { /* ignore */ }
+  alert('Your sign-in expired. Please sign in again.');
+  window.location.reload();
+}
+
+// On load, drop a stored session that has expired or isn't a signed JWT (pre-2026-12 tokens).
+(function dropExpiredSession() {
+  const token = currentAuthToken();
+  if (!token) return;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (token.split('.').length === 3 && payload.exp && payload.exp * 1000 > Date.now()) return;
+  } catch { /* fall through */ }
+  clearAuthState();
+})();
+
+// Role label used to key client-side caches, so a guest never sees a cached privileged payload.
+function currentRole() {
+  if (localStorage.getItem('isOwner') === 'true') return 'owner';
+  if (localStorage.getItem('isStaff') === 'true') return 'staff';
+  if (localStorage.getItem('isFriend') === 'true') return 'friend';
+  if (localStorage.getItem('isCustomer') === 'true') return 'customer';
+  return 'guest';
+}
+
 // Global cooldown tracking for order submissions
 let lastOrderTime = 0;
 const ORDER_COOLDOWN_MS = 60000; // 60 seconds
@@ -135,7 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
       card.addEventListener('click', async () => {
         const isOwner = localStorage.getItem('isOwner') === 'true';
         const isStaff = localStorage.getItem('isStaff') === 'true';
-        const isPrivileged = isOwner || isStaff;
+        const isPrivileged = isOwner || isStaff || localStorage.getItem('isFriend') === 'true';
         const isCustomer = localStorage.getItem('isCustomer') === 'true';
 
         // Load recipe data from recipes.json (ingredients + instructions)
@@ -277,12 +328,18 @@ document.addEventListener('DOMContentLoaded', () => {
         
         try {
           // Send to Cloudflare Worker
+          const orderToken = currentAuthToken();
           const resp = await fetch('https://streeter.cc/api/order', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(orderToken ? { 'X-Staff-Token': orderToken } : {})
+            },
             body: JSON.stringify(orderData)
           });
           
+          if (resp.status === 401) { handleAuthExpired(); return; }
+          if (resp.status === 429) throw new Error('Too many orders right now - try again in a minute.');
           if (!resp.ok) {
             throw new Error(`Server error: ${resp.statusText}`);
           }
@@ -689,80 +746,41 @@ document.querySelectorAll('nav.site-nav ul a')
     const password = loginPassword.value;
 
     try {
-      // Try owner login first
-      let authResp = await fetch('https://streeter.cc/api/owner-auth', {
+      // One endpoint checks every password and returns the role, so a login costs one attempt.
+      const authResp = await fetch('https://streeter.cc/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password })
       });
 
-      if (authResp.ok) {
-        // Owner authentication succeeded
-        loginError.classList.add('is-hidden');
-        const authData = await authResp.json();
-        localStorage.setItem('isOwner', 'true');
-        localStorage.setItem('ownerToken', authData.token);
-        updateLoginUI();
-        loginOverlay.classList.remove('active');
-        loginForm.reset();
-        if (typeof showAuthBanner === 'function') showAuthBanner('Owner authenticated');
-        // close mobile nav if it's open
-        try {
-          if (nav && nav.classList.contains('open')) {
-            nav.classList.remove('open');
-            document.body.classList.remove('menu-open');
-            if (toggle && typeof toggle.setAttribute === 'function') toggle.setAttribute('aria-expanded', 'false');
-          }
-        } catch (e) { /* silent */ }
+      if (authResp.status === 429) {
+        loginError.textContent = 'Too many attempts. Wait a minute and try again.';
+        loginError.classList.remove('is-hidden');
         return;
       }
 
-      // Try staff login
-      authResp = await fetch('https://streeter.cc/api/staff-auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
-      });
-
       if (authResp.ok) {
-        // Staff authentication succeeded
-        loginError.classList.add('is-hidden');
         const authData = await authResp.json();
-        localStorage.setItem('isStaff', 'true');
-        localStorage.setItem('staffToken', authData.token);
+        clearAuthState();
+        const role = authData.role;
+        if (role === 'owner') {
+          localStorage.setItem('isOwner', 'true');
+          localStorage.setItem('ownerToken', authData.token);
+        } else if (role === 'staff') {
+          localStorage.setItem('isStaff', 'true');
+          localStorage.setItem('staffToken', authData.token);
+        } else {
+          // friend and guest can both order; friends also see full specs
+          localStorage.setItem('isCustomer', 'true');
+          if (role === 'friend') localStorage.setItem('isFriend', 'true');
+          localStorage.setItem('customerToken', authData.token);
+        }
+        loginError.classList.add('is-hidden');
         updateLoginUI();
         loginOverlay.classList.remove('active');
         loginForm.reset();
-        if (typeof showAuthBanner === 'function') showAuthBanner('Staff authentication');
-        // close mobile nav if it's open
-        try {
-          if (nav && nav.classList.contains('open')) {
-            nav.classList.remove('open');
-            document.body.classList.remove('menu-open');
-            if (toggle && typeof toggle.setAttribute === 'function') toggle.setAttribute('aria-expanded', 'false');
-          }
-        } catch (e) { /* silent */ }
-        return;
-      }
-
-      // Try customer login
-      authResp = await fetch('https://streeter.cc/api/customer-auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
-      });
-
-      if (authResp.ok) {
-        // Customer authentication succeeded
-        loginError.classList.add('is-hidden');
-        const authData = await authResp.json();
-        localStorage.setItem('isCustomer', 'true');
-        localStorage.setItem('customerToken', authData.token);
-        updateLoginUI();
-        loginOverlay.classList.remove('active');
-        loginForm.reset();
-        if (typeof showAuthBanner === 'function') showAuthBanner('Customer mode enabled');
-        // close mobile nav if it's open
+        const banners = { owner: 'Owner authenticated', staff: 'Staff authentication', friend: 'Welcome back', customer: 'Ordering enabled' };
+        if (typeof showAuthBanner === 'function') showAuthBanner(banners[role] || 'Signed in');
         try {
           if (nav && nav.classList.contains('open')) {
             nav.classList.remove('open');
@@ -833,12 +851,7 @@ document.querySelectorAll('nav.site-nav ul a')
 
   // Logout handler (clears owner, staff and customer flags)
   logoutBtn.addEventListener('click', () => {
-    localStorage.removeItem('isOwner');
-    localStorage.removeItem('isStaff');
-    localStorage.removeItem('isCustomer');
-    localStorage.removeItem('ownerToken');
-    localStorage.removeItem('staffToken');
-    localStorage.removeItem('customerToken');
+    clearAuthState();
     updateLoginUI();
   });
 
@@ -910,38 +923,38 @@ function openBarCocktailModal(cocktail) {
 
   const isOwner      = localStorage.getItem('isOwner')    === 'true';
   const isStaff      = localStorage.getItem('isStaff')    === 'true';
-  const isPrivileged = isOwner || isStaff;
+  const isPrivileged = isOwner || isStaff || localStorage.getItem('isFriend') === 'true';
   const isCustomer   = localStorage.getItem('isCustomer') === 'true';
 
-  if (mImg)   mImg.src = cocktail.image_url || '';
+  if (mImg)   mImg.src = safeImgUrl(cocktail.image_url);
   if (mTitle) mTitle.textContent = cocktail.name || '';
 
   if (mIng) {
     if (isPrivileged) {
       mIng.innerHTML = (cocktail.ingredients || []).map(i => {
         const amtStr = i.amount != null
-          ? `${i.amount}${i.amount_max != null ? '–' + i.amount_max : ''} ${i.units} `
+          ? `${escHtml(i.amount)}${i.amount_max != null ? '–' + escHtml(i.amount_max) : ''} ${escHtml(i.units)} `
           : '';
         const opt = i.optional ? ' <em>(optional)</em>' : '';
-        return `<li>${amtStr}${i.name}${opt}</li>`;
+        return `<li>${amtStr}${escHtml(i.name)}${opt}</li>`;
       }).join('');
       if (cocktail.garnish) {
-        mIng.innerHTML += `<li class="garnish-line"><em>Garnish: ${cocktail.garnish}</em></li>`;
+        mIng.innerHTML += `<li class="garnish-line"><em>Garnish: ${escHtml(cocktail.garnish)}</em></li>`;
       }
     } else {
-      mIng.innerHTML = (cocktail.ingredients || []).map(i => `<li>${i.name}</li>`).join('');
+      mIng.innerHTML = (cocktail.ingredients || []).map(i => `<li>${escHtml(i.name)}</li>`).join('');
     }
   }
 
   if (mInstr) {
     if (isPrivileged) {
       const meta = [];
-      if (cocktail.glass)       meta.push(`Glass: ${cocktail.glass}`);
-      if (cocktail.method)      meta.push(`Method: ${cocktail.method}`);
-      if (cocktail.abv != null) meta.push(`ABV: ~${cocktail.abv}%`);
+      if (cocktail.glass)       meta.push(`Glass: ${escHtml(cocktail.glass)}`);
+      if (cocktail.method)      meta.push(`Method: ${escHtml(cocktail.method)}`);
+      if (cocktail.abv != null) meta.push(`ABV: ~${escHtml(cocktail.abv)}%`);
       const metaHtml = meta.length ? `<p class="cocktail-meta">${meta.join(' · ')}</p>` : '';
       mInstr.innerHTML = cocktail.instructions
-        ? metaHtml + cocktail.instructions.replace(/\n/g, '<br>')
+        ? metaHtml + escHtml(cocktail.instructions).replace(/\n/g, '<br>')
         : metaHtml;
     } else {
       mInstr.innerHTML = '<p style="font-style:italic;color:#aaa;">Contact me to view detailed measurements and instructions.</p>';
@@ -964,7 +977,7 @@ async function initBarCollections() {
   const container = document.getElementById('bar-collections');
   if (!container) return;
 
-  const CACHE_KEY = 'barCollectionsCache';
+  const CACHE_KEY = 'barCollectionsCache:' + currentRole();
   const CACHE_TTL = 5 * 60 * 1000;
 
   let data = null;
@@ -978,7 +991,11 @@ async function initBarCollections() {
 
   if (!data) {
     try {
-      const resp = await fetch('https://streeter.cc/api/bar-cocktails');
+      const baToken = currentAuthToken();
+      const resp = await fetch('https://streeter.cc/api/bar-cocktails', {
+        headers: baToken ? { 'X-Staff-Token': baToken } : {}
+      });
+      if (resp.status === 401) { handleAuthExpired(); return; }
       if (!resp.ok) throw new Error(`${resp.status}`);
       data = await resp.json();
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), payload: data })); } catch { /* storage full */ }
@@ -1016,12 +1033,12 @@ async function initBarCollections() {
       card.dataset.baId = cocktail.id;
 
       const taste = cocktail.tags && cocktail.tags.length
-        ? `<p class="taste">${cocktail.tags.join(' \u2022 ')}</p>`
+        ? `<p class="taste">${cocktail.tags.map(escHtml).join(' \u2022 ')}</p>`
         : '';
-      const shortIngr = (cocktail.ingredients || []).map(i => i.name).join(' | ');
+      const shortIngr = (cocktail.ingredients || []).map(i => escHtml(i.name)).join(' | ');
 
       card.innerHTML = `
-        <h3>${cocktail.name}</h3>
+        <h3>${escHtml(cocktail.name)}</h3>
         <p class="ingredients">${shortIngr}</p>
         ${taste}
       `;
@@ -1045,7 +1062,7 @@ async function initSeasonalMenu() {
   const grid    = document.getElementById('seasonal-menu-grid');
   if (!heading || !grid) return;
 
-  const CACHE_KEY = 'seasonalMenuCache';
+  const CACHE_KEY = 'seasonalMenuCache:' + currentRole();
   const CACHE_TTL = 5 * 60 * 1000;
 
   let data = null;
@@ -1059,7 +1076,11 @@ async function initSeasonalMenu() {
 
   if (!data) {
     try {
-      const resp = await fetch('https://streeter.cc/api/seasonal-menu');
+      const baToken = currentAuthToken();
+      const resp = await fetch('https://streeter.cc/api/seasonal-menu', {
+        headers: baToken ? { 'X-Staff-Token': baToken } : {}
+      });
+      if (resp.status === 401) { handleAuthExpired(); return; }
       if (!resp.ok) throw new Error(`${resp.status}`);
       data = await resp.json();
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), payload: data })); } catch { /* storage full */ }
@@ -1087,12 +1108,12 @@ async function initSeasonalMenu() {
     card.dataset.baId = cocktail.id;
 
     const taste = cocktail.tags && cocktail.tags.length
-      ? `<p class="taste">${cocktail.tags.join(' \u2022 ')}</p>`
+      ? `<p class="taste">${cocktail.tags.map(escHtml).join(' \u2022 ')}</p>`
       : '';
-    const shortIngr = (cocktail.ingredients || []).map(i => i.name).join(' | ');
+    const shortIngr = (cocktail.ingredients || []).map(i => escHtml(i.name)).join(' | ');
 
     card.innerHTML = `
-      <h3>${cocktail.name}</h3>
+      <h3>${escHtml(cocktail.name)}</h3>
       <p class="ingredients">${shortIngr}</p>
       ${taste}
     `;

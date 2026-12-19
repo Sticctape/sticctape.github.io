@@ -174,7 +174,10 @@
         });
         
         if (!resp.ok) {
-          if (resp.status === 401) throw new Error("Unauthorized - invalid token. Please log in again on the main page.");
+          if (resp.status === 401) {
+            if (typeof handleAuthExpired === 'function') handleAuthExpired();
+            throw new Error("Unauthorized - invalid token. Please log in again on the main page.");
+          }
           throw new Error(`Server error: ${resp.statusText}`);
         }
         

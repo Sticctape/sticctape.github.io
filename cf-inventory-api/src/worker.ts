@@ -2,10 +2,9 @@ export interface Env {
   DB: D1Database;
   IMAGES: R2Bucket;
   JWT_SECRET?: string;        // set via `wrangler secret put JWT_SECRET`
-  JWT_AUD?: string;           // optional audience check
-  JWT_ISS?: string;           // optional issuer check
-  STAFF_API_TOKEN?: string;   // legacy staff token secret (used by staff-auth)
-  ALLOW_HEADER_DEV?: string;  // if "true", allow X-Owner-Id for local dev only
+  OWNER_TOKEN_VERSION?: string; // must match the streeter-pos value (default "1")
+  STAFF_TOKEN_VERSION?: string; // must match the streeter-pos value (default "1")
+  DEV_ORIGINS?: string;       // optional comma-separated extra CORS origins for local dev only
 }
 
 function json(data: unknown, init: ResponseInit = {}) {
@@ -17,13 +16,14 @@ const ALLOWED_ORIGINS = [
   'https://bar.streeter.cc',
   'https://streeter.cc',
   'https://sticctape.github.io',
-  'http://127.0.0.1:5500',
-  'http://192.168.125.247:5500',
 ];
+
+// Extra origins (e.g. a LAN dev server) come only from the DEV_ORIGINS var, never hardcoded.
+let devOrigins: string[] = [];
 
 function getAllowedOrigin(req: Request): string | null {
   const origin = req.headers.get('Origin');
-  if (origin && ALLOWED_ORIGINS.includes(origin)) return origin;
+  if (origin && (ALLOWED_ORIGINS.includes(origin) || devOrigins.includes(origin))) return origin;
   return null;
 }
 
@@ -68,7 +68,7 @@ function enforceRateLimit(req: Request): boolean {
   return true;
 }
 
-// HS256 JWT verification (Bearer token). `sub` becomes ownerId. Optional aud/iss checks.
+// HS256 JWT verification. Tokens are minted by streeter-pos; `sub` is the role.
 async function verifyJWT(token: string, env: Env): Promise<string> {
   if (!env.JWT_SECRET) throw new Error('Missing JWT secret');
   const parts = token.split('.');
@@ -88,89 +88,46 @@ async function verifyJWT(token: string, env: Env): Promise<string> {
 
   const payload = JSON.parse(new TextDecoder().decode(toBytes(payloadB64)));
   const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && now > payload.exp) throw new Error('Token expired');
-  if (env.JWT_AUD && payload.aud !== env.JWT_AUD) throw new Error('Bad aud');
-  if (env.JWT_ISS && payload.iss !== env.JWT_ISS) throw new Error('Bad iss');
-  if (!payload.sub) throw new Error('Missing sub');
+  if (!payload.exp || now > payload.exp) throw new Error('Token expired');
+  // Only owner and staff mean anything here; other roles get no inventory access.
+  const versions: Record<string, string | undefined> = { owner: env.OWNER_TOKEN_VERSION, staff: env.STAFF_TOKEN_VERSION };
+  if (!(payload.sub in versions)) throw new Error('Role not allowed');
+  if (String(payload.v || '') !== String(versions[payload.sub] || '1')) throw new Error('Token revoked');
   return payload.sub as string;
 }
 
-async function getOwnerId(req: Request, env: Env): Promise<string | null> {
-  // OWNER IDENTIFICATION: from owner token (Bearer header)
-  // Owner token gives full read+write access and identifies the owner.
+// Pull a session token from `Authorization: Bearer` or `X-Staff-Token`.
+function extractToken(req: Request): string | null {
   const auth = req.headers.get('authorization');
   if (auth && auth.toLowerCase().startsWith('bearer ')) {
-    const token = auth.slice(7).trim();
-    if (token && token.startsWith('owner_')) {
-      // This is an owner token. Return as owner identity.
-      // In production, verify the token signature and expiry.
-      return `owner:${token}`;
-    }
+    const t = auth.slice(7).trim();
+    if (t) return t;
   }
-
-  // Fallback: accept owner token in X-Staff-Token header (matches POS worker usage)
   const alt = req.headers.get('x-staff-token');
-  if (alt && alt.startsWith('owner_')) {
-    return `owner:${alt}`;
-  }
-
-  // Dev-only escape hatch: allow X-Owner-Id when ALLOW_HEADER_DEV="true"
-  if (env.ALLOW_HEADER_DEV === 'true') {
-    const header = req.headers.get('x-owner-id');
-    if (header && header.length > 0) return header;
-  }
-
-  // Return null if no owner token present
-  return null;
+  return alt && alt.trim() ? alt.trim() : null;
 }
 
-// Check if a staff token is valid. Returns true if valid, false otherwise.
-// Staff tokens grant READ access to inventory but are NOT owner identity.
-async function isValidStaffToken(req: Request, env: Env): Promise<boolean> {
-  const auth = req.headers.get('authorization');
-  if (!auth || !auth.toLowerCase().startsWith('bearer ')) return false;
-
-  const token = auth.slice(7).trim();
-  if (!token) return false;
-
-  // Format 1: legacy prefix
-  if (token.startsWith('staff_')) return true;
-
-  // Format 2: HS256 JWT (sub = staff)
-  if (token.includes('.')) {
-    // First try JWT verification if JWT_SECRET is configured
-    if (env.JWT_SECRET) {
-      try {
-        const sub = await verifyJWT(token, env);
-        if (sub === 'staff') return true;
-      } catch (_) {
-        // fall through to legacy staff-auth token check
-      }
-    }
-
-    // Format 3: Legacy staff-auth token from staff-auth worker
-    // Structure: base64(payload) + '.' + STAFF_API_TOKEN prefix (20 chars)
-    if (env.STAFF_API_TOKEN) {
-      const parts = token.split('.');
-      if (parts.length === 2) {
-        const [payloadB64, sigPrefix] = parts;
-        const expectedPrefix = env.STAFF_API_TOKEN.substring(0, 20);
-        if (sigPrefix === expectedPrefix) {
-          try {
-            const payload = JSON.parse(atob(payloadB64));
-            const now = Math.floor(Date.now() / 1000);
-            if (payload.sub === 'staff' && (!payload.exp || now <= payload.exp)) {
-              return true;
-            }
-          } catch (_) {
-            // malformed payload
-          }
-        }
-      }
-    }
+// Verify the session token and return its role (`owner`, `staff`, `customer`) or null.
+// Tokens are HS256 JWTs minted by the streeter-pos Worker with the shared JWT_SECRET.
+async function getRole(req: Request, env: Env): Promise<string | null> {
+  const token = extractToken(req);
+  if (!token) return null;
+  try {
+    return await verifyJWT(token, env);
+  } catch {
+    return null;
   }
+}
 
-  return false;
+// Owner identity. All owner-created rows are stored as `owner:primary`.
+async function getOwnerId(req: Request, env: Env): Promise<string | null> {
+  return (await getRole(req, env)) === 'owner' ? 'owner:primary' : null;
+}
+
+// Staff (and owner) tokens grant READ access to inventory.
+async function isValidStaffToken(req: Request, env: Env): Promise<boolean> {
+  const role = await getRole(req, env);
+  return role === 'staff' || role === 'owner';
 }
 
 async function handleListBottles(request: Request, env: Env, ownerId: string | null) {
@@ -369,21 +326,24 @@ async function handleImageUpload(request: Request, env: Env, bottleId: string, o
         (ownerId.startsWith('owner:') && String(bottle.owner_id).startsWith('owner:')) ||
         (bottle.owner_id === ownerId)
       ))) {
-    console.error(`[IMG] Access denied for bottle ${bottleId}. ownerId: ${ownerId}, bottleOwner: ${bottle.owner_id}`);
     return json({ error: 'forbidden' }, { status: 403 });
   }
 
   try {
-    const contentType = request.headers.get('content-type') || 'image/jpeg';
-    console.log(`[IMG] Received upload: ${bottleId}, contentType: ${contentType}`);
-    
-    // Validate content type is an image
-    if (!contentType.startsWith('image/')) {
-      return json({ error: 'Invalid file type. Only images are allowed.' }, { status: 400 });
+    // Raster formats only: SVG could carry script on images.streeter.cc.
+    const allowedTypes: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/gif': 'gif',
+    };
+    const contentType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const ext = allowedTypes[contentType];
+    if (!ext) {
+      return json({ error: 'Invalid file type. Use JPEG, PNG, WebP or GIF.' }, { status: 400 });
     }
 
     const buffer = await request.arrayBuffer();
-    console.log(`[IMG] Buffer size: ${buffer.byteLength} bytes`);
     
     // Check file size (max 5MB)
     if (buffer.byteLength > 5 * 1024 * 1024) {
@@ -391,9 +351,7 @@ async function handleImageUpload(request: Request, env: Env, bottleId: string, o
     }
 
     // Generate unique filename with timestamp
-    const ext = contentType.split('/')[1].replace('jpeg', 'jpg');
     const filename = `bottles/${bottleId}-${Date.now()}.${ext}`;
-    console.log(`[IMG] Uploading to R2: ${filename}`);
     
     // Upload to R2
     await env.IMAGES.put(filename, buffer, {
@@ -402,16 +360,13 @@ async function handleImageUpload(request: Request, env: Env, bottleId: string, o
         cacheControl: 'public, max-age=31536000' // Cache for 1 year
       }
     });
-    console.log(`[IMG] R2 upload successful: ${filename}`);
 
     // Generate public URL for the image
     const imageUrl = `https://images.streeter.cc/${filename}`;
     
     // Update bottle record with image URL
-    console.log(`[IMG] Updating database - bottleId: ${bottleId}, imageUrl: ${imageUrl}`);
     await env.DB.prepare(`UPDATE bottles SET image_url = ?, updated_at = datetime('now') WHERE id = ?`)
       .bind(imageUrl, bottleId).run();
-    console.log(`[IMG] Database updated successfully`);
 
     return json({ 
       success: true, 
@@ -420,7 +375,7 @@ async function handleImageUpload(request: Request, env: Env, bottleId: string, o
     });
   } catch (err: any) {
     console.error(`[IMG] Error uploading image: ${err.message}`, err);
-    return json({ error: `Image upload failed: ${err.message}` }, { status: 500 });
+    return json({ error: 'Image upload failed' }, { status: 500 });
   }
 }
 
@@ -453,7 +408,8 @@ async function handleImageDelete(request: Request, env: Env, bottleId: string, o
 
     return json({ success: true });
   } catch (err: any) {
-    return json({ error: `Image delete failed: ${err.message}` }, { status: 500 });
+    console.error('Image delete failed', err);
+    return json({ error: 'Image delete failed' }, { status: 500 });
   }
 }
 
@@ -501,12 +457,14 @@ async function handleUPCLookup(request: Request, env: Env, upc: string) {
       }
     });
   } catch (err: any) {
-    return json({ error: `UPC lookup failed: ${err.message}` }, { status: 500 });
+    console.error('UPC lookup failed', err);
+    return json({ error: 'UPC lookup failed' }, { status: 500 });
   }
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    devOrigins = (env.DEV_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean);
     const pre = corsPreflight(request);
     if (pre) return pre;
 
@@ -516,11 +474,9 @@ export default {
       const isAdmin = rawPath.startsWith('/api/admin');
       const path = isAdmin ? rawPath.replace('/api/admin', '/api') : rawPath;
       
-      console.log(`[ROUTE] ${request.method} ${rawPath} -> path: ${path}, isAdmin: ${isAdmin}`);
-
       // Block disallowed origins early
       const origin = request.headers.get('Origin');
-      if (origin && !ALLOWED_ORIGINS.includes(origin)) {
+      if (origin && !getAllowedOrigin(request)) {
         return new Response('CORS origin not allowed', { status: 403 });
       }
 
@@ -533,7 +489,7 @@ export default {
         return withCORS(json({ ok: true }), request);
       }
 
-      // Check owner identity (CF Access JWT)
+      // Check owner identity (signed session JWT)
       const ownerId = await getOwnerId(request, env);
       
       // Check staff permissions (Bearer token)
@@ -562,31 +518,25 @@ export default {
       const imageMatch = path.match(/\/api\/bottles\/(.+?)\/image$/);
       if (imageMatch) {
         const bottleId = imageMatch[1];
-        console.log(`[IMG] Route match! bottleId: ${bottleId}, method: ${request.method}, path: ${path}`);
         
         if (request.method === 'POST') {
           if (!isAdmin) {
-            console.log(`[IMG] Not admin path`);
             return withCORS(json({ error: 'not found' }, { status: 404 }), request);
           }
           if (!ownerId) {
-            console.log(`[IMG] No owner ID`);
             return withCORS(json({ error: 'Unauthorized' }, { status: 401 }), request);
           }
-          console.log(`[IMG] Uploading image for bottle ${bottleId}, ownerId: ${ownerId}`);
           return withCORS(await handleImageUpload(request, env, bottleId, ownerId), request);
         }
         
         if (request.method === 'DELETE') {
           if (!isAdmin) return withCORS(json({ error: 'not found' }, { status: 404 }), request);
           if (!ownerId) return withCORS(json({ error: 'Unauthorized' }, { status: 401 }), request);
-          console.log(`[IMG] Deleting image for bottle ${bottleId}`);
           return withCORS(await handleImageDelete(request, env, bottleId, ownerId), request);
         }
       } else {
         // Log why route didn't match
         if (path.includes('/image')) {
-          console.log(`[IMG] Route NOT matched! path: ${path}, isAdmin: ${isAdmin}`);
         }
       }
 
@@ -625,7 +575,8 @@ export default {
 
       return withCORS(json({ error: 'not found' }, { status: 404 }), request);
     } catch (err: any) {
-      return withCORS(json({ error: err.message || 'server error' }, { status: 500 }), request);
+      console.error('Unhandled error', err);
+      return withCORS(json({ error: 'server error' }, { status: 500 }), request);
     }
   }
 };

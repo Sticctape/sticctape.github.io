@@ -1,0 +1,17 @@
+# Dependencies and tool caches
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
+
+# Build output
+dist/
+*.js.map
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json
