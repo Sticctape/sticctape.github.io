@@ -1,16 +1,19 @@
 // streeter-pos Worker: serves https://streeter.cc/api/*
 //
 // Routes
-//   POST   /api/owner-auth | /api/staff-auth | /api/customer-auth   -> { ok, token }
-//   POST   /api/order                  (customer, staff, owner)
+//   POST   /api/login                  { password } -> { ok, role, token }
+//   POST   /api/order                  (customer, friend, staff, owner)
 //   GET    /api/orders/:id             (public, order IDs are random)
-//   DELETE /api/orders/:id             (staff/owner any order; customer only while "Received")
+//   DELETE /api/orders/:id             (staff/owner any order; customer/friend only their own, while "Received")
 //   GET    /api/all-orders             (staff, owner)
 //   POST   /api/status/:id/:status     (staff, owner)
-//   GET    /api/bar-cocktails          (public; full specs only for staff/owner/customer)
-//   GET    /api/seasonal-menu          (public; full specs only for staff/owner/customer)
+//   GET    /api/bar-cocktails          (public; full specs only for friend/staff/owner)
+//   GET    /api/seasonal-menu          (public; full specs only for friend/staff/owner)
 //
+// Roles: owner, staff, friend (FRIEND_PASSWORD, sees specs), customer (CUSTOMER_PASSWORD,
+// the party/QR guest password: can order, no specs).
 // Session tokens are HS256 JWTs signed with JWT_SECRET (shared with the inventory Worker).
+// Each carries `v`; bump <ROLE>_TOKEN_VERSION to log out every holder of that role.
 
 const ALLOWED_ORIGINS = [
   'https://streeter.cc',
@@ -19,8 +22,19 @@ const ALLOWED_ORIGINS = [
 ];
 
 const VALID_STATUSES = ['Received', 'Making', 'Ready', 'Picked Up'];
-const TOKEN_TTL_SECONDS = 24 * 60 * 60;
-const ROLES_WITH_FULL_SPECS = ['owner', 'staff', 'customer'];
+const ROLES = ['owner', 'staff', 'friend', 'customer'];
+const TOKEN_TTL_SECONDS = {
+  owner: 24 * 60 * 60,
+  staff: 24 * 60 * 60,
+  friend: 7 * 24 * 60 * 60,
+  customer: 8 * 60 * 60, // one party night
+};
+const ROLES_WITH_FULL_SPECS = ['owner', 'staff', 'friend'];
+const ORDER_TTL_SECONDS = 2 * 24 * 60 * 60;
+
+function tokenVersion(role, env) {
+  return String(env[`${role.toUpperCase()}_TOKEN_VERSION`] || '1');
+}
 
 // ---------------------------------------------------------------------------
 // HTTP helpers
@@ -74,14 +88,17 @@ async function hmacKey(secret, usage) {
 
 async function signToken(role, env) {
   const now = Math.floor(Date.now() / 1000);
+  const jti = b64url(crypto.getRandomValues(new Uint8Array(12)));
   const header = b64url(enc.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));
-  const payload = b64url(enc.encode(JSON.stringify({ sub: role, iat: now, exp: now + TOKEN_TTL_SECONDS })));
+  const payload = b64url(enc.encode(JSON.stringify({
+    sub: role, jti, v: tokenVersion(role, env), iat: now, exp: now + TOKEN_TTL_SECONDS[role],
+  })));
   const key = await hmacKey(env.JWT_SECRET, 'sign');
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(`${header}.${payload}`)));
   return `${header}.${payload}.${b64url(sig)}`;
 }
 
-// Returns the role (`owner`, `staff`, `customer`) or null.
+// Returns the verified session `{ role, jti }`, or null.
 async function verifyToken(token, env) {
   if (!token || !env.JWT_SECRET) return null;
   try {
@@ -95,7 +112,9 @@ async function verifyToken(token, env) {
     if (!ok) return null;
     const payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(p)));
     if (!payload.exp || Date.now() / 1000 > payload.exp) return null;
-    return ['owner', 'staff', 'customer'].includes(payload.sub) ? payload.sub : null;
+    if (!ROLES.includes(payload.sub)) return null;
+    if (String(payload.v || '') !== tokenVersion(payload.sub, env)) return null;
+    return { role: payload.sub, jti: String(payload.jti || '') };
   } catch {
     return null;
   }
@@ -122,13 +141,21 @@ async function passwordMatches(given, expected, env) {
   return diff === 0;
 }
 
-// Per-IP rate limiting via the Workers Rate Limiting binding (see wrangler.toml).
+// Rate limiting via the Workers Rate Limiting binding (see wrangler.toml).
 // If the binding is missing (e.g. local dev), requests are allowed.
-async function rateLimited(limiter, request, bucket) {
+async function rateLimited(limiter, key) {
   if (!limiter) return false;
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const { success } = await limiter.limit({ key: `${bucket}:${ip}` });
+  const { success } = await limiter.limit({ key });
   return !success;
+}
+
+function clientIp(request) {
+  return request.headers.get('CF-Connecting-IP') || 'unknown';
+}
+
+async function sha256Hex(text) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+  return Array.from(d, b => b.toString(16).padStart(2, '0')).join('');
 }
 
 function newOrderId() {
@@ -243,33 +270,40 @@ export default {
     }
 
     const path = url.pathname.replace(/\/$/, '');
-    const role = await verifyToken(extractToken(request), env);
+    const session = await verifyToken(extractToken(request), env);
+    const role = session ? session.role : null;
 
     try {
       // ----- Login -------------------------------------------------------
-      const authMatch = path.match(/^\/api\/(owner|staff|customer)-auth$/);
-      if (authMatch && request.method === 'POST') {
-        const wanted = authMatch[1];
-        if (await rateLimited(env.LOGIN_LIMITER, request, 'login')) {
+      // One endpoint checks every password, so a guest's login costs one attempt.
+      // Limit is per IP and generous, because a whole party shares the home IP.
+      if (path === '/api/login' && request.method === 'POST') {
+        if (await rateLimited(env.LOGIN_LIMITER, `login:${clientIp(request)}`)) {
           return json({ error: 'Too many attempts, try again in a minute' }, 429, h);
         }
         const body = await readJson(request);
         if (!body) return json({ error: 'Invalid JSON' }, 400, h);
-        const expected = {
-          owner: env.OWNER_PASSWORD,
-          staff: env.STAFF_PASSWORD,
-          customer: env.CUSTOMER_PASSWORD,
-        }[wanted];
-        if (!(await passwordMatches(body.password, expected, env))) {
-          return json({ error: 'Invalid password' }, 401, h);
+        const candidates = [
+          ['owner', env.OWNER_PASSWORD],
+          ['staff', env.STAFF_PASSWORD],
+          ['friend', env.FRIEND_PASSWORD],
+          ['customer', env.CUSTOMER_PASSWORD],
+        ];
+        let matched = null;
+        for (const [r, pw] of candidates) {
+          // check all of them so timing doesn't reveal which role matched
+          if (await passwordMatches(body.password, pw, env) && !matched) matched = r;
         }
-        return json({ ok: true, token: await signToken(wanted, env) }, 200, h);
+        if (!matched) return json({ error: 'Invalid password' }, 401, h);
+        return json({ ok: true, role: matched, token: await signToken(matched, env) }, 200, h);
       }
 
       // ----- Orders ------------------------------------------------------
       if (path === '/api/order' && request.method === 'POST') {
         if (!role) return json({ error: 'Sign in to order' }, 401, h);
-        if (await rateLimited(env.ORDER_LIMITER, request, 'order')) {
+        // Per session (one phone) and a looser per-IP cap for the whole house.
+        if (await rateLimited(env.ORDER_LIMITER, `order:${session.jti}`)
+          || await rateLimited(env.ORDER_IP_LIMITER, `order-ip:${clientIp(request)}`)) {
           return json({ error: 'Slow down - too many orders, try again in a minute' }, 429, h);
         }
         const body = await readJson(request);
@@ -287,8 +321,11 @@ export default {
         while (await env.ORDERS_KV.get(`order:${orderId}`)) orderId = newOrderId();
 
         const ts = new Date().toISOString();
-        const order = { orderId, name, drink, qty, notes, status: 'Received', createdAt: ts, updatedAt: ts };
-        await env.ORDERS_KV.put(`order:${orderId}`, JSON.stringify(order));
+        const order = {
+          orderId, name, drink, qty, notes, status: 'Received', createdAt: ts, updatedAt: ts,
+          ownerHash: await sha256Hex(session.jti),
+        };
+        await env.ORDERS_KV.put(`order:${orderId}`, JSON.stringify(order), { expirationTtl: ORDER_TTL_SECONDS });
         return json({ ok: true, orderId }, 200, h);
       }
 
@@ -296,7 +333,8 @@ export default {
       if (orderMatch && request.method === 'GET') {
         const data = await env.ORDERS_KV.get(`order:${orderMatch[1]}`);
         if (!data) return json({ error: 'Order not found' }, 404, h);
-        return new Response(data, { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...h } });
+        const { ownerHash, ...publicOrder } = JSON.parse(data);
+        return json(publicOrder, 200, h, { 'Cache-Control': 'no-store' });
       }
 
       if (orderMatch && request.method === 'DELETE') {
@@ -304,8 +342,10 @@ export default {
         const key = `order:${orderMatch[1]}`;
         const data = await env.ORDERS_KV.get(key);
         if (!data) return json({ error: 'Order not found' }, 404, h);
-        if (role === 'customer' && JSON.parse(data).status !== 'Received') {
-          return json({ error: 'Order already in progress' }, 409, h);
+        if (role === 'customer' || role === 'friend') {
+          const order = JSON.parse(data);
+          if (order.ownerHash !== await sha256Hex(session.jti)) return json({ error: 'Not your order' }, 403, h);
+          if (order.status !== 'Received') return json({ error: 'Order already in progress' }, 409, h);
         }
         await env.ORDERS_KV.delete(key);
         return json({ ok: true, deleted: orderMatch[1] }, 200, h);
@@ -313,10 +353,16 @@ export default {
 
       if (path === '/api/all-orders' && request.method === 'GET') {
         if (role !== 'staff' && role !== 'owner') return json({ error: 'Unauthorized' }, 401, h);
-        const list = await env.ORDERS_KV.list({ prefix: 'order:' });
-        const orders = (await Promise.all(list.keys.map(k => env.ORDERS_KV.get(k.name))))
+        const keys = [];
+        let cursor;
+        do {
+          const page = await env.ORDERS_KV.list({ prefix: 'order:', cursor });
+          keys.push(...page.keys);
+          cursor = page.list_complete ? undefined : page.cursor;
+        } while (cursor);
+        const orders = (await Promise.all(keys.map(k => env.ORDERS_KV.get(k.name))))
           .filter(Boolean)
-          .map(s => JSON.parse(s))
+          .map(s => { const { ownerHash, ...o } = JSON.parse(s); return o; })
           .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         return json({ orders }, 200, h, { 'Cache-Control': 'no-store' });
       }
@@ -324,7 +370,8 @@ export default {
       const statusMatch = path.match(/^\/api\/status\/([A-Za-z0-9]+)\/([^/]+)$/);
       if (statusMatch && request.method === 'POST') {
         if (role !== 'staff' && role !== 'owner') return json({ error: 'Unauthorized' }, 401, h);
-        const newStatus = decodeURIComponent(statusMatch[2]);
+        let newStatus;
+        try { newStatus = decodeURIComponent(statusMatch[2]); } catch { return json({ error: 'Invalid status value' }, 400, h); }
         if (!VALID_STATUSES.includes(newStatus)) return json({ error: 'Invalid status value' }, 400, h);
         const key = `order:${statusMatch[1]}`;
         const existing = await env.ORDERS_KV.get(key);
@@ -332,7 +379,7 @@ export default {
         const order = JSON.parse(existing);
         order.status = newStatus;
         order.updatedAt = new Date().toISOString();
-        await env.ORDERS_KV.put(key, JSON.stringify(order));
+        await env.ORDERS_KV.put(key, JSON.stringify(order), { expirationTtl: ORDER_TTL_SECONDS });
         return json({ ok: true, status: newStatus }, 200, h);
       }
 

@@ -2,8 +2,8 @@ export interface Env {
   DB: D1Database;
   IMAGES: R2Bucket;
   JWT_SECRET?: string;        // set via `wrangler secret put JWT_SECRET`
-  JWT_AUD?: string;           // optional audience check
-  JWT_ISS?: string;           // optional issuer check
+  OWNER_TOKEN_VERSION?: string; // must match the streeter-pos value (default "1")
+  STAFF_TOKEN_VERSION?: string; // must match the streeter-pos value (default "1")
   DEV_ORIGINS?: string;       // optional comma-separated extra CORS origins for local dev only
 }
 
@@ -68,7 +68,7 @@ function enforceRateLimit(req: Request): boolean {
   return true;
 }
 
-// HS256 JWT verification (Bearer token). `sub` becomes ownerId. Optional aud/iss checks.
+// HS256 JWT verification. Tokens are minted by streeter-pos; `sub` is the role.
 async function verifyJWT(token: string, env: Env): Promise<string> {
   if (!env.JWT_SECRET) throw new Error('Missing JWT secret');
   const parts = token.split('.');
@@ -88,10 +88,11 @@ async function verifyJWT(token: string, env: Env): Promise<string> {
 
   const payload = JSON.parse(new TextDecoder().decode(toBytes(payloadB64)));
   const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && now > payload.exp) throw new Error('Token expired');
-  if (env.JWT_AUD && payload.aud !== env.JWT_AUD) throw new Error('Bad aud');
-  if (env.JWT_ISS && payload.iss !== env.JWT_ISS) throw new Error('Bad iss');
-  if (!payload.sub) throw new Error('Missing sub');
+  if (!payload.exp || now > payload.exp) throw new Error('Token expired');
+  // Only owner and staff mean anything here; other roles get no inventory access.
+  const versions: Record<string, string | undefined> = { owner: env.OWNER_TOKEN_VERSION, staff: env.STAFF_TOKEN_VERSION };
+  if (!(payload.sub in versions)) throw new Error('Role not allowed');
+  if (String(payload.v || '') !== String(versions[payload.sub] || '1')) throw new Error('Token revoked');
   return payload.sub as string;
 }
 
@@ -329,16 +330,20 @@ async function handleImageUpload(request: Request, env: Env, bottleId: string, o
   }
 
   try {
-    const contentType = request.headers.get('content-type') || 'image/jpeg';
-    console.log(`[IMG] Received upload: ${bottleId}, contentType: ${contentType}`);
-    
-    // Validate content type is an image
-    if (!contentType.startsWith('image/')) {
-      return json({ error: 'Invalid file type. Only images are allowed.' }, { status: 400 });
+    // Raster formats only: SVG could carry script on images.streeter.cc.
+    const allowedTypes: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/gif': 'gif',
+    };
+    const contentType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const ext = allowedTypes[contentType];
+    if (!ext) {
+      return json({ error: 'Invalid file type. Use JPEG, PNG, WebP or GIF.' }, { status: 400 });
     }
 
     const buffer = await request.arrayBuffer();
-    console.log(`[IMG] Buffer size: ${buffer.byteLength} bytes`);
     
     // Check file size (max 5MB)
     if (buffer.byteLength > 5 * 1024 * 1024) {
@@ -346,9 +351,7 @@ async function handleImageUpload(request: Request, env: Env, bottleId: string, o
     }
 
     // Generate unique filename with timestamp
-    const ext = contentType.split('/')[1].replace('jpeg', 'jpg');
     const filename = `bottles/${bottleId}-${Date.now()}.${ext}`;
-    console.log(`[IMG] Uploading to R2: ${filename}`);
     
     // Upload to R2
     await env.IMAGES.put(filename, buffer, {
@@ -357,16 +360,13 @@ async function handleImageUpload(request: Request, env: Env, bottleId: string, o
         cacheControl: 'public, max-age=31536000' // Cache for 1 year
       }
     });
-    console.log(`[IMG] R2 upload successful: ${filename}`);
 
     // Generate public URL for the image
     const imageUrl = `https://images.streeter.cc/${filename}`;
     
     // Update bottle record with image URL
-    console.log(`[IMG] Updating database - bottleId: ${bottleId}, imageUrl: ${imageUrl}`);
     await env.DB.prepare(`UPDATE bottles SET image_url = ?, updated_at = datetime('now') WHERE id = ?`)
       .bind(imageUrl, bottleId).run();
-    console.log(`[IMG] Database updated successfully`);
 
     return json({ 
       success: true, 
@@ -518,31 +518,25 @@ export default {
       const imageMatch = path.match(/\/api\/bottles\/(.+?)\/image$/);
       if (imageMatch) {
         const bottleId = imageMatch[1];
-        console.log(`[IMG] Route match! bottleId: ${bottleId}, method: ${request.method}, path: ${path}`);
         
         if (request.method === 'POST') {
           if (!isAdmin) {
-            console.log(`[IMG] Not admin path`);
             return withCORS(json({ error: 'not found' }, { status: 404 }), request);
           }
           if (!ownerId) {
-            console.log(`[IMG] No owner ID`);
             return withCORS(json({ error: 'Unauthorized' }, { status: 401 }), request);
           }
-          console.log(`[IMG] Uploading image for bottle ${bottleId}, ownerId: ${ownerId}`);
           return withCORS(await handleImageUpload(request, env, bottleId, ownerId), request);
         }
         
         if (request.method === 'DELETE') {
           if (!isAdmin) return withCORS(json({ error: 'not found' }, { status: 404 }), request);
           if (!ownerId) return withCORS(json({ error: 'Unauthorized' }, { status: 401 }), request);
-          console.log(`[IMG] Deleting image for bottle ${bottleId}`);
           return withCORS(await handleImageDelete(request, env, bottleId, ownerId), request);
         }
       } else {
         // Log why route didn't match
         if (path.includes('/image')) {
-          console.log(`[IMG] Route NOT matched! path: ${path}, isAdmin: ${isAdmin}`);
         }
       }
 

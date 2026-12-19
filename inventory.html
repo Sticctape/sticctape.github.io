@@ -728,6 +728,10 @@
         mode: 'cors'
       });
       
+      if (resp.status === 401 && typeof handleAuthExpired === 'function') {
+        handleAuthExpired();
+        return;
+      }
       if (!resp.ok) {
         throw new Error(`Failed to load bottles: ${resp.statusText}`);
       }

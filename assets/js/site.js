@@ -29,10 +29,37 @@ function currentAuthToken() {
     || null;
 }
 
+// Wipe every login flag and token (logout, or the API rejected our token).
+function clearAuthState() {
+  ['isOwner', 'isStaff', 'isCustomer', 'isFriend', 'ownerToken', 'staffToken', 'customerToken']
+    .forEach(k => localStorage.removeItem(k));
+}
+
+// Call when an API answers 401: the stored token is stale (expired, rotated, or pre-JWT format).
+function handleAuthExpired() {
+  if (!currentAuthToken()) return;
+  clearAuthState();
+  try { sessionStorage.clear(); } catch { /* ignore */ }
+  alert('Your sign-in expired. Please sign in again.');
+  window.location.reload();
+}
+
+// On load, drop a stored session that has expired or isn't a signed JWT (pre-2026-12 tokens).
+(function dropExpiredSession() {
+  const token = currentAuthToken();
+  if (!token) return;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (token.split('.').length === 3 && payload.exp && payload.exp * 1000 > Date.now()) return;
+  } catch { /* fall through */ }
+  clearAuthState();
+})();
+
 // Role label used to key client-side caches, so a guest never sees a cached privileged payload.
 function currentRole() {
   if (localStorage.getItem('isOwner') === 'true') return 'owner';
   if (localStorage.getItem('isStaff') === 'true') return 'staff';
+  if (localStorage.getItem('isFriend') === 'true') return 'friend';
   if (localStorage.getItem('isCustomer') === 'true') return 'customer';
   return 'guest';
 }
@@ -159,7 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
       card.addEventListener('click', async () => {
         const isOwner = localStorage.getItem('isOwner') === 'true';
         const isStaff = localStorage.getItem('isStaff') === 'true';
-        const isPrivileged = isOwner || isStaff;
+        const isPrivileged = isOwner || isStaff || localStorage.getItem('isFriend') === 'true';
         const isCustomer = localStorage.getItem('isCustomer') === 'true';
 
         // Load recipe data from recipes.json (ingredients + instructions)
@@ -311,6 +338,8 @@ document.addEventListener('DOMContentLoaded', () => {
             body: JSON.stringify(orderData)
           });
           
+          if (resp.status === 401) { handleAuthExpired(); return; }
+          if (resp.status === 429) throw new Error('Too many orders right now - try again in a minute.');
           if (!resp.ok) {
             throw new Error(`Server error: ${resp.statusText}`);
           }
@@ -717,80 +746,41 @@ document.querySelectorAll('nav.site-nav ul a')
     const password = loginPassword.value;
 
     try {
-      // Try owner login first
-      let authResp = await fetch('https://streeter.cc/api/owner-auth', {
+      // One endpoint checks every password and returns the role, so a login costs one attempt.
+      const authResp = await fetch('https://streeter.cc/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password })
       });
 
-      if (authResp.ok) {
-        // Owner authentication succeeded
-        loginError.classList.add('is-hidden');
-        const authData = await authResp.json();
-        localStorage.setItem('isOwner', 'true');
-        localStorage.setItem('ownerToken', authData.token);
-        updateLoginUI();
-        loginOverlay.classList.remove('active');
-        loginForm.reset();
-        if (typeof showAuthBanner === 'function') showAuthBanner('Owner authenticated');
-        // close mobile nav if it's open
-        try {
-          if (nav && nav.classList.contains('open')) {
-            nav.classList.remove('open');
-            document.body.classList.remove('menu-open');
-            if (toggle && typeof toggle.setAttribute === 'function') toggle.setAttribute('aria-expanded', 'false');
-          }
-        } catch (e) { /* silent */ }
+      if (authResp.status === 429) {
+        loginError.textContent = 'Too many attempts. Wait a minute and try again.';
+        loginError.classList.remove('is-hidden');
         return;
       }
 
-      // Try staff login
-      authResp = await fetch('https://streeter.cc/api/staff-auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
-      });
-
       if (authResp.ok) {
-        // Staff authentication succeeded
-        loginError.classList.add('is-hidden');
         const authData = await authResp.json();
-        localStorage.setItem('isStaff', 'true');
-        localStorage.setItem('staffToken', authData.token);
+        clearAuthState();
+        const role = authData.role;
+        if (role === 'owner') {
+          localStorage.setItem('isOwner', 'true');
+          localStorage.setItem('ownerToken', authData.token);
+        } else if (role === 'staff') {
+          localStorage.setItem('isStaff', 'true');
+          localStorage.setItem('staffToken', authData.token);
+        } else {
+          // friend and guest can both order; friends also see full specs
+          localStorage.setItem('isCustomer', 'true');
+          if (role === 'friend') localStorage.setItem('isFriend', 'true');
+          localStorage.setItem('customerToken', authData.token);
+        }
+        loginError.classList.add('is-hidden');
         updateLoginUI();
         loginOverlay.classList.remove('active');
         loginForm.reset();
-        if (typeof showAuthBanner === 'function') showAuthBanner('Staff authentication');
-        // close mobile nav if it's open
-        try {
-          if (nav && nav.classList.contains('open')) {
-            nav.classList.remove('open');
-            document.body.classList.remove('menu-open');
-            if (toggle && typeof toggle.setAttribute === 'function') toggle.setAttribute('aria-expanded', 'false');
-          }
-        } catch (e) { /* silent */ }
-        return;
-      }
-
-      // Try customer login
-      authResp = await fetch('https://streeter.cc/api/customer-auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
-      });
-
-      if (authResp.ok) {
-        // Customer authentication succeeded
-        loginError.classList.add('is-hidden');
-        const authData = await authResp.json();
-        localStorage.setItem('isCustomer', 'true');
-        localStorage.setItem('customerToken', authData.token);
-        updateLoginUI();
-        loginOverlay.classList.remove('active');
-        loginForm.reset();
-        if (typeof showAuthBanner === 'function') showAuthBanner('Customer mode enabled');
-        // close mobile nav if it's open
+        const banners = { owner: 'Owner authenticated', staff: 'Staff authentication', friend: 'Welcome back', customer: 'Ordering enabled' };
+        if (typeof showAuthBanner === 'function') showAuthBanner(banners[role] || 'Signed in');
         try {
           if (nav && nav.classList.contains('open')) {
             nav.classList.remove('open');
@@ -861,12 +851,7 @@ document.querySelectorAll('nav.site-nav ul a')
 
   // Logout handler (clears owner, staff and customer flags)
   logoutBtn.addEventListener('click', () => {
-    localStorage.removeItem('isOwner');
-    localStorage.removeItem('isStaff');
-    localStorage.removeItem('isCustomer');
-    localStorage.removeItem('ownerToken');
-    localStorage.removeItem('staffToken');
-    localStorage.removeItem('customerToken');
+    clearAuthState();
     updateLoginUI();
   });
 
@@ -938,7 +923,7 @@ function openBarCocktailModal(cocktail) {
 
   const isOwner      = localStorage.getItem('isOwner')    === 'true';
   const isStaff      = localStorage.getItem('isStaff')    === 'true';
-  const isPrivileged = isOwner || isStaff;
+  const isPrivileged = isOwner || isStaff || localStorage.getItem('isFriend') === 'true';
   const isCustomer   = localStorage.getItem('isCustomer') === 'true';
 
   if (mImg)   mImg.src = safeImgUrl(cocktail.image_url);
@@ -1010,6 +995,7 @@ async function initBarCollections() {
       const resp = await fetch('https://streeter.cc/api/bar-cocktails', {
         headers: baToken ? { 'X-Staff-Token': baToken } : {}
       });
+      if (resp.status === 401) { handleAuthExpired(); return; }
       if (!resp.ok) throw new Error(`${resp.status}`);
       data = await resp.json();
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), payload: data })); } catch { /* storage full */ }
@@ -1094,6 +1080,7 @@ async function initSeasonalMenu() {
       const resp = await fetch('https://streeter.cc/api/seasonal-menu', {
         headers: baToken ? { 'X-Staff-Token': baToken } : {}
       });
+      if (resp.status === 401) { handleAuthExpired(); return; }
       if (!resp.ok) throw new Error(`${resp.status}`);
       data = await resp.json();
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), payload: data })); } catch { /* storage full */ }
