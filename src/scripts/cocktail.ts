@@ -114,8 +114,9 @@ function render() {
   );
 
   host.replaceChildren(h('article', { class: 'detail' },
-    // Full-size photo; the thumb (usually cached from the cards) paints first over the ThumbHash blur.
-    drinkMedia('detail__media', { src: c.image || c.thumb, placeholder: c.placeholder, preview: c.thumb }, c.name, { eager: true }),
+    // Full-size photo on wide screens, the ~400px thumb on phones (the box is at most 26rem there).
+    // On wide screens the thumb (usually cached from the cards) paints first over the ThumbHash blur.
+    drinkMedia('detail__media', { src: c.image || c.thumb, small: c.thumb, placeholder: c.placeholder, preview: c.thumb }, c.name, { eager: true }),
     body,
   ));
 }

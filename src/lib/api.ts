@@ -84,9 +84,11 @@ export const login = (password: string) =>
 
 export const getBar = (signal?: AbortSignal) => api<Bar>('/bar', { signal });
 
-// Photo URLs are paths on the API host. Resolve them against API_BASE so a cross-origin base (local dev) works too.
+// Photo URLs must be the API's own photo paths; anything else is dropped (the glass shows instead).
+// Resolved against API_BASE so a cross-origin base (local dev) works too.
+const PHOTO_PATH = /^\/api\/v2\/photos\/[a-z0-9-]{1,120}\/\d{1,10}-[0-9a-f]{8}(\/thumb)?$/;
 function photo(url: string | null | undefined) {
-  if (!url) return null;
+  if (!url || !PHOTO_PATH.test(url)) return null;
   try {
     return /^https?:\/\//i.test(API_BASE) ? new URL(url, API_BASE).href : url;
   } catch {
