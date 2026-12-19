@@ -91,24 +91,48 @@ const cssUrl = (u: string) => `url("${u.replace(/["\\\n\r]/g, ch => encodeURICom
 export interface DrinkPhoto {
   src: string | null;
   placeholder?: string | null; // ThumbHash, shown blurred until the photo loads
-  preview?: string | null; // a smaller (often already cached) image painted over the blur
+  preview?: string | null; // a smaller (often already cached) image shown sharp under the photo while it loads
+  small?: string | null; // used instead of src on narrow screens (the detail page's ~400px thumb on phones)
 }
 
-// Photo box for cards and the detail page: blurred preview behind the photo until it loads.
+// Photo box for cards and the detail page: blurred ThumbHash, then an optional sharp preview, then the photo.
 export function drinkMedia(className: string, photo: DrinkPhoto, alt: string, opts: { eager?: boolean } = {}) {
   const img = drinkImage(photo.src, alt, opts);
-  const box = h('div', { class: className }, img);
-  if (!photo.src) return box;
-  const preview = photo.preview && photo.preview !== photo.src && safeUrl(photo.preview) !== '#' ? photo.preview : null;
-  const layers = [preview, thumbHashUrl(photo.placeholder)].filter((u): u is string => !!u);
-  if (!layers.length) return box;
-  // CSSOM (not a style attribute), so the CSP allows it; img-src covers the data: and photo URLs.
-  box.style.setProperty('--preview', layers.map(cssUrl).join(', '));
-  box.classList.add('has-preview');
-  img.addEventListener('load', () => box.classList.add('is-loaded'), { once: true });
-  img.addEventListener('error', () => box.classList.remove('has-preview'), { once: true });
+  const small = photo.src && photo.small && photo.small !== photo.src && safeUrl(photo.small) !== '#' ? photo.small : null;
+  // <picture> so phones fetch the small image only; desktop gets the full photo.
+  const main = small ? h('picture', {}, h('source', { media: SMALL_MEDIA, srcset: small }), img) : img;
+  const box = h('div', { class: className });
+  if (!photo.src) {
+    box.append(main);
+    return box;
+  }
+  const preview = photo.preview && photo.preview !== photo.src && safeUrl(photo.preview) !== '#'
+    && !(small && matchMedia(SMALL_MEDIA).matches) ? photo.preview : null;
+  if (preview) {
+    // A real <img>, not part of the blurred layer, so the cached thumb paints sharp.
+    const pre = h('img', { src: preview, alt: '', 'aria-hidden': 'true', decoding: 'async', class: 'drink-img drink-img--preview' });
+    pre.addEventListener('error', () => pre.remove(), { once: true });
+    img.addEventListener('load', () => setTimeout(() => pre.remove(), 600), { once: true });
+    box.append(pre);
+  }
+  box.append(main);
+  const hash = thumbHashUrl(photo.placeholder);
+  if (hash) {
+    // CSSOM (not a style attribute), so the CSP allows it; img-src covers the data: URL.
+    box.style.setProperty('--preview', cssUrl(hash));
+    box.classList.add('has-preview');
+    img.addEventListener('load', () => box.classList.add('is-loaded'), { once: true });
+  }
+  img.addEventListener('error', () => {
+    box.classList.remove('has-preview');
+    box.querySelector('.drink-img--preview')?.remove();
+    // Drop the <source> too, or phones would keep showing the broken small image instead of the glass.
+    box.querySelector('picture source')?.remove();
+  }, { once: true });
   return box;
 }
+
+const SMALL_MEDIA = '(max-width: 899px)';
 
 // ---- small UI states ------------------------------------------------------
 
