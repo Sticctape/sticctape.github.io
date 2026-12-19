@@ -1,0 +1,98 @@
+/* Design tokens for Streeters. Change the look here first. */
+
+@font-face {
+  font-family: 'GinAndTonic';
+  src: url('/fonts/GinAndTonic.woff2') format('woff2');
+  font-display: swap;
+  /* The bundled GinAndTonic is the PERSONAL USE build: its digits are a licence stamp, so numbers
+     (and anything outside basic Latin) fall back to the next font in --font-display. */
+  unicode-range: U+0020-002F, U+003A-007E, U+00A0-00FF, U+2018-201D;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Color: warm near-black, candle-lit cream text, brass accent */
+  --c-bg: #0c0907;
+  --c-bg-2: #15100c;
+  --c-surface: rgb(27 21 17 / 0.78);
+  --c-surface-solid: #1b1511;
+  --c-surface-2: #241c16;
+  --c-surface-3: #2e241c;
+  --c-line: rgb(255 232 196 / 0.1);
+  --c-line-strong: rgb(255 232 196 / 0.2);
+  --c-text: #f5eee3;
+  --c-text-muted: #c2b4a1;
+  --c-text-faint: #988a78;
+  --c-accent: #d9a85b;
+  --c-accent-strong: #ecc27c;
+  --c-accent-soft: rgb(217 168 91 / 0.14);
+  --c-accent-ink: #1c1309;
+  --c-ok: #8fd19e;
+  --c-ok-soft: rgb(143 209 158 / 0.14);
+  --c-warn: #f0c060;
+  --c-warn-soft: rgb(240 192 96 / 0.14);
+  --c-info: #9cc4f0;
+  --c-info-soft: rgb(156 196 240 / 0.14);
+  --c-danger: #f0907e;
+  --c-danger-soft: rgb(240 144 126 / 0.14);
+  --c-focus: #ffd58a;
+
+  /* Type */
+  --font-display: 'GinAndTonic', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --step--2: clamp(0.72rem, 0.7rem + 0.1vw, 0.78rem);
+  --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.9rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --step-1: clamp(1.2rem, 1.1rem + 0.45vw, 1.4rem);
+  --step-2: clamp(1.45rem, 1.25rem + 0.9vw, 1.95rem);
+  --step-3: clamp(1.8rem, 1.45rem + 1.6vw, 2.7rem);
+  --step-4: clamp(2.2rem, 1.6rem + 2.8vw, 3.9rem);
+  --step-5: clamp(2.6rem, 1.7rem + 4.4vw, 5.2rem);
+  --leading-tight: 1.1;
+  --leading: 1.6;
+  --tracking-caps: 0.14em;
+
+  /* Space (4px grid) */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --sp-8: 4rem;
+  --sp-9: 6rem;
+  --gutter: clamp(1rem, 0.6rem + 2vw, 2rem);
+  --maxw: 72rem;
+
+  /* Shape */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* Depth */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 10px 30px -12px rgb(0 0 0 / 0.75);
+  --shadow-lg: 0 30px 60px -20px rgb(0 0 0 / 0.85);
+  --glow-accent: 0 0 0 1px rgb(217 168 91 / 0.35), 0 8px 30px -10px rgb(217 168 91 / 0.45);
+  --inset-hi: inset 0 1px 0 rgb(255 240 215 / 0.06);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+
+  --header-h: 4rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+    --dur-3: 0ms;
+  }
+}

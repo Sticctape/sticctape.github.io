@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Not found" description="That page is not on the menu." noindex>
+  <div class="container not-found">
+    <img src="/img/glass-placeholder.webp" alt="" width="360" height="360" class="not-found__art" />
+    <p class="eyebrow">Error 404</p>
+    <h1 class="display">Not on the menu</h1>
+    <p class="lede muted">We looked behind the bar and could not find that page. It may have moved when the site got a refresh.</p>
+    <div class="hero__ctas">
+      <a class="btn btn--primary btn--lg" href="/menu/">Tonight's menu</a>
+      <a class="btn btn--ghost btn--lg" href="/">Home</a>
+    </div>
+  </div>
+</Base>

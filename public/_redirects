@@ -1,0 +1,8 @@
+# Old static pages -> new routes (Cloudflare Workers static assets; GitHub Pages ignores this file).
+/index.html          /                          301
+/about.html          /#about                    301
+/contact.html        /#about                    301
+/cocktails.html      /cocktails/                301
+/seasonal-menu.html  /menu/                     301
+/inventory.html      /legacy/inventory.html     301
+/staff-orders.html   /legacy/staff-orders.html  301

@@ -1,0 +1,30 @@
+{
+  "name": "streeters-site",
+  "private": true,
+  "type": "module",
+  "version": "3.0.0",
+  "description": "Public site for Streeters (streeter.cc)",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "mock": "node mock/server.mjs",
+    "dev:mock": "node mock/dev.mjs",
+    "build": "astro build",
+    "build:mock": "PUBLIC_API_BASE=/api/v2 astro build",
+    "preview:mock": "node mock/server.mjs --static dist",
+    "check": "astro check",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/inter": "^5.3.2",
+    "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.176.0"
+  }
+}

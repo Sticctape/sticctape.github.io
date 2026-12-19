@@ -1,0 +1,30 @@
+---
+// One static page serves every cocktail: /cocktail/?s=<slug>. The slug is read and fetched in the browser,
+// so new drinks in Bar Assistant show up without a rebuild, on any static host.
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Cocktail" description="A cocktail from the Streeters library." current="cocktails">
+  <div class="container">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/cocktails/">Library</a>
+      <span aria-hidden="true">/</span>
+      <span data-crumb aria-current="page">Cocktail</span>
+    </nav>
+    <div data-detail aria-busy="true">
+      <div class="detail detail--loading" aria-hidden="true">
+        <div class="detail__media card--skeleton"><div class="card__media"></div></div>
+        <div class="detail__body">
+          <span class="sk sk--line sk--short"></span>
+          <span class="sk sk--title"></span>
+          <span class="sk sk--line"></span>
+          <span class="sk sk--line"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/cocktail';
+</script>

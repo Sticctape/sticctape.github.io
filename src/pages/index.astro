@@ -1,0 +1,102 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../content/site';
+---
+
+<Base current="home">
+  <section class="hero">
+    <div class="container hero__inner">
+      <p class="eyebrow reveal">{site.hero.eyebrow}</p>
+      <h1 class="hero__logo reveal reveal-2">
+        <picture>
+          <source srcset="/brand/streeters-wordmark-white.webp" type="image/webp" />
+          <img src="/brand/streeters-wordmark-white-h128.png" alt="The Streeters" width="1199" height="461" fetchpriority="high" />
+        </picture>
+      </h1>
+      <p class="hero__title reveal reveal-3">{site.hero.title}</p>
+      <p class="hero__lede reveal reveal-3">{site.hero.lede}</p>
+
+      <div class="live-status reveal reveal-4" data-live-status aria-live="polite">
+        <span class="live-status__dot" aria-hidden="true"></span>
+        <span data-live-text>Checking the bar...</span>
+      </div>
+
+      <div class="hero__ctas reveal reveal-4">
+        <a class="btn btn--primary btn--lg" href="/menu/">{site.hero.primaryCta}</a>
+        <a class="btn btn--ghost btn--lg" href="/cocktails/">{site.hero.secondaryCta}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="tonight-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">On the bar</p>
+          <h2 id="tonight-title">Tonight</h2>
+          <p>{site.menu.lede}</p>
+        </div>
+        <a class="btn btn--ghost" href="/menu/">Full menu</a>
+      </div>
+      <div class="grid" data-menu-preview aria-busy="true"></div>
+    </div>
+  </section>
+
+  <section class="section steps-section" aria-labelledby="how-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Ordering</p>
+          <h2 id="how-title">How it works</h2>
+        </div>
+      </div>
+      <ol class="steps">
+        <li>
+          <span class="steps__n" aria-hidden="true">1</span>
+          <h3>Sign in</h3>
+          <p>Scan the card at the bar or use the password from Cody. Your phone stays signed in for the night.</p>
+        </li>
+        <li>
+          <span class="steps__n" aria-hidden="true">2</span>
+          <h3>Pick a drink</h3>
+          <p>Choose from tonight's menu, add your name and any notes for the bartender.</p>
+        </li>
+        <li>
+          <span class="steps__n" aria-hidden="true">3</span>
+          <h3>We call your name</h3>
+          <p>Follow it from Received to Ready. Allow notifications and your phone buzzes when it is up.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section about" id="about" aria-labelledby="about-title">
+    <div class="container about__grid">
+      <div class="about__art">
+        <picture>
+          <source srcset="/brand/streeters-distillery-white.webp" type="image/webp" />
+          <img src="/brand/streeters-distillery-white.png" alt="Streeters Distillery" width="1199" height="606" loading="lazy" />
+        </picture>
+      </div>
+      <div class="about__copy">
+        <p class="eyebrow">The bar</p>
+        <h2 id="about-title" class="display">{site.about.title}</h2>
+        {site.about.paragraphs.map(p => <p>{p}</p>)}
+        <dl class="facts">
+          {site.about.facts.map(f => (
+            <div>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <h3 class="about__contact-title">{site.about.contactTitle}</h3>
+        <p>{site.about.contact}</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import '../scripts/home';
+</script>

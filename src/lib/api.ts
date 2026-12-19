@@ -1,0 +1,123 @@
+// Thin client for https://streeter.cc/api/v2 (configurable with PUBLIC_API_BASE at build time).
+import { clearSession, getSession } from './session';
+import type { Bar, Cocktail, CocktailPage, Menu, Order, OrderStatus, QueueSnapshot, Role } from './types';
+
+export const API_BASE = (import.meta.env.PUBLIC_API_BASE || 'https://streeter.cc/api/v2').replace(/\/+$/, '');
+
+export type ApiErrorKind = 'network' | 'unauthorized' | 'forbidden' | 'not_found' | 'rate_limited' | 'conflict' | 'invalid' | 'server';
+
+export class ApiError extends Error {
+  constructor(public kind: ApiErrorKind, public status: number, message: string) {
+    super(message);
+  }
+}
+
+const KIND: Record<number, ApiErrorKind> = { 400: 'invalid', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 409: 'conflict', 429: 'rate_limited' };
+
+const FRIENDLY: Record<ApiErrorKind, string> = {
+  network: 'We could not reach the bar. Check your connection and try again.',
+  unauthorized: 'Your session has ended. Please sign in again.',
+  forbidden: 'You do not have access to that.',
+  not_found: 'We could not find that.',
+  rate_limited: 'Easy there - too many requests. Try again in a minute.',
+  conflict: 'That could not be done right now.',
+  invalid: 'Something in that request was not right.',
+  server: 'The bar is having trouble right now. Try again shortly.',
+};
+
+interface Options {
+  method?: 'GET' | 'POST' | 'DELETE';
+  body?: unknown;
+  signal?: AbortSignal;
+  auth?: boolean; // default true: send the token if we have one
+}
+
+export async function api<T>(path: string, opts: Options = {}): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  const session = opts.auth === false ? null : getSession();
+  if (session) headers.Authorization = `Bearer ${session.token}`;
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: opts.method ?? 'GET',
+      headers,
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      signal: opts.signal,
+      credentials: 'omit',
+      cache: 'no-store',
+    });
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') throw err;
+    throw new ApiError('network', 0, FRIENDLY.network);
+  }
+
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* empty or non-JSON body */
+  }
+
+  if (!res.ok) {
+    const kind = KIND[res.status] ?? 'server';
+    // A 401 with a token means it expired or was revoked: drop it so the UI asks to sign in again.
+    if (kind === 'unauthorized' && session && path !== '/login') {
+      clearSession();
+      document.dispatchEvent(new CustomEvent('streeters:expired'));
+    }
+    const serverMsg = typeof (data as { error?: unknown })?.error === 'string' ? (data as { error: string }).error : '';
+    const message = kind === 'server' || kind === 'network' || !serverMsg ? FRIENDLY[kind] : serverMsg;
+    throw new ApiError(kind, res.status, message);
+  }
+  return data as T;
+}
+
+export const friendlyError = (err: unknown) =>
+  err instanceof ApiError ? err.message : FRIENDLY.network;
+
+// ---- endpoints -----------------------------------------------------------
+
+export const login = (password: string) =>
+  api<{ role: Role; token: string }>('/login', { method: 'POST', body: { password }, auth: false });
+
+export const getBar = (signal?: AbortSignal) => api<Bar>('/bar', { signal });
+export const getMenu = (signal?: AbortSignal) => api<Menu>('/menu', { signal });
+
+export interface CocktailQuery {
+  q?: string;
+  ingredient?: string;
+  in_stock?: boolean;
+  sort?: string;
+  page?: number;
+}
+
+export function listCocktails(query: CocktailQuery, signal?: AbortSignal) {
+  const p = new URLSearchParams();
+  if (query.q) p.set('q', query.q);
+  if (query.ingredient) p.set('ingredient', query.ingredient);
+  if (query.in_stock) p.set('in_stock', 'true');
+  if (query.sort) p.set('sort', query.sort);
+  if (query.page && query.page > 1) p.set('page', String(query.page));
+  const qs = p.toString();
+  return api<CocktailPage>(`/cocktails${qs ? `?${qs}` : ''}`, { signal });
+}
+
+export const getCocktail = (slug: string, signal?: AbortSignal) =>
+  api<Cocktail>(`/cocktails/${encodeURIComponent(slug)}`, { signal });
+
+export const placeOrder = (body: { name: string; cocktail: string; qty: number; notes: string }) =>
+  api<Order>('/orders', { method: 'POST', body });
+
+export const myOrders = (signal?: AbortSignal) => api<{ orders: Order[] }>('/orders/mine', { signal });
+export const cancelOrder = (id: string) => api<Order>(`/orders/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+// Staff / owner
+export const getQueue = (signal?: AbortSignal) => api<QueueSnapshot>('/queue', { signal });
+/** One-time, 30 s ticket for the live queue WebSocket (browsers can't send Authorization on an upgrade). */
+export const getQueueTicket = () => api<{ ticket: string; expires_in: number }>('/queue/ticket', { method: 'POST' });
+export const setOrderStatus = (id: string, status: Exclude<OrderStatus, 'Cancelled'>, reason?: string) =>
+  api<Order>(`/orders/${encodeURIComponent(id)}/status`, { method: 'POST', body: { status, reason } });
+export const openBar = () => api<{ open: true }>('/bar/open', { method: 'POST' });
+export const closeBar = () => api<{ open: false }>('/bar/close', { method: 'POST' });

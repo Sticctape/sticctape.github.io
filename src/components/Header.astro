@@ -1,0 +1,60 @@
+---
+interface Props {
+  current?: string | null;
+}
+const { current } = Astro.props;
+const links = [
+  { href: '/menu/', label: 'Tonight', key: 'menu' },
+  { href: '/cocktails/', label: 'Cocktails', key: 'cocktails' },
+  { href: '/#about', label: 'About', key: 'about' },
+];
+---
+
+<header class="site-header">
+  <div class="container site-header__row">
+    <a class="brand" href="/" aria-label="Streeters home">
+      <picture>
+        <source srcset="/brand/streeters-wordmark-white-h128.webp" type="image/webp" />
+        <img src="/brand/streeters-wordmark-white-h128.png" alt="The Streeters" width="333" height="128" />
+      </picture>
+    </a>
+
+    <nav class="main-nav" aria-label="Main">
+      <ul>
+        {links.map(l => (
+          <li><a href={l.href} aria-current={current === l.key ? 'page' : undefined}>{l.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <span class="status-pill" data-bar-status hidden>Closed</span>
+
+      <button class="icon-btn" type="button" data-open-orders hidden aria-label="My orders">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 4h14l-1.6 7.2A4 4 0 0 1 13.5 14h-3A4 4 0 0 1 6.6 11.2L5 4Z" /><path d="M12 14v5" /><path d="M8 20h8" />
+        </svg>
+        <span class="count-badge" data-orders-count hidden>0</span>
+      </button>
+
+      <button class="btn btn--sm" type="button" data-signin>Sign in</button>
+
+      <div class="account" data-account hidden>
+        <button class="btn btn--sm" type="button" aria-expanded="false" aria-controls="account-menu" data-account-toggle>
+          <span data-account-label>Account</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+        </button>
+        <div class="account-menu" id="account-menu" hidden>
+          <div class="account-menu__role">
+            <strong data-account-role>Signed in</strong>
+            <span data-account-detail></span>
+          </div>
+          <a href="/orders/" data-role-order hidden>My orders</a>
+          <a href="/queue/" data-role-queue hidden>Bar queue</a>
+          <a href="/legacy/inventory.html" data-role-owner hidden>Inventory</a>
+          <button type="button" data-signout>Sign out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

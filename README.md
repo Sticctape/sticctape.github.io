@@ -1,0 +1,88 @@
+# streeter.cc
+
+The public site for **Streeters**, a home cocktail bar. Built with [Astro](https://astro.build) as a fully static
+site. Every drink, tonight's menu and the open / closed status come live from the `streeter-api` Worker
+(`https://streeter.cc/api/v2`), which reads Bar Assistant. Nothing about drinks is hard-coded here.
+
+| Page | What it does |
+| --- | --- |
+| `/` | Hero, live open / closed status, tonight's menu preview, how ordering works, About |
+| `/menu/` | Tonight's menu by category, with Order buttons for signed-in guests while the bar is open |
+| `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
+| `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec |
+| `/orders/` | My orders (also a drawer on every page), updates every 10 s, alerts when a drink is Ready |
+| `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
+| `/legacy/inventory.html` | The old owner inventory page, unchanged (linked from the owner menu) |
+
+Copy you may want to change (About, hero text, sign-in hint) lives in one file: **`src/content/site.ts`**.
+
+## Run it locally with the mock API
+
+The real API is not needed: `mock/server.mjs` is a small stand-in with the same endpoints and about 20 real
+Streeters recipes. Passwords: owner `own`, staff `stf`, friend `frd`, party guest `cus`.
+
+1. Install Node.js 22.23 or newer from https://nodejs.org (the LTS installer is fine).
+2. Open a terminal in this folder and run `npm install`.
+3. Run `npm run dev:mock`. This starts the mock API on port 8787 and the site on http://localhost:4321.
+4. Open http://localhost:4321 and sign in with one of the passwords above.
+
+To test the built site exactly as it will be served:
+
+1. `npm run build:mock` (builds with the API at `/api/v2`, same origin).
+2. `npm run preview:mock` and open http://localhost:8787.
+
+Mock controls for testing: `curl -X POST localhost:8787/__mock -d '{"down":true}'` makes the API fail,
+`{"open":false}` closes the bar, `{"reset":true}` restores the seed data. Start options: `--closed`, `--empty-queue`.
+
+## Build and check
+
+1. `npm run check` (types and Astro diagnostics, should report 0 errors).
+2. `npm run build` (output in `dist/`). The API base defaults to `https://streeter.cc/api/v2`; set
+   `PUBLIC_API_BASE` to point somewhere else, e.g. `PUBLIC_API_BASE=https://staging.example/api/v2 npm run build`.
+
+## Deploy (Cloudflare Workers static assets)
+
+The site deploys as the Worker `streeters-site` (see `wrangler.toml`). The API is its own Worker on the more specific
+route `streeter.cc/api/v2/*`, so both live on one domain.
+
+1. Make sure the `streeter-api` Worker is deployed and its smoke test passes (see its own README).
+2. `npx wrangler login` (opens a browser to sign in to Cloudflare, one time only).
+3. `npm install`, then `npm run deploy` (builds, then uploads `dist/`). Wrangler prints a `*.workers.dev` URL. Until
+   the domain moves, that copy talks to the API at `https://streeter.cc/api/v2`, so add the workers.dev origin to
+   the API's `ALLOWED_ORIGINS` to sign in or order there. Check home, menu, library, a cocktail, sign in, the queue.
+4. Cutover: uncomment the `routes` block in `wrangler.toml` and run `npm run deploy` again. Requests to
+   `streeter.cc/*` now go to this Worker, while the more specific `streeter.cc/api/*` (streeter-pos) and
+   `streeter.cc/api/v2/*` (streeter-api) routes keep winning for the API. No DNS record changes: the existing
+   proxied records stay, and GitHub Pages simply stops being reached.
+5. Rollback: comment the route back out and `npm run deploy` (GitHub Pages serves again, as long as `main` still has
+   the old site), or `npx wrangler rollback` to go back to an earlier version of this Worker.
+6. Once it has been stable for a while, turn off GitHub Pages in the repo settings.
+
+`public/_headers` adds security headers and long caching for hashed files; `public/_redirects` sends the old
+`*.html` URLs to their new homes. `public/CNAME` keeps GitHub Pages working until the cutover.
+
+## Party QR codes
+
+Point the QR code at `https://streeter.cc/menu/?signin`. The password prompt opens straight away; the guest
+types the party password once and can order all night (8 hour session). Never put a password in the URL.
+
+## How it fits together
+
+- `src/lib/api.ts`: the only place that calls the API. Handles network errors, 401 (signs out and asks to sign in
+  again), 429 (rate limited) and server errors with friendly messages.
+- `src/lib/session.ts`: the token and role in `localStorage`.
+- `src/lib/orders.ts`: order dialog, My orders, polling, Ready notifications (`public/sw.js` exists only so
+  notifications work on Android; it does not cache anything).
+- `src/lib/queue-feed.ts`: the bar queue's data source. Polls `/queue` every 5 s today. **Phase 4 seam:** a
+  WebSocket transport for `/api/v2/queue/ws` plugs in here without touching the queue page.
+- Security: API data only reaches the page through `textContent` (never `innerHTML`); every page ships a strict
+  Content Security Policy with no inline scripts (`security.csp` in `astro.config.mjs`).
+
+## Fonts and images
+
+- Headings use GinAndTonic (`public/fonts/`). The bundled file is the **personal use** build: its digits are a
+  licence stamp, so digits are excluded with `unicode-range` and fall back to a serif. Buy the commercial licence
+  (Mans Greback) if the site ever becomes commercial, and drop in the full font to get its numbers back.
+- Body text is Inter (self-hosted from `@fontsource-variable/inter`).
+- `public/img/drinks/` holds the old glass illustrations, recoloured for the dark theme; the mock uses them as
+  cocktail photos and `glass-placeholder.webp` is the fallback when Bar Assistant has no photo.

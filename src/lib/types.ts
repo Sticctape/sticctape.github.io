@@ -1,0 +1,84 @@
+// Shapes returned by the streeter-api Worker (see InventoryAPI/src/views.ts and orders.ts).
+
+export type Role = 'owner' | 'staff' | 'friend' | 'customer';
+
+export interface Ingredient {
+  name: string;
+  optional: boolean;
+  amount?: number | null;
+  amount_max?: number | null;
+  units?: string | null;
+  note?: string | null;
+}
+
+export interface Cocktail {
+  slug: string;
+  name: string;
+  description: string | null;
+  image: string | null;
+  tags: string[];
+  in_stock: boolean;
+  ingredients: Ingredient[];
+  // Only present for friend / staff / owner:
+  instructions?: string | null;
+  garnish?: string | null;
+  glass?: string | null;
+  method?: string | null;
+  abv?: number | null;
+  year?: number | null;
+  author?: string | null;
+}
+
+export interface Bar {
+  name: string | null;
+  subtitle: string | null;
+  description: string | null;
+  open: boolean;
+  opened_at: string | null;
+}
+
+export interface MenuItem {
+  type: string;
+  id: number | string | null;
+  slug: string | null;
+  name: string;
+  description: string | null;
+  price: unknown;
+  cocktail: Cocktail | null;
+}
+
+export interface Menu {
+  updated_at: string | null;
+  categories: { name: string; items: MenuItem[] }[];
+}
+
+export interface CocktailPage {
+  data: Cocktail[];
+  meta: { page: number; last_page: number; total: number | null };
+}
+
+export type OrderStatus = 'Received' | 'Making' | 'Ready' | 'Picked Up' | 'Declined' | 'Cancelled';
+
+export interface Order {
+  id: string;
+  guest_name: string;
+  cocktail_slug: string;
+  cocktail_name: string;
+  qty: number;
+  notes: string;
+  status: OrderStatus;
+  status_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QueueSnapshot {
+  open: boolean;
+  opened_at?: string;
+  orders: { open: Order[]; done: Order[] };
+}
+
+export const SPEC_ROLES: Role[] = ['owner', 'staff', 'friend'];
+export const ORDER_ROLES: Role[] = ['owner', 'staff', 'friend', 'customer'];
+export const QUEUE_ROLES: Role[] = ['owner', 'staff'];
+export const OPEN_STATUSES: OrderStatus[] = ['Received', 'Making', 'Ready'];
