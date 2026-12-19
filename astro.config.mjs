@@ -28,7 +28,8 @@ export default defineConfig({
         "default-src 'self'",
         // Cocktail photos come from Bar Assistant / the API, whose host may change.
         "img-src 'self' data: blob: https:",
-        `connect-src 'self'${apiOrigin ? ` ${apiOrigin} ${wsOrigin}` : ''}`,
+        // cloudflareinsights.com: Cloudflare Web Analytics, which the edge injects into every page.
+        `connect-src 'self'${apiOrigin ? ` ${apiOrigin} ${wsOrigin}` : ''} https://cloudflareinsights.com`,
         "font-src 'self'",
         "manifest-src 'self'",
         "media-src 'self'",
@@ -36,6 +37,10 @@ export default defineConfig({
         "base-uri 'self'",
         "form-action 'self'",
       ],
+      // The Web Analytics beacon script is injected by Cloudflare at the edge, so it can't be hashed.
+      scriptDirective: {
+        resources: ["'self'", 'https://static.cloudflareinsights.com'],
+      },
     },
   },
 });
