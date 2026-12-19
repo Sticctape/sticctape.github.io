@@ -4,8 +4,7 @@ export interface Env {
   JWT_SECRET?: string;        // set via `wrangler secret put JWT_SECRET`
   JWT_AUD?: string;           // optional audience check
   JWT_ISS?: string;           // optional issuer check
-  STAFF_API_TOKEN?: string;   // legacy staff token secret (used by staff-auth)
-  ALLOW_HEADER_DEV?: string;  // if "true", allow X-Owner-Id for local dev only
+  DEV_ORIGINS?: string;       // optional comma-separated extra CORS origins for local dev only
 }
 
 function json(data: unknown, init: ResponseInit = {}) {
@@ -17,13 +16,14 @@ const ALLOWED_ORIGINS = [
   'https://bar.streeter.cc',
   'https://streeter.cc',
   'https://sticctape.github.io',
-  'http://127.0.0.1:5500',
-  'http://192.168.125.247:5500',
 ];
+
+// Extra origins (e.g. a LAN dev server) come only from the DEV_ORIGINS var, never hardcoded.
+let devOrigins: string[] = [];
 
 function getAllowedOrigin(req: Request): string | null {
   const origin = req.headers.get('Origin');
-  if (origin && ALLOWED_ORIGINS.includes(origin)) return origin;
+  if (origin && (ALLOWED_ORIGINS.includes(origin) || devOrigins.includes(origin))) return origin;
   return null;
 }
 
@@ -95,82 +95,38 @@ async function verifyJWT(token: string, env: Env): Promise<string> {
   return payload.sub as string;
 }
 
-async function getOwnerId(req: Request, env: Env): Promise<string | null> {
-  // OWNER IDENTIFICATION: from owner token (Bearer header)
-  // Owner token gives full read+write access and identifies the owner.
+// Pull a session token from `Authorization: Bearer` or `X-Staff-Token`.
+function extractToken(req: Request): string | null {
   const auth = req.headers.get('authorization');
   if (auth && auth.toLowerCase().startsWith('bearer ')) {
-    const token = auth.slice(7).trim();
-    if (token && token.startsWith('owner_')) {
-      // This is an owner token. Return as owner identity.
-      // In production, verify the token signature and expiry.
-      return `owner:${token}`;
-    }
+    const t = auth.slice(7).trim();
+    if (t) return t;
   }
-
-  // Fallback: accept owner token in X-Staff-Token header (matches POS worker usage)
   const alt = req.headers.get('x-staff-token');
-  if (alt && alt.startsWith('owner_')) {
-    return `owner:${alt}`;
-  }
-
-  // Dev-only escape hatch: allow X-Owner-Id when ALLOW_HEADER_DEV="true"
-  if (env.ALLOW_HEADER_DEV === 'true') {
-    const header = req.headers.get('x-owner-id');
-    if (header && header.length > 0) return header;
-  }
-
-  // Return null if no owner token present
-  return null;
+  return alt && alt.trim() ? alt.trim() : null;
 }
 
-// Check if a staff token is valid. Returns true if valid, false otherwise.
-// Staff tokens grant READ access to inventory but are NOT owner identity.
-async function isValidStaffToken(req: Request, env: Env): Promise<boolean> {
-  const auth = req.headers.get('authorization');
-  if (!auth || !auth.toLowerCase().startsWith('bearer ')) return false;
-
-  const token = auth.slice(7).trim();
-  if (!token) return false;
-
-  // Format 1: legacy prefix
-  if (token.startsWith('staff_')) return true;
-
-  // Format 2: HS256 JWT (sub = staff)
-  if (token.includes('.')) {
-    // First try JWT verification if JWT_SECRET is configured
-    if (env.JWT_SECRET) {
-      try {
-        const sub = await verifyJWT(token, env);
-        if (sub === 'staff') return true;
-      } catch (_) {
-        // fall through to legacy staff-auth token check
-      }
-    }
-
-    // Format 3: Legacy staff-auth token from staff-auth worker
-    // Structure: base64(payload) + '.' + STAFF_API_TOKEN prefix (20 chars)
-    if (env.STAFF_API_TOKEN) {
-      const parts = token.split('.');
-      if (parts.length === 2) {
-        const [payloadB64, sigPrefix] = parts;
-        const expectedPrefix = env.STAFF_API_TOKEN.substring(0, 20);
-        if (sigPrefix === expectedPrefix) {
-          try {
-            const payload = JSON.parse(atob(payloadB64));
-            const now = Math.floor(Date.now() / 1000);
-            if (payload.sub === 'staff' && (!payload.exp || now <= payload.exp)) {
-              return true;
-            }
-          } catch (_) {
-            // malformed payload
-          }
-        }
-      }
-    }
+// Verify the session token and return its role (`owner`, `staff`, `customer`) or null.
+// Tokens are HS256 JWTs minted by the streeter-pos Worker with the shared JWT_SECRET.
+async function getRole(req: Request, env: Env): Promise<string | null> {
+  const token = extractToken(req);
+  if (!token) return null;
+  try {
+    return await verifyJWT(token, env);
+  } catch {
+    return null;
   }
+}
 
-  return false;
+// Owner identity. All owner-created rows are stored as `owner:primary`.
+async function getOwnerId(req: Request, env: Env): Promise<string | null> {
+  return (await getRole(req, env)) === 'owner' ? 'owner:primary' : null;
+}
+
+// Staff (and owner) tokens grant READ access to inventory.
+async function isValidStaffToken(req: Request, env: Env): Promise<boolean> {
+  const role = await getRole(req, env);
+  return role === 'staff' || role === 'owner';
 }
 
 async function handleListBottles(request: Request, env: Env, ownerId: string | null) {
@@ -369,7 +325,6 @@ async function handleImageUpload(request: Request, env: Env, bottleId: string, o
         (ownerId.startsWith('owner:') && String(bottle.owner_id).startsWith('owner:')) ||
         (bottle.owner_id === ownerId)
       ))) {
-    console.error(`[IMG] Access denied for bottle ${bottleId}. ownerId: ${ownerId}, bottleOwner: ${bottle.owner_id}`);
     return json({ error: 'forbidden' }, { status: 403 });
   }
 
@@ -420,7 +375,7 @@ async function handleImageUpload(request: Request, env: Env, bottleId: string, o
     });
   } catch (err: any) {
     console.error(`[IMG] Error uploading image: ${err.message}`, err);
-    return json({ error: `Image upload failed: ${err.message}` }, { status: 500 });
+    return json({ error: 'Image upload failed' }, { status: 500 });
   }
 }
 
@@ -453,7 +408,8 @@ async function handleImageDelete(request: Request, env: Env, bottleId: string, o
 
     return json({ success: true });
   } catch (err: any) {
-    return json({ error: `Image delete failed: ${err.message}` }, { status: 500 });
+    console.error('Image delete failed', err);
+    return json({ error: 'Image delete failed' }, { status: 500 });
   }
 }
 
@@ -501,12 +457,14 @@ async function handleUPCLookup(request: Request, env: Env, upc: string) {
       }
     });
   } catch (err: any) {
-    return json({ error: `UPC lookup failed: ${err.message}` }, { status: 500 });
+    console.error('UPC lookup failed', err);
+    return json({ error: 'UPC lookup failed' }, { status: 500 });
   }
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    devOrigins = (env.DEV_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean);
     const pre = corsPreflight(request);
     if (pre) return pre;
 
@@ -516,11 +474,9 @@ export default {
       const isAdmin = rawPath.startsWith('/api/admin');
       const path = isAdmin ? rawPath.replace('/api/admin', '/api') : rawPath;
       
-      console.log(`[ROUTE] ${request.method} ${rawPath} -> path: ${path}, isAdmin: ${isAdmin}`);
-
       // Block disallowed origins early
       const origin = request.headers.get('Origin');
-      if (origin && !ALLOWED_ORIGINS.includes(origin)) {
+      if (origin && !getAllowedOrigin(request)) {
         return new Response('CORS origin not allowed', { status: 403 });
       }
 
@@ -533,7 +489,7 @@ export default {
         return withCORS(json({ ok: true }), request);
       }
 
-      // Check owner identity (CF Access JWT)
+      // Check owner identity (signed session JWT)
       const ownerId = await getOwnerId(request, env);
       
       // Check staff permissions (Bearer token)
@@ -625,7 +581,8 @@ export default {
 
       return withCORS(json({ error: 'not found' }, { status: 404 }), request);
     } catch (err: any) {
-      return withCORS(json({ error: err.message || 'server error' }, { status: 500 }), request);
+      console.error('Unhandled error', err);
+      return withCORS(json({ error: 'server error' }, { status: 500 }), request);
     }
   }
 };

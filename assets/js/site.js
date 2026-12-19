@@ -13,6 +13,30 @@ function escHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// Only allow http(s) image URLs from the API; anything else becomes empty.
+function safeImgUrl(url) {
+  try {
+    const u = new URL(String(url || ''), window.location.origin);
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+  } catch { return ''; }
+}
+
+// The session token for whoever is logged in (owner > staff > customer), or null.
+function currentAuthToken() {
+  return localStorage.getItem('ownerToken')
+    || localStorage.getItem('staffToken')
+    || localStorage.getItem('customerToken')
+    || null;
+}
+
+// Role label used to key client-side caches, so a guest never sees a cached privileged payload.
+function currentRole() {
+  if (localStorage.getItem('isOwner') === 'true') return 'owner';
+  if (localStorage.getItem('isStaff') === 'true') return 'staff';
+  if (localStorage.getItem('isCustomer') === 'true') return 'customer';
+  return 'guest';
+}
+
 // Global cooldown tracking for order submissions
 let lastOrderTime = 0;
 const ORDER_COOLDOWN_MS = 60000; // 60 seconds
@@ -277,9 +301,13 @@ document.addEventListener('DOMContentLoaded', () => {
         
         try {
           // Send to Cloudflare Worker
+          const orderToken = currentAuthToken();
           const resp = await fetch('https://streeter.cc/api/order', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(orderToken ? { 'X-Staff-Token': orderToken } : {})
+            },
             body: JSON.stringify(orderData)
           });
           
@@ -913,35 +941,35 @@ function openBarCocktailModal(cocktail) {
   const isPrivileged = isOwner || isStaff;
   const isCustomer   = localStorage.getItem('isCustomer') === 'true';
 
-  if (mImg)   mImg.src = cocktail.image_url || '';
+  if (mImg)   mImg.src = safeImgUrl(cocktail.image_url);
   if (mTitle) mTitle.textContent = cocktail.name || '';
 
   if (mIng) {
     if (isPrivileged) {
       mIng.innerHTML = (cocktail.ingredients || []).map(i => {
         const amtStr = i.amount != null
-          ? `${i.amount}${i.amount_max != null ? '–' + i.amount_max : ''} ${i.units} `
+          ? `${escHtml(i.amount)}${i.amount_max != null ? '–' + escHtml(i.amount_max) : ''} ${escHtml(i.units)} `
           : '';
         const opt = i.optional ? ' <em>(optional)</em>' : '';
-        return `<li>${amtStr}${i.name}${opt}</li>`;
+        return `<li>${amtStr}${escHtml(i.name)}${opt}</li>`;
       }).join('');
       if (cocktail.garnish) {
-        mIng.innerHTML += `<li class="garnish-line"><em>Garnish: ${cocktail.garnish}</em></li>`;
+        mIng.innerHTML += `<li class="garnish-line"><em>Garnish: ${escHtml(cocktail.garnish)}</em></li>`;
       }
     } else {
-      mIng.innerHTML = (cocktail.ingredients || []).map(i => `<li>${i.name}</li>`).join('');
+      mIng.innerHTML = (cocktail.ingredients || []).map(i => `<li>${escHtml(i.name)}</li>`).join('');
     }
   }
 
   if (mInstr) {
     if (isPrivileged) {
       const meta = [];
-      if (cocktail.glass)       meta.push(`Glass: ${cocktail.glass}`);
-      if (cocktail.method)      meta.push(`Method: ${cocktail.method}`);
-      if (cocktail.abv != null) meta.push(`ABV: ~${cocktail.abv}%`);
+      if (cocktail.glass)       meta.push(`Glass: ${escHtml(cocktail.glass)}`);
+      if (cocktail.method)      meta.push(`Method: ${escHtml(cocktail.method)}`);
+      if (cocktail.abv != null) meta.push(`ABV: ~${escHtml(cocktail.abv)}%`);
       const metaHtml = meta.length ? `<p class="cocktail-meta">${meta.join(' · ')}</p>` : '';
       mInstr.innerHTML = cocktail.instructions
-        ? metaHtml + cocktail.instructions.replace(/\n/g, '<br>')
+        ? metaHtml + escHtml(cocktail.instructions).replace(/\n/g, '<br>')
         : metaHtml;
     } else {
       mInstr.innerHTML = '<p style="font-style:italic;color:#aaa;">Contact me to view detailed measurements and instructions.</p>';
@@ -964,7 +992,7 @@ async function initBarCollections() {
   const container = document.getElementById('bar-collections');
   if (!container) return;
 
-  const CACHE_KEY = 'barCollectionsCache';
+  const CACHE_KEY = 'barCollectionsCache:' + currentRole();
   const CACHE_TTL = 5 * 60 * 1000;
 
   let data = null;
@@ -978,7 +1006,10 @@ async function initBarCollections() {
 
   if (!data) {
     try {
-      const resp = await fetch('https://streeter.cc/api/bar-cocktails');
+      const baToken = currentAuthToken();
+      const resp = await fetch('https://streeter.cc/api/bar-cocktails', {
+        headers: baToken ? { 'X-Staff-Token': baToken } : {}
+      });
       if (!resp.ok) throw new Error(`${resp.status}`);
       data = await resp.json();
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), payload: data })); } catch { /* storage full */ }
@@ -1016,12 +1047,12 @@ async function initBarCollections() {
       card.dataset.baId = cocktail.id;
 
       const taste = cocktail.tags && cocktail.tags.length
-        ? `<p class="taste">${cocktail.tags.join(' \u2022 ')}</p>`
+        ? `<p class="taste">${cocktail.tags.map(escHtml).join(' \u2022 ')}</p>`
         : '';
-      const shortIngr = (cocktail.ingredients || []).map(i => i.name).join(' | ');
+      const shortIngr = (cocktail.ingredients || []).map(i => escHtml(i.name)).join(' | ');
 
       card.innerHTML = `
-        <h3>${cocktail.name}</h3>
+        <h3>${escHtml(cocktail.name)}</h3>
         <p class="ingredients">${shortIngr}</p>
         ${taste}
       `;
@@ -1045,7 +1076,7 @@ async function initSeasonalMenu() {
   const grid    = document.getElementById('seasonal-menu-grid');
   if (!heading || !grid) return;
 
-  const CACHE_KEY = 'seasonalMenuCache';
+  const CACHE_KEY = 'seasonalMenuCache:' + currentRole();
   const CACHE_TTL = 5 * 60 * 1000;
 
   let data = null;
@@ -1059,7 +1090,10 @@ async function initSeasonalMenu() {
 
   if (!data) {
     try {
-      const resp = await fetch('https://streeter.cc/api/seasonal-menu');
+      const baToken = currentAuthToken();
+      const resp = await fetch('https://streeter.cc/api/seasonal-menu', {
+        headers: baToken ? { 'X-Staff-Token': baToken } : {}
+      });
       if (!resp.ok) throw new Error(`${resp.status}`);
       data = await resp.json();
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), payload: data })); } catch { /* storage full */ }
@@ -1087,12 +1121,12 @@ async function initSeasonalMenu() {
     card.dataset.baId = cocktail.id;
 
     const taste = cocktail.tags && cocktail.tags.length
-      ? `<p class="taste">${cocktail.tags.join(' \u2022 ')}</p>`
+      ? `<p class="taste">${cocktail.tags.map(escHtml).join(' \u2022 ')}</p>`
       : '';
-    const shortIngr = (cocktail.ingredients || []).map(i => i.name).join(' | ');
+    const shortIngr = (cocktail.ingredients || []).map(i => escHtml(i.name)).join(' | ');
 
     card.innerHTML = `
-      <h3>${cocktail.name}</h3>
+      <h3>${escHtml(cocktail.name)}</h3>
       <p class="ingredients">${shortIngr}</p>
       ${taste}
     `;

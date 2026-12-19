@@ -405,13 +405,6 @@
     const token = ownerToken || staffToken;
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
-      console.log('🔵 Adding auth token to request');
-      console.log('🔵 Token type:', ownerToken ? 'owner' : 'staff');
-      console.log('🔵 Token first 20 chars:', token.slice(0, 20) + '...');
-      console.log('🔵 Starts with owner_:', token.startsWith('owner_'));
-      console.log('🔵 Starts with staff_:', token.startsWith('staff_'));
-    } else {
-      console.log('🔵 No owner or staff token found in localStorage');
     }
     return headers;
   }
@@ -845,26 +838,26 @@
       const uploadedImageSrc = bottle.image_url || '';
       
       return `
-        <article class="bottle-card" data-id="${bottle.id}" data-uploaded-image="${uploadedImageSrc}">
-          <img class="placeholder-img" src="${cardImageSrc}" alt="${bottle.brand} ${bottle.product_name}" />
+        <article class="bottle-card" data-id="${escHtml(bottle.id)}" data-uploaded-image="${escHtml(uploadedImageSrc)}">
+          <img class="placeholder-img" src="${cardImageSrc}" alt="${escHtml(bottle.brand)} ${escHtml(bottle.product_name)}" />
           <div class="bottle-info">
             <div class="bottle-title">
-              <h3>${bottle.brand || 'Unknown'}</h3>
-              <p class="bottle-product">${bottle.product_name || ''}</p>
+              <h3>${escHtml(bottle.brand || 'Unknown')}</h3>
+              <p class="bottle-product">${escHtml(bottle.product_name || '')}</p>
             </div>
             <div class="bottle-meta">
               <p class="bottle-details">
-                <span class="bottle-spirit">${bottle.base_spirit || ''}</span>
-                ${bottle.category ? `<span class="bottle-category" style="margin-left: 0.5rem; opacity: 0.8;">(${bottle.category})</span>` : ''}
-                ${bottle.volume_ml ? `<span class="bottle-volume">${bottle.volume_ml}ml</span>` : ''}
+                <span class="bottle-spirit">${escHtml(bottle.base_spirit || '')}</span>
+                ${bottle.category ? `<span class="bottle-category" style="margin-left: 0.5rem; opacity: 0.8;">(${escHtml(bottle.category)})</span>` : ''}
+                ${bottle.volume_ml ? `<span class="bottle-volume">${escHtml(bottle.volume_ml)}ml</span>` : ''}
               </p>
-              ${bottle.location ? `<p class="bottle-location">📍 ${bottle.location}</p>` : ''}
-              <p class="bottle-quantity">Qty: ${bottle.quantity || 0}</p>
+              ${bottle.location ? `<p class="bottle-location">📍 ${escHtml(bottle.location)}</p>` : ''}
+              <p class="bottle-quantity">Qty: ${escHtml(bottle.quantity || 0)}</p>
             </div>
           </div>
           ${isOwner ? `
             <div class="bottle-actions">
-              <button class="edit-bottle-btn" data-id="${bottle.id}">Edit</button>
+              <button class="edit-bottle-btn" data-id="${escHtml(bottle.id)}">Edit</button>
             </div>
           ` : ''}
         </article>
