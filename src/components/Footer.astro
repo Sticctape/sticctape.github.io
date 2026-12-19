@@ -1,0 +1,22 @@
+---
+import { site } from '../content/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container site-footer__grid">
+    <picture>
+      <source srcset="/brand/streeters-distillery-white.webp" type="image/webp" />
+      <img src="/brand/streeters-distillery-white.png" alt="Streeters Distillery" width="111" height="56" loading="lazy" />
+    </picture>
+    <nav aria-label="Footer">
+      <ul>
+        <li><a href="/menu/">Tonight's menu</a></li>
+        <li><a href="/cocktails/">Cocktail library</a></li>
+        <li><a href="/#about">About</a></li>
+        <li><a href="/orders/">My orders</a></li>
+      </ul>
+    </nav>
+    <p>{site.footer.note} &copy; {year} {site.name}</p>
+  </div>
+</footer>

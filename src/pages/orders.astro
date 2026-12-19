@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="My orders" description="Track your drinks from the bar." noindex current="orders">
+  <div class="container container--narrow" data-orders-page>
+    <header class="page-head">
+      <p class="eyebrow">Your round</p>
+      <h1>My orders</h1>
+      <p class="lede">Live from the bar. This page updates on its own every few seconds.</p>
+    </header>
+    <div class="notice notify-cta" data-notify hidden>
+      <span>Get a buzz on this phone when your drink is ready.</span>
+      <button class="btn btn--sm" type="button" data-notify-btn>Turn on alerts</button>
+    </div>
+    <div data-orders-list></div>
+    <p class="orders-foot"><a class="btn btn--ghost" href="/menu/">Order another drink</a></p>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/orders-page';
+</script>

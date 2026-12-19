@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Bar queue" description="Live order queue for the bar." noindex variant="app" current="queue">
+  <div class="q" data-queue>
+    <header class="q-bar">
+      <a class="q-bar__brand" href="/" aria-label="Streeters home">
+        <img src="/brand/streeters-wordmark-white-h128.webp" alt="The Streeters" width="333" height="128" />
+      </a>
+      <h1 class="q-bar__title">Queue</h1>
+      <p class="q-counts" data-counts aria-live="polite"></p>
+      <div class="q-bar__right">
+        <span class="q-conn" data-conn>Connecting</span>
+        <label class="switch q-open" data-open-wrap hidden>
+          <input type="checkbox" data-open-toggle />
+          <span data-open-label>Bar closed</span>
+        </label>
+        <button class="btn btn--ghost btn--sm" type="button" data-q-signout hidden>Sign out</button>
+      </div>
+    </header>
+
+    <div class="q-body" data-q-body>
+      <div class="state state--loading" role="status"><span class="spinner" aria-hidden="true"></span><p class="state__title">Loading the queue...</p></div>
+    </div>
+
+    <button class="q-start" type="button" data-start hidden>
+      <span class="q-start__title">Tap to start the queue</span>
+      <span class="q-start__sub">Turns on the new-order chime and keeps the screen awake.</span>
+    </button>
+  </div>
+
+  <dialog class="modal" id="decline-dialog" aria-labelledby="decline-title">
+    <form class="modal__panel" method="dialog" data-decline-form>
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <h2 class="modal__title" id="decline-title">Decline order</h2>
+      <p class="modal__lede" data-decline-what></p>
+      <div class="reason-chips" role="group" aria-label="Common reasons">
+        <button class="chip" type="button" data-reason="Out of an ingredient">Out of an ingredient</button>
+        <button class="chip" type="button" data-reason="Bar is closing up">Bar is closing up</button>
+        <button class="chip" type="button" data-reason="Too many orders right now">Too many orders</button>
+        <button class="chip" type="button" data-reason="Come chat with the bartender">Come chat with us</button>
+      </div>
+      <div class="field">
+        <label for="decline-reason">Reason the guest will see</label>
+        <input class="input" id="decline-reason" name="reason" maxlength="120" autocomplete="off" />
+      </div>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" type="button" data-close>Keep order</button>
+        <button class="btn btn--danger" type="submit">Decline</button>
+      </div>
+    </form>
+  </dialog>
+</Base>
+
+<script>
+  import '../scripts/queue';
+</script>

@@ -1,0 +1,20 @@
+---
+import { site } from '../content/site';
+---
+
+<dialog class="modal" id="signin-dialog" aria-labelledby="signin-title">
+  <form class="modal__panel" method="dialog" data-signin-form novalidate>
+    <button class="icon-btn modal__close" type="button" data-close aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+    <h2 class="modal__title" id="signin-title">{site.signIn.title}</h2>
+    <p class="modal__lede">{site.signIn.lede}</p>
+    <div class="field">
+      <label for="signin-password">Password</label>
+      <input class="input" id="signin-password" name="password" type="password" autocomplete="current-password" required maxlength="200" aria-describedby="signin-hint signin-error" />
+      <p class="hint" id="signin-hint">{site.signIn.hint}</p>
+    </div>
+    <p class="form-error" id="signin-error" role="alert" data-error></p>
+    <button class="btn btn--primary btn--lg btn--block" type="submit">Sign in</button>
+  </form>
+</dialog>

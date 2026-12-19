@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../content/site';
+---
+
+<Base title={site.menu.title} description={site.menu.lede} current="menu">
+  <div class="container">
+    <header class="page-head">
+      <p class="eyebrow">Tonight</p>
+      <h1>{site.menu.title}</h1>
+      <p class="lede">{site.menu.lede}</p>
+    </header>
+
+    <div class="menu-banner" data-menu-banner hidden></div>
+    <nav class="chips" aria-label="Menu sections" data-menu-chips hidden></nav>
+    <div class="menu-sections" data-menu aria-busy="true"></div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/menu';
+</script>

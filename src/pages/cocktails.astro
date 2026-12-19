@@ -1,0 +1,54 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../content/site';
+---
+
+<Base title="Cocktail library" description={site.library.lede} current="cocktails">
+  <div class="container">
+    <header class="page-head">
+      <p class="eyebrow">Library</p>
+      <h1>{site.library.title}</h1>
+      <p class="lede">{site.library.lede}</p>
+    </header>
+
+    <form class="filters" role="search" data-filters>
+      <div class="filters__search">
+        <label class="visually-hidden" for="q">Search cocktails by name</label>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input class="input" id="q" name="q" type="search" placeholder="Search by name" autocomplete="off" maxlength="80" />
+      </div>
+      <div class="filters__search">
+        <label class="visually-hidden" for="ingredient">Filter by ingredient</label>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0L7 3Z" /><path d="M12 14v6M8 21h8" /></svg>
+        <input class="input" id="ingredient" name="ingredient" type="search" placeholder="Ingredient, e.g. rye" autocomplete="off" maxlength="80" />
+      </div>
+      <label class="switch">
+        <input type="checkbox" name="in_stock" />
+        In stock only
+      </label>
+      <div class="filters__sort">
+        <label class="visually-hidden" for="sort">Sort</label>
+        <select class="select" id="sort" name="sort">
+          <option value="name">Name A to Z</option>
+          <option value="-name">Name Z to A</option>
+          <option value="-created_at">Newest first</option>
+          <option value="-average_rating">Top rated</option>
+          <option value="-abv">Strongest first</option>
+          <option value="abv">Lightest first</option>
+        </select>
+      </div>
+    </form>
+
+    <p class="results-meta" data-results-meta aria-live="polite"></p>
+    <div class="grid" data-results aria-busy="true"></div>
+    <nav class="pager" aria-label="Pagination" data-pager hidden>
+      <button class="btn" type="button" data-prev>Previous</button>
+      <span data-page-label></span>
+      <button class="btn" type="button" data-next>Next</button>
+    </nav>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/library';
+</script>
