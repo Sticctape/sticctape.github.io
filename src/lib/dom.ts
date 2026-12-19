@@ -1,5 +1,6 @@
 // Tiny DOM helpers. API data only ever reaches the page through textContent and
 // setAttribute on safe attributes, never innerHTML.
+import { thumbHashToDataURL } from 'thumbhash';
 
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, string | number | boolean | null | undefined | EventListener>;
@@ -50,6 +51,7 @@ export function clear(el: Element) {
 export const PLACEHOLDER_IMG = '/img/glass-placeholder.webp';
 
 // Lazy image with a graceful fallback (Bar Assistant photos may be missing or private).
+// Photos start transparent and fade in once loaded.
 export function drinkImage(src: string | null, alt: string, opts: { eager?: boolean; sizes?: string } = {}) {
   const img = h('img', {
     src: src || PLACEHOLDER_IMG,
@@ -58,15 +60,54 @@ export function drinkImage(src: string | null, alt: string, opts: { eager?: bool
     decoding: 'async',
     width: 360,
     height: 360,
-    class: src ? 'drink-img' : 'drink-img is-placeholder',
+    class: src ? 'drink-img is-loading' : 'drink-img is-placeholder',
   });
+  const loaded = () => img.classList.remove('is-loading');
+  img.addEventListener('load', loaded, { once: true });
   img.addEventListener('error', () => {
+    loaded();
     if (img.getAttribute('src') !== PLACEHOLDER_IMG) {
       img.src = PLACEHOLDER_IMG;
       img.classList.add('is-placeholder');
     }
   }, { once: true });
   return img;
+}
+
+// Base64 ThumbHash from Bar Assistant -> tiny PNG data URL, or null if it is not a valid hash.
+export function thumbHashUrl(hash: string | null | undefined) {
+  if (!hash) return null;
+  try {
+    const bin = atob(hash);
+    if (bin.length < 5 || bin.length > 64) return null;
+    return thumbHashToDataURL(Uint8Array.from(bin, ch => ch.charCodeAt(0)));
+  } catch {
+    return null;
+  }
+}
+
+const cssUrl = (u: string) => `url("${u.replace(/["\\\n\r]/g, ch => encodeURIComponent(ch))}")`;
+
+export interface DrinkPhoto {
+  src: string | null;
+  placeholder?: string | null; // ThumbHash, shown blurred until the photo loads
+  preview?: string | null; // a smaller (often already cached) image painted over the blur
+}
+
+// Photo box for cards and the detail page: blurred preview behind the photo until it loads.
+export function drinkMedia(className: string, photo: DrinkPhoto, alt: string, opts: { eager?: boolean } = {}) {
+  const img = drinkImage(photo.src, alt, opts);
+  const box = h('div', { class: className }, img);
+  if (!photo.src) return box;
+  const preview = photo.preview && photo.preview !== photo.src && safeUrl(photo.preview) !== '#' ? photo.preview : null;
+  const layers = [preview, thumbHashUrl(photo.placeholder)].filter((u): u is string => !!u);
+  if (!layers.length) return box;
+  // CSSOM (not a style attribute), so the CSP allows it; img-src covers the data: and photo URLs.
+  box.style.setProperty('--preview', layers.map(cssUrl).join(', '));
+  box.classList.add('has-preview');
+  img.addEventListener('load', () => box.classList.add('is-loaded'), { once: true });
+  img.addEventListener('error', () => box.classList.remove('has-preview'), { once: true });
+  return box;
 }
 
 // ---- small UI states ------------------------------------------------------

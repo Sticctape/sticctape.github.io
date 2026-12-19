@@ -2,7 +2,7 @@
 import { ApiError, cancelOrder, friendlyError, myOrders, placeOrder } from './api';
 import { barState } from './bar';
 import { cocktailUrl } from './cards';
-import { $, $$, h, safeUrl, stateBlock, timeAgo, toast } from './dom';
+import { $, $$, h, PLACEHOLDER_IMG, safeUrl, stateBlock, timeAgo, toast } from './dom';
 import { openDialog, setupDialog } from './dialogs';
 import { canOrder, getSession, onSessionChange, rememberName, rememberedName } from './session';
 import { openSignIn } from './signin';
@@ -22,7 +22,7 @@ const lastStatus = new Map<string, OrderStatus>();
 interface DrinkRef {
   slug: string;
   name: string;
-  image?: string | null;
+  image?: string | null; // the small thumb when there is one
 }
 let drink: DrinkRef | null = null;
 let qty = 1;
@@ -69,7 +69,7 @@ export function startOrder(d: DrinkRef) {
   drink = d;
   const e = orderEls();
   e.drinkName.textContent = d.name;
-  e.img.src = safeUrl(d.image || '/img/glass-placeholder.webp');
+  e.img.src = safeUrl(d.image || PLACEHOLDER_IMG);
   e.error.textContent = '';
   e.name.value = rememberedName();
   e.notes.value = '';
@@ -98,6 +98,9 @@ function registerServiceWorker() {
 export function setupOrderDialog() {
   const e = orderEls();
   setupDialog(e.dialog);
+  e.img.addEventListener('error', () => {
+    if (e.img.getAttribute('src') !== PLACEHOLDER_IMG) e.img.src = PLACEHOLDER_IMG;
+  });
   e.minus.addEventListener('click', () => setQty(qty - 1));
   e.plus.addEventListener('click', () => setQty(qty + 1));
   e.notes.addEventListener('input', () => {

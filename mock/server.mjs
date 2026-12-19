@@ -7,6 +7,8 @@
 //   node mock/server.mjs --port 9000 --closed --empty-queue
 //
 // Passwords: owner "own", staff "stf", friend "frd", customer (party QR) "cus".
+// Photos are served like the real Worker does: /api/v2/photos/<slug>/<id>-<version> and .../thumb (the fixture's
+// public/img/drinks file for both). "the-canon" has no photo and "corn-and-oil" has one that fails to load.
 // Test controls: POST /__mock {"down":true} makes every API call fail with 502;
 // {"open":false} closes the bar; {"reset":true} restores the seed data; {"advance":"ORDERID"} moves an order one step.
 
@@ -30,6 +32,9 @@ const COCKTAILS = JSON.parse(readFileSync(new URL('./cocktails.json', import.met
 const PASSWORDS = { own: 'owner', stf: 'staff', frd: 'friend', cus: 'customer' };
 const SPEC_ROLES = ['owner', 'staff', 'friend'];
 const QUEUE_ROLES = ['owner', 'staff'];
+const DRINK_IMG = new URL('../public/img/drinks/', import.meta.url);
+const NO_PHOTO = ['the-canon'];
+const BROKEN_PHOTO = ['corn-and-oil'];
 const TTL = { owner: 86400, staff: 86400, friend: 7 * 86400, customer: 8 * 3600 };
 
 // Tonight's menu, by category, like a Bar Assistant menu. Out-of-stock drinks are hidden, as BA does.
@@ -92,11 +97,19 @@ function sessionOf(req) {
 }
 const hashOf = jti => createHash('sha256').update(jti).digest('hex');
 
+// Bar Assistant image ids are numbers; the fixture index stands in for one.
+const photoId = c => COCKTAILS.indexOf(c) + 101;
+function photoFields(c) {
+  if (!c.image || NO_PHOTO.includes(c.slug)) return { image: null, thumb: null, placeholder: null };
+  const base = `/api/v2/photos/${c.slug}/${photoId(c)}-0000beef`; // <id>-<version>, like the real API
+  return { image: base, thumb: `${base}/thumb`, placeholder: c.placeholder ?? null };
+}
+
 function viewFor(c, role) {
   const { category: _c, ...full } = c;
-  if (role && SPEC_ROLES.includes(role)) return full;
+  if (role && SPEC_ROLES.includes(role)) return { ...full, ...photoFields(c) };
   return {
-    slug: c.slug, name: c.name, description: c.description, image: c.image, tags: c.tags, in_stock: c.in_stock,
+    slug: c.slug, name: c.name, description: c.description, ...photoFields(c), tags: c.tags, in_stock: c.in_stock,
     ingredients: c.ingredients.map(i => ({ name: i.name, optional: i.optional })),
   };
 }
@@ -148,6 +161,14 @@ async function api(req, res, path, url) {
     const matched = PASSWORDS[body?.password];
     if (!matched) return send(401, { error: 'Invalid password' });
     return send(200, { ok: true, role: matched, token: issueToken(matched) });
+  }
+  if (method === 'GET' && (m = /^\/photos\/([a-z0-9-]{1,120})\/(\d+)-[0-9a-f]{8}(\/thumb)?$/.exec(path))) {
+    const c = COCKTAILS.find(x => x.slug === m[1]);
+    if (!c?.image || NO_PHOTO.includes(c.slug) || BROKEN_PHOTO.includes(c.slug) || photoId(c) !== Number(m[2])) {
+      return send(404, { error: 'Not found' });
+    }
+    res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=31536000, immutable' });
+    return createReadStream(new URL(c.image.split('/').pop(), DRINK_IMG)).pipe(res);
   }
   if (method === 'GET' && path === '/me') return send(200, { role });
   if (method === 'GET' && path === '/bar') {
