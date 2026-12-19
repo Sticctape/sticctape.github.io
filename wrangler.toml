@@ -3,15 +3,15 @@
 name = "streeters-site"
 compatibility_date = "2026-12-01"
 
+# Cutover (do this once, after the first deploy works on the workers.dev URL):
+# a more specific route such as streeter.cc/api/v2/* (streeter-api) still wins over this one.
+routes = [
+  { pattern = "streeter.cc/*", zone_name = "streeter.cc" },
+  # www.streeter.cc already 301s to the apex at the edge, so it needs no route.
+]
+
 [assets]
 directory = "./dist"
 # /cocktail/?s=<slug> is a real static page, so unknown paths are true 404s.
 not_found_handling = "404-page"
 html_handling = "auto-trailing-slash"
-
-# Cutover (do this once, after the first deploy works on the workers.dev URL):
-# a more specific route such as streeter.cc/api/v2/* (streeter-api) still wins over this one.
-# routes = [
-#   { pattern = "streeter.cc/*", zone_name = "streeter.cc" },
-#   { pattern = "www.streeter.cc/*", zone_name = "streeter.cc" },  # only if www has a proxied (orange) DNS record
-# ]
