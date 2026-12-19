@@ -7,6 +7,8 @@ const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
 const apiBase = process.env.PUBLIC_API_BASE ?? env.PUBLIC_API_BASE ?? 'https://streeter.cc/api/v2';
 // connect-src must allow the API. A relative base (e.g. /api/v2 with the local mock) is same-origin.
 const apiOrigin = /^https?:\/\//.test(apiBase) ? new URL(apiBase).origin : null;
+// The live bar queue opens a WebSocket to the same API host.
+const wsOrigin = apiOrigin ? apiOrigin.replace(/^http/, 'ws') : null;
 
 export default defineConfig({
   site: 'https://streeter.cc',
@@ -26,7 +28,7 @@ export default defineConfig({
         "default-src 'self'",
         // Cocktail photos come from Bar Assistant / the API, whose host may change.
         "img-src 'self' data: blob: https:",
-        `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}`,
+        `connect-src 'self'${apiOrigin ? ` ${apiOrigin} ${wsOrigin}` : ''}`,
         "font-src 'self'",
         "manifest-src 'self'",
         "media-src 'self'",

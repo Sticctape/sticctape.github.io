@@ -115,6 +115,8 @@ export const cancelOrder = (id: string) => api<Order>(`/orders/${encodeURICompon
 
 // Staff / owner
 export const getQueue = (signal?: AbortSignal) => api<QueueSnapshot>('/queue', { signal });
+/** One-time, 30 s ticket for the live queue WebSocket (browsers can't send Authorization on an upgrade). */
+export const getQueueTicket = () => api<{ ticket: string; expires_in: number }>('/queue/ticket', { method: 'POST' });
 export const setOrderStatus = (id: string, status: Exclude<OrderStatus, 'Cancelled'>, reason?: string) =>
   api<Order>(`/orders/${encodeURIComponent(id)}/status`, { method: 'POST', body: { status, reason } });
 export const openBar = () => api<{ open: true }>('/bar/open', { method: 'POST' });
