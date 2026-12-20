@@ -107,7 +107,7 @@ export interface NightStats {
   avg_make_seconds: number | null;
   top_drinks: { name: string; count: number }[];
   top_tabs: { name: string; code: string; count: number }[];
-  by_hour: { hour: number; count: number }[];
+  by_hour: { hour: string | number; count: number }[]; // API: ISO start of the UTC hour
 }
 
 /** Realtime events on the queue socket. Unknown events mean "refetch". */

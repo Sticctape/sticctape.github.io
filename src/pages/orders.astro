@@ -2,22 +2,40 @@
 import Base from '../layouts/Base.astro';
 ---
 
-<Base title="My orders" description="Track your drinks from the bar." noindex current="orders">
-  <div class="container container--narrow" data-orders-page>
-    <header class="page-head">
-      <p class="eyebrow">Your round</p>
-      <h1>My orders</h1>
-      <p class="lede">Live from the bar. This page updates on its own every few seconds.</p>
+<Base title="My tab" description="Your drinks tonight and every night before." noindex current="orders">
+  <div class="container container--narrow" data-tab-page>
+    <header class="page-head page-head--tab">
+      <p class="eyebrow">Your tab</p>
+      <h1>My tab</h1>
+      <p class="tab-head" data-tab-head hidden></p>
     </header>
-    <div class="notice notify-cta" data-notify hidden>
-      <span>Get a buzz on this phone when your drink is ready.</span>
-      <button class="btn btn--sm" type="button" data-notify-btn>Turn on alerts</button>
+
+    <div data-tab-gate></div>
+
+    <div data-tab-main hidden>
+      <div class="segmented" role="tablist" aria-label="My tab">
+        <button type="button" role="tab" id="t-now" aria-controls="p-now" aria-selected="true" data-tab-btn="now">Now <span class="segmented__count" data-now-count hidden></span></button>
+        <button type="button" role="tab" id="t-history" aria-controls="p-history" aria-selected="false" tabindex="-1" data-tab-btn="history">History</button>
+        <button type="button" role="tab" id="t-settings" aria-controls="p-settings" aria-selected="false" tabindex="-1" data-tab-btn="settings">Tab</button>
+      </div>
+
+      <section id="p-now" role="tabpanel" aria-labelledby="t-now" class="tab-panel" data-panel="now">
+        <div data-now-notice></div>
+        <div data-push></div>
+        <div data-now aria-live="off"></div>
+      </section>
+      <section id="p-history" role="tabpanel" aria-labelledby="t-history" class="tab-panel" data-panel="history" hidden>
+        <div data-history></div>
+      </section>
+      <section id="p-settings" role="tabpanel" aria-labelledby="t-settings" class="tab-panel" data-panel="settings" hidden>
+        <div data-settings></div>
+      </section>
     </div>
-    <div data-orders-list></div>
-    <p class="orders-foot"><a class="btn btn--ghost" href="/menu/">Order another drink</a></p>
+
+    <p class="orders-foot"><a class="btn btn--ghost" href="/menu/">See tonight's menu</a></p>
   </div>
 </Base>
 
 <script>
-  import '../scripts/orders-page';
+  import '../scripts/tab-page';
 </script>

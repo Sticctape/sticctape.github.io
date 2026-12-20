@@ -11,11 +11,15 @@
 // public/img/drinks file for both). "the-canon" has no photo and "corn-and-oil" has one that fails to load.
 // Test controls: POST /__mock {"down":true} makes every API call fail with 502;
 // {"open":false} closes the bar; {"reset":true} restores the seed data; {"advance":"ORDERID"} moves an order one step.
+// POS v2 (tabs, rounds, items, 86, pause, stats) lives in mock/pos.mjs; its /__mock controls are documented there
+// (pos_advance, pos_ask, pos_86, pos_pause, ...). GET /__mock/pos dumps its state. Demo tabs: code PRYA, PIN 1234
+// (or header X-Tab-Key: demo-priya). GET /queue?v=2 returns the v2 queue shape.
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import { join, extname, resolve, normalize } from 'node:path';
+import { createPos } from './pos.mjs';
 
 const args = process.argv.slice(2);
 const flag = name => args.includes(`--${name}`);
@@ -76,6 +80,17 @@ function seed() {
   }
 }
 seed();
+
+const pos = createPos({
+  cocktails: COCKTAILS,
+  menuSlugs: () => menu('owner').categories.flatMap(c => c.items.map(i => i.slug)),
+  priceOf: () => null, // the fixture menu has no prices; receipts fall back to a name hash
+  onOpenChange: (open, at) => {
+    state.open = open;
+    if (at) state.openedAt = at;
+  },
+});
+pos.reset({ empty: flag('empty-queue'), closed: flag('closed') });
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -171,13 +186,25 @@ async function api(req, res, path, url) {
     return createReadStream(new URL(c.image.split('/').pop(), DRINK_IMG)).pipe(res);
   }
   if (method === 'GET' && path === '/me') return send(200, { role });
+  // POS v2 first: it owns tabs, rounds, items, the bar night, 86 and pause, push and stats.
+  let parsedBody;
+  const handled = await pos.handle({
+    method, path, url, session, headers: req.headers, ip: req.socket.remoteAddress,
+    body: async () => (parsedBody === undefined ? (parsedBody = await readJson(req)) : parsedBody),
+    send,
+    sendText: (status, text, type) => {
+      res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+      res.end(text);
+    },
+  });
+  if (handled) return;
   if (method === 'GET' && path === '/bar') {
     return send(200, {
       name: 'Streeters Distillery', subtitle: 'Home bar', description: 'A home cocktail bar.',
-      open: state.open, opened_at: state.open ? state.openedAt : null,
+      ...pos.barFields(),
     });
   }
-  if (method === 'GET' && path === '/menu') return send(200, menu(role));
+  if (method === 'GET' && path === '/menu') return send(200, pos.menuDecorate(menu(role)));
   if (method === 'GET' && path === '/cocktails') {
     const q = (url.searchParams.get('q') || '').toLowerCase();
     const ing = (url.searchParams.get('ingredient') || '').toLowerCase();
@@ -301,17 +328,26 @@ createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Tab-Key, Idempotency-Key');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
     res.setHeader('Vary', 'Origin');
   }
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
 
+  if (url.pathname === '/__mock/pos' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(pos.dump()));
+  }
   if (url.pathname === '/__mock' && req.method === 'POST') {
     const body = (await readJson(req)) || {};
-    if (body.reset) seed();
+    if (body.reset) { seed(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
     if ('down' in body) state.down = !!body.down;
-    if ('open' in body) state.open = !!body.open;
+    if ('open' in body) pos.setOpen(!!body.open);
+    if (Object.keys(body).some(k => k.startsWith('pos_'))) {
+      const out = pos.control(body);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(out));
+    }
     if (body.advance) {
       const o = state.orders.find(x => x.id === body.advance);
       const next = { Received: 'Making', Making: 'Ready', Ready: 'Picked Up' };

@@ -1,7 +1,11 @@
-// Runs on every page: header (account menu, bar status), sign in, ordering and "My orders".
+// Runs on every page: header (account menu, bar status), sign in, the round (cart), the guest's tab.
 import { onBar, startBarPolling } from '../lib/bar';
 import { $, $$ } from '../lib/dom';
-import { setupOrders } from '../lib/orders';
+import { setupCart } from '../lib/cart-ui';
+import { setupCustomDialog } from '../lib/custom-dialog';
+import { rebindPush } from '../lib/push';
+import { onTab, setupTab } from '../lib/tab';
+import { setupTabDialog } from '../lib/tab-dialog';
 import { ROLE_LABEL, canOrder, canRunQueue, clearSession, getSession, onSessionChange, type Session } from '../lib/session';
 import { openSignIn, setupSignIn } from '../lib/signin';
 import { toast } from '../lib/dom';
@@ -58,14 +62,26 @@ function setupBarPill() {
     if (!bar) return;
     pill.hidden = false;
     pill.classList.toggle('is-open', bar.open);
-    pill.textContent = bar.open ? 'Bar open' : 'Bar closed';
+    pill.classList.toggle('is-paused', bar.open && !!bar.paused);
+    pill.textContent = bar.open ? (bar.paused ? 'Orders paused' : 'Bar open') : 'Bar closed';
   });
 }
 
 function init() {
   setupSignIn();
   setupAccountMenu();
-  setupOrders();
+  setupTabDialog();
+  setupCustomDialog();
+  setupCart();
+  setupTab();
+  let tabId: string | null = null;
+  onTab(t => {
+    // A new or recovered tab on this device: point this phone's alerts at it.
+    if (t.tab && t.tab.id !== tabId) {
+      if (tabId !== null || t.loaded) void rebindPush();
+      tabId = t.tab.id;
+    }
+  });
   setupBarPill();
   startBarPolling();
 

@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Your receipt" description="Every drink on your tab. Nothing to pay." noindex current="orders">
+  <div class="container container--narrow receipt-page" data-receipt-page>
+    <nav class="crumbs no-print" aria-label="Breadcrumb">
+      <a href="/orders/">My tab</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Receipt</span>
+    </nav>
+    <div class="receipt-controls no-print" data-receipt-controls hidden>
+      <label class="visually-hidden" for="receipt-night">Which night</label>
+      <select class="select" id="receipt-night" data-receipt-night></select>
+      <div class="receipt-controls__btns">
+        <button class="btn btn--sm" type="button" data-receipt-print>Print</button>
+        <button class="btn btn--sm" type="button" data-receipt-share>Share</button>
+      </div>
+    </div>
+    <div data-receipt aria-live="polite"></div>
+  </div>
+</Base>
+
+<script>
+  import '../../scripts/receipt';
+</script>

@@ -1,0 +1,114 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/pos-bar.css';
+
+const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>';
+---
+
+<Base title="Bar stats and tabs" description="Owner tools: nightly stats, CSV export and guest tabs." noindex variant="app">
+  <div class="own">
+    <header class="q-bar">
+      <a class="q-bar__brand" href="/" aria-label="Streeters home">
+        <img src="/brand/streeters-wordmark-white-h128.webp" alt="The Streeters" width="333" height="128" />
+      </a>
+      <h1 class="q-bar__title">Owner</h1>
+      <nav class="own-nav q-bar__right" aria-label="Owner sections">
+        <a class="btn btn--sm" href="/queue/">Queue</a>
+        <a class="btn btn--sm" href="#nights" data-nav="nights">Nights</a>
+        <a class="btn btn--sm" href="#tabs" data-nav="tabs">Tabs</a>
+      </nav>
+    </header>
+
+    <main class="own-body" id="main" data-own-body>
+      <div class="state state--loading" role="status"><span class="spinner" aria-hidden="true"></span><p class="state__title">Loading...</p></div>
+    </main>
+
+    <div class="own-body" data-own-content hidden>
+      <section class="own-section" id="nights" aria-labelledby="nights-title">
+        <div class="own-section__head">
+          <h2 class="own-section__title" id="nights-title">Nights</h2>
+        </div>
+        <div class="own-stats">
+          <div>
+            <ul class="own-nights" data-nights aria-label="Bar nights, newest first"></ul>
+          </div>
+          <div class="own-summary" data-summary aria-live="polite"></div>
+        </div>
+
+        <form class="own-export" data-export-form>
+          <div class="field">
+            <label for="export-from">From</label>
+            <input class="input" type="date" id="export-from" name="from" />
+          </div>
+          <div class="field">
+            <label for="export-to">To</label>
+            <input class="input" type="date" id="export-to" name="to" />
+          </div>
+          <button class="btn btn--primary q-btn-md" type="submit" data-export-btn>Download CSV</button>
+          <p class="hint">One row per drink. Leave both dates empty for everything.</p>
+        </form>
+      </section>
+
+      <section class="own-section" id="tabs" aria-labelledby="tabs-title">
+        <div class="own-section__head">
+          <h2 class="own-section__title" id="tabs-title">Tabs</h2>
+        </div>
+        <form class="own-tabs-search" role="search" data-tab-search-form>
+          <label class="visually-hidden" for="tab-q">Search tabs by name or code</label>
+          <input class="input" type="search" id="tab-q" placeholder="Name or code (K7QD)" autocomplete="off" data-tab-q />
+          <button class="btn q-btn-md" type="submit">Search</button>
+        </form>
+        <ul class="own-tabs" data-tabs aria-label="Tabs, most recently active first"></ul>
+      </section>
+    </div>
+  </div>
+
+  <dialog class="modal" id="rename-dialog" aria-labelledby="rename-title">
+    <form class="modal__panel" method="dialog" data-rename-form>
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="rename-title">Rename tab</h2>
+      <p class="modal__lede" data-rename-what></p>
+      <div class="field">
+        <label for="rename-name">Name</label>
+        <input class="input" id="rename-name" maxlength="40" autocomplete="off" required />
+      </div>
+      <div class="modal__actions">
+        <button class="btn btn--ghost q-btn-md" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary q-btn-md" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="merge-dialog" aria-labelledby="merge-title">
+    <form class="modal__panel" method="dialog" data-merge-form>
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="merge-title">Merge tab</h2>
+      <p class="modal__lede" data-merge-what></p>
+      <div class="field">
+        <label for="merge-q">Merge into</label>
+        <input class="input" type="search" id="merge-q" placeholder="Search name or code" autocomplete="off" />
+      </div>
+      <ul class="own-pick" data-merge-pick aria-label="Tabs to merge into"></ul>
+      <p class="hint" data-merge-note>All rounds, history and devices move over. The old tab is deleted.</p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost q-btn-md" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary q-btn-md" type="submit" data-merge-ok disabled>Merge</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title">
+    <form class="modal__panel" method="dialog" data-confirm-form>
+      <h2 class="modal__title" id="confirm-title" data-confirm-title>Are you sure?</h2>
+      <p class="modal__lede" data-confirm-body></p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost q-btn-md" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary q-btn-md" type="submit" data-confirm-ok>OK</button>
+      </div>
+    </form>
+  </dialog>
+</Base>
+
+<script>
+  import '../scripts/stats';
+</script>

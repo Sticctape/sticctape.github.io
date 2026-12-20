@@ -4,8 +4,10 @@ import { site } from '../content/site';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SignInDialog from '../components/SignInDialog.astro';
-import OrderDialog from '../components/OrderDialog.astro';
-import OrdersDrawer from '../components/OrdersDrawer.astro';
+import CartDrawer from '../components/CartDrawer.astro';
+import CartBar from '../components/CartBar.astro';
+import TabDialog from '../components/TabDialog.astro';
+import CustomDialog from '../components/CustomDialog.astro';
 
 interface Props {
   title?: string;
@@ -67,8 +69,11 @@ const ogImage = new URL(image, site.url).toString();
     </main>
     {variant === 'site' && <Footer />}
     <SignInDialog />
-    <OrderDialog />
-    <OrdersDrawer />
+    {variant === 'site' && <CartBar />}
+    <CartDrawer />
+    <TabDialog />
+    <CustomDialog />
+    <p class="visually-hidden" aria-live="polite" data-tab-live></p>
     <div class="toasts" role="status" aria-live="polite"></div>
     <script>
       import '../scripts/app';

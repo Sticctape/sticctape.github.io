@@ -2,7 +2,8 @@ import { getMenu, friendlyError } from '../lib/api';
 import { onBar } from '../lib/bar';
 import { cocktailCard, plainMenuCard } from '../lib/cards';
 import { $, skeletonCards, stateBlock } from '../lib/dom';
-import { startOrder } from '../lib/orders';
+import { barState } from '../lib/bar';
+import { addToRound } from '../lib/cart-ui';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import type { Menu } from '../lib/types';
 
@@ -35,7 +36,12 @@ function renderPreview() {
   const orderable = open && canOrder(getSession()?.role);
   host.replaceChildren(...items.map((item, i) =>
     item.cocktail
-      ? cocktailCard(item.cocktail, { eager: i < 2, orderable, onOrder: d => startOrder({ ...d, image: item.cocktail?.thumb || item.cocktail?.image }) })
+      ? cocktailCard(item.cocktail, {
+        eager: i < 2,
+        orderable,
+        out: barState()?.eighty_six ? barState()!.eighty_six!.includes(item.cocktail.slug) : !!item.eighty_six,
+        onOrder: d => addToRound({ ...d, image: item.cocktail?.thumb || item.cocktail?.image }),
+      })
       : plainMenuCard(item.name, item.description),
   ));
 }

@@ -44,7 +44,7 @@ export const getReceipt = (night: string | 'all', signal?: AbortSignal) =>
 export const emptyCustom = (): CustomSpec => ({ base: null, vibes: [], strength: null, avoid: '', description: '', bartenders_choice: false, no_alcohol: false });
 
 // ---- staff ----------------------------------------------------------------
-export const getQueueV2 = (signal?: AbortSignal) => api<QueueV2>('/queue', { signal });
+export const getQueueV2 = (signal?: AbortSignal) => api<QueueV2>('/queue?v=2', { signal });
 export const setItemStatus = (itemId: string, status: Item['status'], version: number, reason?: string) =>
   api<{ item: Item }>(`/items/${id(itemId)}/status`, { method: 'POST', body: { status, version, reason } }).then(r => r.item);
 export const askAboutItem = (itemId: string, message: string, version: number) =>

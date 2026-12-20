@@ -30,11 +30,18 @@ const links = [
     <div class="header-actions">
       <span class="status-pill" data-bar-status hidden>Closed</span>
 
-      <button class="icon-btn" type="button" data-open-orders hidden aria-label="My orders">
+      <a class="icon-btn tab-link" href="/orders/" data-tab-link hidden aria-label="My tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21V3Z" /><path d="M9 8h6" /><path d="M9 12h6" /><path d="M9 16h3" />
+        </svg>
+        <span class="count-badge" data-tab-count hidden>0</span>
+      </a>
+
+      <button class="icon-btn" type="button" data-open-cart data-cart-toggle hidden aria-label="Your round">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 4h14l-1.6 7.2A4 4 0 0 1 13.5 14h-3A4 4 0 0 1 6.6 11.2L5 4Z" /><path d="M12 14v5" /><path d="M8 20h8" />
         </svg>
-        <span class="count-badge" data-orders-count hidden>0</span>
+        <span class="count-badge" data-cart-count hidden>0</span>
       </button>
 
       <button class="btn btn--sm" type="button" data-signin>Sign in</button>
@@ -49,7 +56,7 @@ const links = [
             <strong data-account-role>Signed in</strong>
             <span data-account-detail></span>
           </div>
-          <a href="/orders/" data-role-order hidden>My orders</a>
+          <a href="/orders/" data-role-order hidden>My tab</a>
           <a href="/queue/" data-role-queue hidden>Bar queue</a>
           <a href="/legacy/inventory.html" data-role-owner hidden>Inventory</a>
           <button type="button" data-signout>Sign out</button>

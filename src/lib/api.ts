@@ -67,8 +67,9 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   if (!res.ok) {
     const kind = KIND[res.status] ?? 'server';
     // A 401 with a token means it expired or was revoked: drop it so the UI asks to sign in again.
-    // A 401 for a missing/unknown tab key (code "tab_required") is not a dead login.
-    const tabOnly = (data as { code?: unknown })?.code === 'tab_required';
+    // A 401 for a missing/unknown tab key ("tab_required") or a wrong tab PIN ("bad_pin") is not a dead login.
+    const code401 = (data as { code?: unknown })?.code;
+    const tabOnly = code401 === 'tab_required' || code401 === 'bad_pin';
     if (kind === 'unauthorized' && session && path !== '/login' && !tabOnly) {
       clearSession();
       document.dispatchEvent(new CustomEvent('streeters:expired'));

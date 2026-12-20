@@ -3,7 +3,8 @@ import { ApiError, friendlyError, getCocktail, getMenu } from '../lib/api';
 import { onBar } from '../lib/bar';
 import { tagList } from '../lib/cards';
 import { $, drinkMedia, h, stateBlock, toast } from '../lib/dom';
-import { startOrder } from '../lib/orders';
+import { cartItems, onCart } from '../lib/cart';
+import { addToRound } from '../lib/cart-ui';
 import { canOrder, canSeeSpecs, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
 import type { Bar, Cocktail, Ingredient } from '../lib/types';
@@ -58,18 +59,26 @@ async function share(c: Cocktail) {
   }
 }
 
+let out86 = false;
+
 function orderArea(c: Cocktail) {
   if (!onMenu) return null;
   const role = getSession()?.role;
   const wrap = h('div', { class: 'detail__order' });
+  const add = () => addToRound({ slug: c.slug, name: c.name, image: c.thumb || c.image });
+  const out = bar?.eighty_six ? bar.eighty_six.includes(c.slug) : out86;
   if (bar && !bar.open) {
     wrap.append(h('span', { class: 'badge badge--muted' }, 'On tonight\'s menu'), h('span', { class: 'muted' }, 'Ordering opens when the bar does.'));
+  } else if (out) {
+    wrap.append(h('span', { class: 'badge badge--out' }, 'Out tonight'), h('span', { class: 'muted' }, 'We ran out of something for this one. Try another drink from tonight\'s menu.'));
   } else if (!canOrder(role)) {
     wrap.append(h('span', { class: 'badge badge--ok' }, 'On tonight\'s menu'),
-      h('button', { class: 'btn btn--primary', type: 'button', onclick: (() => openSignIn({ then: () => startOrder({ slug: c.slug, name: c.name, image: c.thumb || c.image }) })) as EventListener }, 'Sign in to order'));
+      h('button', { class: 'btn btn--primary', type: 'button', onclick: (() => openSignIn({ then: add })) as EventListener }, 'Sign in to order'));
   } else {
+    const n = cartItems().filter(i => i.type === 'menu' && i.slug === c.slug).length;
     wrap.append(h('span', { class: 'badge badge--ok' }, 'On tonight\'s menu'),
-      h('button', { class: 'btn btn--primary btn--lg', type: 'button', onclick: (() => startOrder({ slug: c.slug, name: c.name, image: c.thumb || c.image })) as EventListener }, 'Order this'));
+      h('span', { class: 'card__inround', 'data-inround': c.slug, hidden: !n }, `${n} in your round`),
+      h('button', { class: 'btn btn--primary btn--lg', type: 'button', onclick: add as EventListener }, 'Add to round'));
   }
   return wrap;
 }
@@ -130,7 +139,9 @@ async function load() {
   try {
     const [c, menu] = await Promise.all([getCocktail(slug), getMenu().catch(() => null)]);
     cocktail = c;
-    onMenu = !!menu?.categories.some(cat => cat.items.some(i => i.slug === c.slug));
+    const entry = menu?.categories.flatMap(cat => cat.items).find(i => i.slug === c.slug);
+    onMenu = !!entry;
+    out86 = !!entry?.eighty_six;
     setMeta(c);
     render();
   } catch (err) {
@@ -144,8 +155,15 @@ async function load() {
   }
 }
 
+onCart(() => {
+  const n = cartItems().filter(i => i.type === 'menu' && i.slug === cocktail?.slug).length;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-inround]')) {
+    el.hidden = !n;
+    el.textContent = `${n} in your round`;
+  }
+});
 onBar(b => {
-  const changed = bar?.open !== b?.open;
+  const changed = bar?.open !== b?.open || bar?.paused !== b?.paused || (bar?.eighty_six ?? []).join() !== (b?.eighty_six ?? []).join();
   bar = b;
   if (changed) render();
 });
