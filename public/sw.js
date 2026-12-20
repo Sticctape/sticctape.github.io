@@ -6,12 +6,23 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
+// Only ever open pages on this site ("//evil.example" also starts with "/"), else My tab.
+function safeUrl(url) {
+  try {
+    if (typeof url !== 'string' || !url) return '/orders/';
+    const u = new URL(url, self.location.origin);
+    return u.origin === self.location.origin ? u.href : '/orders/';
+  } catch {
+    return '/orders/';
+  }
+}
+
 // Payload: JSON { title, body, url?, tag? } (POS v2) or the older { title, body, order }.
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
   const title = typeof data.title === 'string' && data.title ? data.title : 'Streeters';
-  const url = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/orders/';
+  const url = safeUrl(data.url);
   event.waitUntil(self.registration.showNotification(title, {
     body: typeof data.body === 'string' ? data.body : '',
     icon: '/brand/icon-192.png',
@@ -25,7 +36,7 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || '/orders/';
+  const target = safeUrl(event.notification.data && event.notification.data.url);
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const existing = all.find(c => new URL(c.url).origin === self.location.origin);

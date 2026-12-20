@@ -3,7 +3,7 @@
 import { api, ApiError } from './api';
 import { getTabKey } from './pos-api';
 
-const BOUND = 'streeters.push.v1'; // { endpoint, tab } we last registered
+const BOUND = 'streeters.push.v1'; // { endpoint, tab: short hash of the tab key } we last registered
 
 export type PushSupport = 'ok' | 'ios-home-screen' | 'unsupported' | 'denied';
 
@@ -19,15 +19,69 @@ export function pushSupport(): PushSupport {
   return 'ok';
 }
 
-function bound(): { endpoint: string; tab: string } | null {
-  try { return JSON.parse(localStorage.getItem(BOUND) ?? 'null'); } catch { return null; }
+/** Not a secret-keeping hash, just enough to tell "same tab key" without storing the key twice (FNV-1a). */
+function keyHash(key: string | null): string {
+  if (!key) return '';
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193);
+  return `h${(h >>> 0).toString(36)}`;
 }
+
+function bound(): { endpoint: string; tab: string } | null {
+  try {
+    const b = JSON.parse(localStorage.getItem(BOUND) ?? 'null') as { endpoint?: unknown; tab?: unknown } | null;
+    if (!b || typeof b.endpoint !== 'string') return null;
+    let tab = typeof b.tab === 'string' ? b.tab : '';
+    // Older builds stored the raw tab key here: replace it with its hash.
+    if (tab && !/^h[0-9a-z]{1,7}$/.test(tab)) {
+      tab = keyHash(tab);
+      localStorage.setItem(BOUND, JSON.stringify({ endpoint: b.endpoint, tab }));
+    }
+    return { endpoint: b.endpoint, tab };
+  } catch { return null; }
+}
+// Scrub a raw tab key left by an older build as soon as this module loads.
+if (typeof localStorage !== 'undefined') bound();
+
+const boundTo = (sub: PushSubscription) => { const b = bound(); return !!b && b.endpoint === sub.endpoint && b.tab === keyHash(getTabKey()); };
 
 export async function pushEnabled(): Promise<boolean> {
   if (pushSupport() !== 'ok' || Notification.permission !== 'granted') return false;
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
-  return !!sub && bound()?.endpoint === sub.endpoint && bound()?.tab === getTabKey();
+  return !!sub && boundTo(sub);
+}
+
+let keyCheck: Promise<boolean> | null = null;
+/** False when the API answers 503 on GET /push/key (alerts not configured), so the page can hide the button. */
+export function pushConfigured(): Promise<boolean> {
+  keyCheck ??= api<{ key: string }>('/push/key')
+    .then(r => typeof r?.key === 'string' && r.key.length > 0)
+    .catch(err => {
+      if (err instanceof ApiError && err.status === 503) return false;
+      keyCheck = null; // network blip: ask again next time, show the button meanwhile
+      return true;
+    });
+  return keyCheck;
+}
+
+/** The push endpoint this browser is subscribed with, if any (sent along when forgetting this phone). */
+export async function currentPushEndpoint(): Promise<string | undefined> {
+  try {
+    if (!('serviceWorker' in navigator)) return undefined;
+    const reg = await navigator.serviceWorker.getRegistration();
+    return (await reg?.pushManager?.getSubscription())?.endpoint ?? undefined;
+  } catch { return undefined; }
+}
+
+/** Forget this phone: unsubscribe the browser and drop our record of it. Best effort. */
+export async function dropPush() {
+  try { localStorage.removeItem(BOUND); } catch { /* ignore */ }
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    const reg = await navigator.serviceWorker.getRegistration();
+    await (await reg?.pushManager?.getSubscription())?.unsubscribe();
+  } catch { /* ignore */ }
 }
 
 function keyBytes(b64url: string) {
@@ -38,7 +92,7 @@ function keyBytes(b64url: string) {
 async function send(sub: PushSubscription) {
   const tab = getTabKey();
   await api('/push/subscribe', { method: 'POST', body: sub.toJSON(), headers: tab ? { 'X-Tab-Key': tab } : {} });
-  try { localStorage.setItem(BOUND, JSON.stringify({ endpoint: sub.endpoint, tab })); } catch { /* ignore */ }
+  try { localStorage.setItem(BOUND, JSON.stringify({ endpoint: sub.endpoint, tab: keyHash(tab) })); } catch { /* ignore */ }
 }
 
 /** Must be called from a tap (permission prompt). Resolves to a short message for the UI. */
@@ -71,6 +125,6 @@ export async function rebindPush() {
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = await reg?.pushManager.getSubscription();
-    if (sub && (bound()?.endpoint !== sub.endpoint || bound()?.tab !== getTabKey())) await send(sub);
+    if (sub && !boundTo(sub)) await send(sub);
   } catch { /* best effort */ }
 }

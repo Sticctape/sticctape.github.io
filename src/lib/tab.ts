@@ -87,9 +87,13 @@ export function refreshTab(): Promise<void> {
     emit();
     return Promise.resolve();
   }
+  const startedAt = Date.now();
   inflight = myRounds()
-    .then(m => {
+    .then(fresh => {
       failures = 0;
+      // A cancel / reply / rating may have landed while this poll was in flight: never let the older copy win.
+      // Item versions only go up, so keeping the higher version per item is always right.
+      const m = keepNewerItems(fresh, state.mine, startedAt);
       announceChanges(m);
       state.mine = m;
       state.error = null;
@@ -115,11 +119,26 @@ export function refreshTab(): Promise<void> {
   return inflight;
 }
 
+/** When this page added a round it just placed (ms), see keepNewerItems. */
+const addedAt = new Map<string, number>();
+
+/** Items we hold with a higher version than the poll's copy are newer (a local patch raced the poll). */
+function keepNewerItems(fresh: MyRounds, local: MyRounds | null, since: number): MyRounds {
+  if (!local) return fresh;
+  // A round we placed after this poll was sent is not in its answer yet: keep it.
+  const known = new Set([...fresh.open, ...fresh.history.flatMap(n => n.rounds)].map(r => r.id));
+  const placed = local.open.filter(r => !known.has(r.id) && (addedAt.get(r.id) ?? 0) >= since);
+  const mine = new Map<string, Item>();
+  for (const r of [...local.open, ...local.history.flatMap(n => n.rounds)]) for (const i of r.items) mine.set(i.id, i);
+  const fix = (rounds: MyRounds['open']) => rounds.map(r => ({ ...r, items: r.items.map(i => { const l = mine.get(i.id); return l && l.version > i.version ? l : i; }) }));
+  return { ...fresh, open: [...fix(fresh.open), ...placed], history: fresh.history.map(n => ({ ...n, rounds: fix(n.rounds) })) };
+}
+
 /** Merge a fresh item (after cancel / reply / rating) without waiting for the next poll. */
 export function patchItem(item: Item) {
   const m = state.mine;
   if (!m) return;
-  const fix = (rounds: MyRounds['open']) => rounds.map(r => (r.id === item.round_id ? { ...r, items: r.items.map(i => (i.id === item.id ? item : i)) } : r));
+  const fix = (rounds: MyRounds['open']) => rounds.map(r => (r.id === item.round_id ? { ...r, items: r.items.map(i => (i.id === item.id && item.version >= i.version ? item : i)) } : r));
   m.open = fix(m.open);
   m.history = m.history.map(n => ({ ...n, rounds: fix(n.rounds) }));
   lastStatus.set(item.id, item.status);
@@ -153,9 +172,18 @@ function unlockAudio() {
   // iOS only lets a page make sound after a tap, so warm the context up on the first one.
   const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return;
+  if (audio?.state === 'running') return;
   try {
+    const first = !audio;
     audio ??= new Ctx();
-    if (audio.state === 'suspended') void audio.resume();
+    if (audio.state !== 'running') void audio.resume().catch(() => { /* next tap tries again */ });
+    if (first) {
+      // Old iOS only unlocks after a sound starts inside the gesture: play one silent sample.
+      const src = audio.createBufferSource();
+      src.buffer = audio.createBuffer(1, 1, 22050);
+      src.connect(audio.destination);
+      src.start(0);
+    }
   } catch { /* no audio */ }
 }
 export function chime() {
@@ -223,8 +251,9 @@ function announceChanges(m: MyRounds) {
 // ---------------------------------------------------------------- lifecycle
 
 export function setupTab() {
-  document.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
-  document.addEventListener('keydown', unlockAudio, { once: true, capture: true });
+  // iOS only counts click/touchend (not pointerdown) as a user gesture for audio. Keep trying on every tap
+  // until the context is actually running (it can be suspended again after a call or a lock).
+  for (const t of ['click', 'touchend', 'keydown'] as const) document.addEventListener(t, unlockAudio, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && getTabKey()) refreshTab();
   });
@@ -250,6 +279,7 @@ export function setupTab() {
 
 /** A round we just placed: show it straight away and remember its statuses so changes get announced. */
 export function addRound(round: import('./pos-types').Round) {
+  addedAt.set(round.id, Date.now());
   for (const i of round.items) lastStatus.set(i.id, i.status);
   const m = state.mine;
   if (m) {

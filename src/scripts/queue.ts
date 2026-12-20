@@ -656,7 +656,7 @@ setInterval(() => { if (st && !document.querySelector('dialog[open]')) renderSoo
 function applyLocal(item: Item) {
   if (!st) return;
   const next = applyItem(st, item);
-  if (next) st = next;
+  if (next) { touchRound(item.round_id); st = next; }
   else void feed.refresh();
 }
 
@@ -753,7 +753,7 @@ async function togglePriority(r: Round, value = !r.priority, undo = true) {
   render();
   try {
     const updated = await setPriority(r.id, value);
-    if (st) st = placeRound(st, updated);
+    if (st) { touchRound(updated.id); st = placeRound(st, updated); }
     if (undo) pushUndo(`${r.tab.name}: ${value ? 'bumped to the top' : 'priority off'}`, async () => {
       const cur = st && [...st.open, ...st.done].find(x => x.id === r.id);
       if (cur) await togglePriority(cur, !value, false);
@@ -942,6 +942,7 @@ async function doSaveToBa(i: Item) {
 function applyBar(bar: BarState) {
   if (!st) return;
   const nightChanged = bar.night_id !== st.bar.night_id;
+  barTouchedAt = performance.now();
   st = { ...st, bar };
   if (nightChanged) void feed.refresh();
 }
@@ -1099,26 +1100,73 @@ $('[data-net-retry]')!.addEventListener('click', () => void feed.refresh());
 
 // ---------------------------------------------------------------- feed
 
-const CONN_LABEL: Record<FeedStatus, string> = { connecting: 'Connecting', live: 'Live', reconnecting: 'Reconnecting', offline: 'Offline' };
+const CONN_LABEL: Record<FeedStatus, string> = { connecting: 'Connecting', live: 'Live', polling: 'Polling', reconnecting: 'Reconnecting', offline: 'Offline' };
 
-function onSnapshot(s: Parameters<typeof fromSnapshot>[0]) {
+// A poll answer can be older than live events / our own changes applied while it was in flight. Remember when
+// each round (and the bar state) last changed here, so onSnapshot never rolls those back.
+const touchedAt = new Map<string, number>(); // round id -> last change applied here (performance.now())
+const bornAt = new Map<string, number>(); // round id -> when it first showed up here through an event / our own change
+let barTouchedAt = 0;
+let lastSnapAt = -Infinity; // request time of the newest snapshot applied
+function touchRound(id: string | undefined) {
+  if (!id) return;
+  const now = performance.now();
+  if (st && ![...st.open, ...st.done].some(r => r.id === id)) bornAt.set(id, now);
+  touchedAt.set(id, now);
+}
+
+/** Fold what changed here since `since` into a snapshot that was requested at `since`. */
+function mergeNewer(next: QueueState, cur: QueueState, since: number): QueueState {
+  const curRounds = new Map([...cur.open, ...cur.done].map(r => [r.id, r] as const));
+  const nextIds = new Set([...next.open, ...next.done].map(r => r.id));
+  let out = next;
+  for (const [id, at] of touchedAt) {
+    if (at < since) continue;
+    const mine = curRounds.get(id);
+    if (!mine) continue;
+    if (!nextIds.has(id)) {
+      // Created after the poll left (socket or our own change): the snapshot cannot know it yet.
+      if ((bornAt.get(id) ?? 0) >= since) out = placeRound(out, mine);
+      continue;
+    }
+    const theirs = [...out.open, ...out.done].find(r => r.id === id)!;
+    // Round fields (priority...) changed here after the poll left: ours are newer. Items: higher version wins.
+    const items = theirs.items.map(i => { const m = mine.items.find(x => x.id === i.id); return m && m.version > i.version ? m : i; });
+    out = placeRound(out, { ...theirs, priority: mine.priority, items });
+  }
+  if (barTouchedAt >= since && next.bar.night_id === cur.bar.night_id) out = { ...out, bar: cur.bar };
+  return out;
+}
+
+function onSnapshot(s: Parameters<typeof fromSnapshot>[0], requestedAt = performance.now()) {
   if (!s || !s.bar || !Array.isArray(s.open)) {
     // Old API without ?v=2 support: say so rather than render nonsense.
     body.replaceChildren(stateBlock('error', 'This queue needs the new bar API', 'The server answered with the old queue format. Deploy streeter-api with POS v2.'));
     return;
   }
-  const next = fromSnapshot(s);
+  // Two polls can overlap (fast + slow): one that left earlier than the snapshot we already show is older news.
+  if (st && requestedAt < lastSnapAt) return;
+  lastSnapAt = requestedAt;
+  let next = fromSnapshot(s);
   // Keep optimistic/newer items we already hold (a poll may race a status change).
   if (st) {
     const mine = itemIndex(st);
     for (const r of [...next.open, ...next.done]) r.items = r.items.map(i => { const m = mine.get(i.id); return m && m.version > i.version ? m : i; });
+    // Rounds / priority / bar changes that arrived after this poll left are not in it: keep them.
+    if (next.bar.night_id === st.bar.night_id) next = mergeNewer(next, st, requestedAt);
   }
   if (st && next.bar.night_id !== st.bar.night_id && next.bar.open) void loadMenu(true);
+  // Old marks can go: anything older than this snapshot's request is covered by it.
+  for (const [id, at] of touchedAt) if (at < requestedAt) { touchedAt.delete(id); bornAt.delete(id); }
   setState(next);
 }
 
 function onEvent(e: FeedEvent) {
   if (!st) { void feed.refresh(); return; }
+  const ev = e as { type: string; round?: { id?: string }; item?: { round_id?: string }; round_id?: string };
+  if (ev.type.startsWith('round.')) touchRound(ev.round?.id);
+  else if (ev.type.startsWith('item.')) touchRound(ev.round_id ?? ev.item?.round_id);
+  else if (ev.type === 'bar.updated') barTouchedAt = performance.now();
   const { state, refetch } = applyEvent(st, e);
   if (refetch) void feed.refresh();
   if (state !== st) setState(state);
@@ -1148,6 +1196,9 @@ function stopFeed() {
 
 onSessionChange(s => {
   st = null;
+  lastSnapAt = -Infinity;
+  touchedAt.clear();
+  bornAt.clear();
   seenRounds = null;
   if (canRunQueue(s?.role)) startFeed();
   else stopFeed();

@@ -325,10 +325,10 @@ export function createPos(deps) {
       by_hour: tally(items, i => i.created_at.slice(0, 13) + ':00:00Z').sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([hour, c]) => ({ hour, count: c })),
     };
   }
-  function csv(from, to) {
+  function csv(from, to, night) {
     const esc = v => { const t = v == null ? '' : String(v); return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
     const head = 'night_id,round_id,item_id,created_at,tab_name,tab_code,type,drink,for_name,status,status_reason,ready_seconds,rating';
-    const rows = s.items.filter(it => (!from || it.created_at >= from) && (!to || it.created_at <= `${to}\uffff`)).map(it => {
+    const rows = s.items.filter(it => (!night || roundOf(it)?.night_id === night) && (!from || it.created_at >= from) && (!to || it.created_at <= `${to}\uffff`)).map(it => {
       const r = roundOf(it);
       const t = s.tabs.get(r.tab_id);
       const ready = it.ready_at ? Math.round((Date.parse(it.ready_at) - Date.parse(it.created_at)) / 1000) : '';
@@ -428,7 +428,11 @@ export function createPos(deps) {
     }
 
     // ---- push ----
-    if (method === 'GET' && path === '/push/key') return send(200, { key: VAPID_KEY }), true;
+    if (method === 'GET' && path === '/push/key') {
+      // MOCK_PUSH=0 acts like an API without VAPID keys configured.
+      if (process.env.MOCK_PUSH === '0') return err(503, 'Push is not configured', 'not_configured'), true;
+      return send(200, { key: VAPID_KEY }), true;
+    }
     if (path === '/push/subscribe' && (method === 'POST' || method === 'DELETE')) {
       if (needSession()) return true;
       const body = (await ctx.body()) ?? {};
@@ -498,6 +502,9 @@ export function createPos(deps) {
       if (needSession()) return true;
       const key = ctx.headers['x-tab-key'];
       if (key) s.keys.delete(sha(key));
+      // Optional { endpoint }: also drop this phone's push subscription.
+      const body = (await ctx.body()) ?? {};
+      if (typeof body.endpoint === 'string') s.push.delete(body.endpoint);
       return send(200, { ok: true }), true;
     }
     if (method === 'GET' && path === '/tabs/me/receipt') {
@@ -746,7 +753,9 @@ export function createPos(deps) {
     }
     if (method === 'GET' && path === '/stats/export.csv') {
       if (needOwner()) return true;
-      ctx.sendText(200, csv(url.searchParams.get('from'), url.searchParams.get('to')), 'text/csv; charset=utf-8');
+      const night = url.searchParams.get('night');
+      if (night && !s.nights.some(n => n.id === night)) return err(404, 'Night not found', 'not_found'), true;
+      ctx.sendText(200, csv(url.searchParams.get('from'), url.searchParams.get('to'), night), 'text/csv; charset=utf-8');
       return true;
     }
     return false;

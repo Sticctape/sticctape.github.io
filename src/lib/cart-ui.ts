@@ -1,7 +1,7 @@
 // The round (cart) drawer, the header / sticky cart buttons, and sending a round to the bar.
 import { ApiError, friendlyError } from './api';
 import { barState, onBar, refreshBar } from './bar';
-import { addCustomItem, addMenuItem, cartItems, clearCart, duplicateItem, hasCustomInCart, idempotencyKey, MAX_ROUND, onCart, patchItem, removeItems, replaceCustom, toNewItems, type CartItem } from './cart';
+import { addCustomItem, addMenuItem, cartItems, clearCart, duplicateItem, hasCustomInCart, idempotencyKey, keepIdempotencyKey, MAX_ROUND, onCart, patchItem, removeItems, replaceCustom, toNewItems, type CartItem } from './cart';
 import { openCustomDialog } from './custom-dialog';
 import { $, $$, h, PLACEHOLDER_IMG, toast } from './dom';
 import { openDialog, setupDialog } from './dialogs';
@@ -20,6 +20,9 @@ const MISSING_TAB = 'We could not find your tab on this phone. Start a new one, 
 let flagged = new Set<string>();
 let sending = false;
 let sent: Round | null = null;
+/** The last send that failed: retrying the very same items must reuse its Idempotency-Key. */
+let lastAttempt: { sig: string; key: string } | null = null;
+const roundSig = (items: CartItem[]) => JSON.stringify([items.map(i => i.key), toNewItems(items)]);
 
 const drawer = () => $<HTMLDialogElement>('#cart-drawer');
 const isOut = (slug: string, bar: Bar | null = barState()) => !!bar?.eighty_six?.includes(slug);
@@ -227,6 +230,10 @@ function render() {
   const activeKey = active?.closest<HTMLElement>('[data-key]')?.dataset.key;
   const activeTag = active?.tagName;
   list.replaceChildren(...items.map(row));
+  // Nothing in the round can change while it is on its way (inert, plus disabled controls for older Safari).
+  list.inert = sending;
+  list.setAttribute('aria-busy', sending ? 'true' : 'false');
+  if (sending) for (const c of $$<HTMLButtonElement | HTMLInputElement | HTMLTextAreaElement>('button, input, textarea', list)) c.disabled = true;
   if (activeKey && activeTag) {
     const again = $<HTMLElement>(`[data-key="${activeKey}"] ${activeTag.toLowerCase()}`, list);
     if (again && d.open) again.focus();
@@ -236,7 +243,7 @@ function render() {
   const customBtn = $<HTMLButtonElement>('[data-cart-custom]', d)!;
   const hint = $('[data-cart-custom-hint]', d)!;
   const why = customBlocked() ?? (items.length >= MAX_ROUND ? `A round is up to ${MAX_ROUND} drinks.` : null);
-  customBtn.disabled = !!why || !!(bar && !bar.open);
+  customBtn.disabled = sending || !!why || !!(bar && !bar.open);
   hint.hidden = !why;
   hint.textContent = why ?? '';
 
@@ -313,17 +320,26 @@ export async function sendRound() {
   $('[data-cart-error]', d)!.replaceChildren();
   sending = true;
   render();
-  const key = idempotencyKey();
+  // Freeze exactly what is being sent. Edits from another browser tab can still land while this is in flight;
+  // they must neither change this request nor give a retry of it a new key.
+  const sentItems = [...items];
+  const sig = roundSig(sentItems);
+  const key = lastAttempt?.sig === sig ? lastAttempt.key : idempotencyKey();
   try {
-    const round = await placeRound(toNewItems(items), key);
-    // Only now is the key spent: clearing the cart drops it.
-    clearCart();
-    flagged.clear();
+    const round = await placeRound(toNewItems(sentItems), key);
+    lastAttempt = null;
+    // Only now is the key spent. Remove just what was sent: anything added meanwhile (another tab) stays.
+    const sentKeys = sentItems.map(i => i.key);
+    if (cartItems().every(i => sentKeys.includes(i.key))) clearCart();
+    else removeItems(sentKeys);
+    for (const k of sentKeys) flagged.delete(k);
     sent = round;
     addRound(round);
     showSent(round);
   } catch (err) {
-    handleSendError(err, items);
+    lastAttempt = { sig, key };
+    if (roundSig(cartItems()) === sig) keepIdempotencyKey(key);
+    handleSendError(err, sentItems);
   } finally {
     sending = false;
     render();

@@ -143,6 +143,13 @@ export function idempotencyKey() {
   return state.idem;
 }
 
+/** Put back the key a failed send used, when the round is still exactly what was sent (a retry must reuse it). */
+export function keepIdempotencyKey(key: string) {
+  if (state.idem === key) return;
+  state.idem = key;
+  write(false);
+}
+
 export function toNewItems(items: CartItem[] = state.items): NewItem[] {
   return items.map(i => {
     const base = { ...(i.for_name.trim() ? { for_name: i.for_name.trim().slice(0, 40) } : {}), ...(i.notes.trim() ? { notes: i.notes.trim().slice(0, 120) } : {}) };

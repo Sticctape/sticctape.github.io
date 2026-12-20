@@ -174,13 +174,13 @@ function renderSummary(s: NightStats) {
   );
 }
 
-async function download(from?: string, to?: string, name = 'streeters-drinks') {
+async function download(opts: { from?: string; to?: string; night?: string }, name = 'streeters-drinks') {
   if (busy.has('csv')) return;
   busy.add('csv');
   const btn = $<HTMLButtonElement>('[data-export-btn]')!;
   btn.disabled = true;
   try {
-    const url = await exportCsv(from, to);
+    const url = await exportCsv(opts);
     downloadObjectUrl(url, `${name}.csv`);
     toast('CSV downloaded.', 'success');
   } catch (err) {
@@ -192,10 +192,16 @@ async function download(from?: string, to?: string, name = 'streeters-drinks') {
 }
 
 function downloadNight(n: NightSummary) {
-  // The export filters by date; a night can run past midnight, so take its opening day through its closing day.
-  const from = isoDay(new Date(n.opened_at));
-  const to = isoDay(new Date(n.closed_at ?? Date.now()));
-  return download(from, to, `streeters-${from}`);
+  // Filter by the night itself: a night can run past midnight, and dates would also catch other nights that day.
+  return download({ night: n.id }, `streeters-${isoDay(new Date(n.opened_at))}`);
+}
+
+/** A yyyy-mm-dd from a date input, as the UTC instant of the start (or last millisecond) of that local day. */
+function localDayBound(day: string, end: boolean): string | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return undefined;
+  const d = end ? new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59, 999) : new Date(+m[1], +m[2] - 1, +m[3], 0, 0, 0, 0);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
 
 $<HTMLFormElement>('[data-export-form]')!.addEventListener('submit', e => {
@@ -203,7 +209,10 @@ $<HTMLFormElement>('[data-export-form]')!.addEventListener('submit', e => {
   const from = $<HTMLInputElement>('#export-from')!.value || undefined;
   const to = $<HTMLInputElement>('#export-to')!.value || undefined;
   if (from && to && from > to) { toast('"From" is after "To".', 'error'); return; }
-  void download(from, to, `streeters-${from ?? 'start'}-to-${to ?? 'now'}`);
+  void download(
+    { from: from ? localDayBound(from, false) : undefined, to: to ? localDayBound(to, true) : undefined },
+    `streeters-${from ?? 'start'}-to-${to ?? 'now'}`,
+  );
 });
 
 // ---------------------------------------------------------------- tabs

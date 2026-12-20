@@ -6,7 +6,7 @@ import { $, $$, h, stateBlock, toast } from '../lib/dom';
 import { cancelItem, forgetThisDevice, getTabKey, rateItem, replyToItem, updateMyTab } from '../lib/pos-api';
 import { clockTime, customSummary, itemName, nightLabel, statusPill, stepper, tabCode } from '../lib/pos-ui';
 import { OPEN_ITEM_STATUSES, type Item, type Round } from '../lib/pos-types';
-import { enablePush, pushEnabled, pushSupport } from '../lib/push';
+import { currentPushEndpoint, dropPush, enablePush, pushConfigured, pushEnabled, pushSupport } from '../lib/push';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
 import { keepPolling, onTab, patchItem as patchTabItem, refreshTab, setTab, tabMissing, tabState, type TabState } from '../lib/tab';
@@ -111,6 +111,8 @@ async function renderPush() {
   const host = $('[data-push]')!;
   const support = pushSupport();
   if (support === 'unsupported') return host.replaceChildren();
+  // The API answers 503 on /push/key when alerts are not set up: offer nothing rather than a button that fails.
+  if (!(await pushConfigured())) return host.replaceChildren();
   if (support === 'ios-home-screen') {
     return host.replaceChildren(h('p', { class: 'notice push-cta' },
       h('span', {}, 'On iPhone, add this site to your Home Screen to get a buzz when your drink is ready. Until then, keep this page open - it chimes.')));
@@ -499,10 +501,13 @@ function renderSettings(s: TabState) {
       return;
     }
     forget.disabled = true;
+    const endpoint = await currentPushEndpoint();
     try {
-      await forgetThisDevice();
+      await forgetThisDevice(endpoint);
     } catch { /* the key is gone locally either way */ }
+    await dropPush();
     setTab(null);
+    void renderPush();
     toast('This phone has forgotten your tab.');
     renderAll(tabState());
   });

@@ -229,8 +229,10 @@ async function api(req, res, path, url) {
     const c = COCKTAILS.find(x => x.slug === m[1]);
     return c ? send(200, viewFor(c, role)) : send(404, { error: 'Not found' });
   }
+  // Signed in but not bar staff: 403 forbidden (no session at all: 401), like the real API.
+  const notStaff = () => (session ? send(403, { error: 'Bar staff only', code: 'forbidden' }) : send(401, { error: 'Unauthorized', code: 'login_required' }));
   if (method === 'POST' && (path === '/bar/open' || path === '/bar/close')) {
-    if (!QUEUE_ROLES.includes(role)) return send(401, { error: 'Unauthorized' });
+    if (!QUEUE_ROLES.includes(role)) return notStaff();
     state.open = path === '/bar/open';
     if (state.open) state.openedAt = new Date().toISOString();
     return send(200, { open: state.open });
@@ -278,7 +280,7 @@ async function api(req, res, path, url) {
     }
   }
   if (method === 'POST' && (m = /^\/orders\/([A-F0-9]{10})\/status$/.exec(path))) {
-    if (!QUEUE_ROLES.includes(role)) return send(401, { error: 'Unauthorized' });
+    if (!QUEUE_ROLES.includes(role)) return notStaff();
     const order = state.orders.find(o => o.id === m[1]);
     if (!order) return send(404, { error: 'Order not found' });
     const body = await readJson(req);
@@ -288,7 +290,7 @@ async function api(req, res, path, url) {
     return send(200, publicOrder(order));
   }
   if (method === 'GET' && path === '/queue') {
-    if (!QUEUE_ROLES.includes(role)) return send(401, { error: 'Unauthorized' });
+    if (!QUEUE_ROLES.includes(role)) return notStaff();
     if (!state.open) return send(200, { open: false, orders: { open: [], done: [] } });
     const open = state.orders.filter(o => OPEN.includes(o.status)).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const done = state.orders.filter(o => !OPEN.includes(o.status)).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 20);

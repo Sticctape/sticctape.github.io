@@ -1,6 +1,6 @@
 // POS v2 client. Contract: /mnt/project-files/pos/pos-api-contract.md
 import { api, API_BASE } from './api';
-import { getSession } from './session';
+import { forgetName, getSession } from './session';
 import type { BarState, CustomSpec, Item, MyRounds, NewItem, NightStats, NightSummary, QueueV2, Receipt, Round, Tab } from './pos-types';
 
 // ---- tab key (device identity for the guest's tab) -------------------------
@@ -26,8 +26,14 @@ export async function recoverTab(code: string, pin: string) {
 export const getMyTab = (signal?: AbortSignal) => api<{ tab: Tab }>('/tabs/me', { signal, headers: tabHeaders() }).then(r => r.tab);
 export const updateMyTab = (body: { name?: string; pin?: string | null }) =>
   api<{ tab: Tab }>('/tabs/me', { method: 'PATCH', body, headers: tabHeaders() }).then(r => r.tab);
-export async function forgetThisDevice() {
-  try { await api('/tabs/me/forget', { method: 'POST', headers: tabHeaders() }); } finally { clearTabKey(); }
+/** Drop this device's tab key (and, with `endpoint`, its push subscription) on the server, then locally. */
+export async function forgetThisDevice(endpoint?: string) {
+  try {
+    await api('/tabs/me/forget', { method: 'POST', body: endpoint ? { endpoint } : {}, headers: tabHeaders() });
+  } finally {
+    clearTabKey();
+    forgetName();
+  }
 }
 
 // ---- guest rounds -----------------------------------------------------------
@@ -68,10 +74,11 @@ export const deleteTab = (tabId: string) => api<{ ok: true }>(`/tabs/${id(tabId)
 export const listNights = (signal?: AbortSignal) => api<{ nights: NightSummary[] }>('/stats/nights', { signal }).then(r => r.nights);
 export const nightStats = (nightId: string, signal?: AbortSignal) => api<NightStats>(`/stats/nights/${id(nightId)}`, { signal });
 /** CSV needs the bearer token, so fetch it as a blob and hand back an object URL. */
-export async function exportCsv(from?: string, to?: string): Promise<string> {
+export async function exportCsv(opts: { from?: string; to?: string; night?: string } = {}): Promise<string> {
   const p = new URLSearchParams();
-  if (from) p.set('from', from);
-  if (to) p.set('to', to);
+  if (opts.night) p.set('night', opts.night);
+  if (opts.from) p.set('from', opts.from);
+  if (opts.to) p.set('to', opts.to);
   const s = getSession();
   const res = await fetch(`${API_BASE}/stats/export.csv${p.toString() ? `?${p}` : ''}`, {
     headers: s ? { Authorization: `Bearer ${s.token}` } : {}, credentials: 'omit', cache: 'no-store',
