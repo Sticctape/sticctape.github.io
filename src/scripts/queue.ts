@@ -88,11 +88,11 @@ const slugName = (slug: string) => nameBySlug.get(slug) ?? slug.replace(/-/g, ' 
 let audio: AudioContext | null = null;
 let started = false;
 
-// Safari 16.4+: the chime is a short notification sound that plays over (ducks) the bar's music instead of
-// pausing it, which 'playback' did. Like other alert sounds it follows the iPad's silent switch / volume.
+// Safari 16.4+: 'playback' keeps the new-order chime audible even when the iPad's silent switch is on.
+// Reliability of the chime matters more than not interrupting music played from the same iPad.
 try {
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-  if (session) session.type = 'transient';
+  if (session) session.type = 'playback';
 } catch { /* older Safari */ }
 
 function unlockAudio() {
