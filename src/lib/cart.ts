@@ -36,7 +36,9 @@ export interface UnsureSend {
   at: number; // when it was sent (ms, this device's clock)
   keys: string[]; // the cart keys it carried
   drinks: string[]; // 'menu:<slug>' / 'custom' per item, to recognise the round
-  known: string[]; // round ids already on the tab before it, so an older identical round is not mistaken for it
+  // Round ids already on the tab before it, so an older identical round is not mistaken for it.
+  // null when My tab had not loaded yet: then only rounds stamped after the send count (no clock slack).
+  known: string[] | null;
 }
 
 type Listener = (items: CartItem[]) => void;
@@ -65,7 +67,7 @@ function read(): CartState {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as CartState | null;
     if (!raw || !Array.isArray(raw.items)) return { items: [], idem: null };
     const u = raw.unsure;
-    const unsure = u && typeof u.key === 'string' && typeof u.at === 'number' && Array.isArray(u.keys) && Array.isArray(u.drinks) && Array.isArray(u.known) ? u : null;
+    const unsure = u && typeof u.key === 'string' && typeof u.at === 'number' && Array.isArray(u.keys) && Array.isArray(u.drinks) && (u.known === null || Array.isArray(u.known)) ? u : null;
     return { items: raw.items.filter(sane).slice(0, MAX_ROUND * 2), idem: typeof raw.idem === 'string' ? raw.idem : null, unsure };
   } catch {
     return { items: [], idem: null };

@@ -371,7 +371,7 @@ export async function sendRound() {
 const drinkSig = (i: CartItem) => (i.type === 'menu' ? `menu:${i.slug}` : 'custom');
 const knownRoundIds = () => {
   const m = tabState().mine;
-  return m ? [...m.open, ...m.history.flatMap(n => n.rounds)].map(r => r.id) : [];
+  return m ? [...m.open, ...m.history.flatMap(n => n.rounds)].map(r => r.id) : null;
 };
 /** Rounds can be stamped by the server a little before this device's clock says the send left. */
 const CLOCK_SLACK_MS = 2 * 60 * 1000;
@@ -396,9 +396,13 @@ async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unkno
     return 'not_sent';
   }
   const want = [...u.drinks].sort().join();
-  const known = new Set(u.known);
+  // Without a list of rounds known before the send, an older identical round could be mistaken for it, so
+  // only rounds stamped after the send left count (no clock slack). Wrongly dropping an unsent drink is
+  // worse than the rare double round a fast device clock could cause here.
+  const known = new Set(u.known ?? []);
+  const since = u.known ? u.at - CLOCK_SLACK_MS : u.at;
   const landed = rounds.find(r => !known.has(r.id)
-    && Date.parse(r.created_at) >= u.at - CLOCK_SLACK_MS
+    && Date.parse(r.created_at) >= since
     && r.items.map(i => (i.type === 'menu' ? `menu:${i.cocktail_slug}` : 'custom')).sort().join() === want);
   setUnsureSend(null);
   if (!landed) return 'not_sent';
