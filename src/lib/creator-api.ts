@@ -74,6 +74,6 @@ export const reviewBoard = (status: ReviewStatus, signal?: AbortSignal) =>
 export const reviewCreation = (cid: string, action: 'approve' | 'reject' | 'pending', edits?: Record<string, unknown>, note = '') =>
   api<OwnerCreation>(`/creator/creations/${id(cid)}/review`, { method: 'POST', body: { action, note, edits } });
 export const creatorSpend = () =>
-  api<{ today_usd: number; month_usd: number; daily_cap_usd: number; monthly_cap_usd: number; paid_providers: string[]; default_provider: string }>('/creator/spend');
+  api<{ today_usd: number; month_usd: number; daily_cap_usd: number; monthly_cap_usd: number; paid_providers: string[]; default_provider: string; providers?: { name: Provider; label: string; paid: boolean }[] }>('/creator/spend');
 
 export const isSpec = (d: PublicDrink | SpecDrink): d is SpecDrink => 'method' in d;
