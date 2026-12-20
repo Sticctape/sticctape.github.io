@@ -12,7 +12,7 @@ site. Every drink, tonight's menu and the open / closed status come live from th
 | `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec |
 | `/orders/` | My orders (also a drawer on every page), updates every 10 s, alerts when a drink is Ready |
 | `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
-| `/legacy/inventory.html` | The old owner inventory page, unchanged (linked from the owner menu) |
+| `/stats/` | Owner only: nightly stats, CSV export and tab management (linked from the owner menu) |
 
 Copy you may want to change (About, hero text, sign-in hint) lives in one file: **`src/content/site.ts`**.
 
@@ -84,7 +84,8 @@ types the party password once and can order all night (8 hour session). Never pu
   licence stamp, so digits are excluded with `unicode-range` and fall back to a serif. Buy the commercial licence
   (Mans Greback) if the site ever becomes commercial, and drop in the full font to get its numbers back.
 - Body text is Inter (self-hosted from `@fontsource-variable/inter`).
-- `public/img/drinks/` holds the old glass illustrations, recoloured for the dark theme; the mock serves them as
+- `mock/photos/` holds the old glass illustrations, recoloured for the dark theme (mock only; real photos come from
+  Bar Assistant through the API); the mock serves them as
   cocktail photos at `/api/v2/photos/<slug>/<id>-<version>` (and `/thumb`), like the real API, and `glass-placeholder.webp`
   is the fallback when Bar Assistant has no photo. Cards use `thumb`, the detail page uses `image`, and the
   `placeholder` ThumbHash shows blurred until the photo loads.

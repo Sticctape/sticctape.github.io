@@ -1,5 +1,4 @@
 User-agent: *
 Disallow: /queue/
 Disallow: /orders/
-Disallow: /legacy/
 Sitemap: https://streeter.cc/sitemap-index.xml
