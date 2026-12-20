@@ -7,6 +7,9 @@ export const API_BASE = (import.meta.env.PUBLIC_API_BASE || 'https://streeter.cc
 export type ApiErrorKind = 'network' | 'unauthorized' | 'forbidden' | 'not_found' | 'rate_limited' | 'conflict' | 'invalid' | 'server';
 
 export class ApiError extends Error {
+  /** Machine-readable `code` and any extra fields from the error body (POS v2 errors). */
+  public code: string | null = null;
+  public data: Record<string, unknown> = {};
   constructor(public kind: ApiErrorKind, public status: number, message: string) {
     super(message);
   }
@@ -26,14 +29,15 @@ const FRIENDLY: Record<ApiErrorKind, string> = {
 };
 
 interface Options {
-  method?: 'GET' | 'POST' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   auth?: boolean; // default true: send the token if we have one
 }
 
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
   const session = opts.auth === false ? null : getSession();
   if (session) headers.Authorization = `Bearer ${session.token}`;
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -63,13 +67,21 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   if (!res.ok) {
     const kind = KIND[res.status] ?? 'server';
     // A 401 with a token means it expired or was revoked: drop it so the UI asks to sign in again.
-    if (kind === 'unauthorized' && session && path !== '/login') {
+    // A 401 for a missing/unknown tab key ("tab_required") or a wrong tab PIN ("bad_pin") is not a dead login.
+    const code401 = (data as { code?: unknown })?.code;
+    const tabOnly = code401 === 'tab_required' || code401 === 'bad_pin';
+    if (kind === 'unauthorized' && session && path !== '/login' && !tabOnly) {
       clearSession();
       document.dispatchEvent(new CustomEvent('streeters:expired'));
     }
     const serverMsg = typeof (data as { error?: unknown })?.error === 'string' ? (data as { error: string }).error : '';
     const message = kind === 'server' || kind === 'network' || !serverMsg ? FRIENDLY[kind] : serverMsg;
-    throw new ApiError(kind, res.status, message);
+    const e = new ApiError(kind, res.status, message);
+    if (data && typeof data === 'object') {
+      e.data = data as Record<string, unknown>;
+      if (typeof e.data.code === 'string') e.code = e.data.code;
+    }
+    throw e;
   }
   return data as T;
 }

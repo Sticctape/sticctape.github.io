@@ -9,6 +9,19 @@ export interface CardOptions {
   eager?: boolean;
   showStock?: boolean;
   description?: string | null;
+  /** 86'd tonight: greyed with "Out tonight", cannot be added. */
+  out?: boolean;
+  /** How many of this drink are already in the guest's round. */
+  inRound?: number;
+}
+
+/** Refreshes the "2 in your round" hints on cards without re-rendering them (keeps focus where it is). */
+export function updateInRound(counts: Map<string, number>, root: ParentNode = document) {
+  for (const el of root.querySelectorAll<HTMLElement>('[data-inround]')) {
+    const n = counts.get(el.dataset.inround ?? '') ?? 0;
+    el.hidden = !n;
+    el.textContent = `${n} in your round`;
+  }
 }
 
 export function ingredientLine(c: Cocktail) {
@@ -24,13 +37,14 @@ let uid = 0;
 
 export function cocktailCard(c: Cocktail, opts: CardOptions = {}) {
   const titleId = `c-${c.slug}-${++uid}`;
-  const card = h('article', { class: 'card', 'aria-labelledby': titleId },
+  const card = h('article', { class: `card${opts.out ? ' card--out' : ''}`, 'aria-labelledby': titleId },
     drinkMedia('card__media', { src: c.thumb || c.image, placeholder: c.placeholder }, '', { eager: opts.eager }),
   );
   const main = h('div', { class: 'card__main' },
     h('div', { class: 'card__body' },
       h('h3', { class: 'card__title', id: titleId },
         h('a', { href: cocktailUrl(c.slug), class: 'card__link' }, c.name)),
+      opts.out ? h('span', { class: 'badge badge--out' }, 'Out tonight') : null,
       opts.showStock && !c.in_stock ? h('span', { class: 'badge badge--muted' }, 'Not on the shelf') : null,
       tagList(c.tags),
       opts.description ? h('p', { class: 'card__desc' }, opts.description) : null,
@@ -39,13 +53,17 @@ export function cocktailCard(c: Cocktail, opts: CardOptions = {}) {
   );
   card.append(main);
   if (opts.orderable && opts.onOrder) {
+    const n = opts.inRound ?? 0;
     main.append(h('div', { class: 'card__actions' },
-      h('button', {
-        class: 'btn btn--primary btn--sm',
-        type: 'button',
-        'aria-label': `Order a ${c.name}`,
-        onclick: (() => opts.onOrder!({ slug: c.slug, name: c.name })) as EventListener,
-      }, 'Order'),
+      opts.out
+        ? h('button', { class: 'btn btn--sm', type: 'button', disabled: true, 'aria-label': `${c.name} is out tonight` }, 'Out tonight')
+        : h('button', {
+          class: 'btn btn--primary btn--sm',
+          type: 'button',
+          'aria-label': `Add a ${c.name} to your round`,
+          onclick: (() => opts.onOrder!({ slug: c.slug, name: c.name })) as EventListener,
+        }, 'Add to round'),
+      opts.out ? null : h('span', { class: 'card__inround', 'data-inround': c.slug, hidden: !n }, `${n} in your round`),
     ));
   }
   return card;

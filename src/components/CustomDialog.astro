@@ -1,0 +1,80 @@
+---
+// Custom cocktail request builder. Chips are real radio / checkbox inputs, styled.
+const bases = [
+  ['gin', 'Gin'], ['whiskey', 'Whiskey'], ['rum', 'Rum'], ['tequila', 'Tequila'], ['mezcal', 'Mezcal'],
+  ['vodka', 'Vodka'], ['brandy', 'Brandy'], ['surprise', 'Surprise me'],
+];
+const vibes = [
+  ['citrusy', 'Citrusy'], ['boozy', 'Boozy, stirred'], ['sweet', 'Sweet'], ['bitter', 'Bitter'], ['tiki', 'Tiki'], ['smoky', 'Smoky'],
+  ['herbal', 'Herbal'], ['fizzy', 'Fizzy'], ['creamy', 'Creamy'], ['fruity', 'Fruity'], ['spicy', 'Spicy'],
+];
+const strengths = [['light', 'Light'], ['normal', 'Regular'], ['strong', 'Strong']];
+---
+
+<dialog class="modal modal--tall" id="custom-dialog" aria-labelledby="custom-title">
+  <form class="modal__panel custom-form" data-custom-form novalidate>
+    <button class="icon-btn modal__close" type="button" data-close aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+    <div>
+      <p class="eyebrow">Off the menu</p>
+      <h2 class="modal__title" id="custom-title">Custom request</h2>
+      <p class="modal__lede">Tell the bartender what you are in the mood for. They may come back with a question.</p>
+    </div>
+
+    <div class="field field--avoid">
+      <label for="custom-avoid">Allergies or anything to avoid</label>
+      <input class="input" id="custom-avoid" name="avoid" type="text" maxlength="120" placeholder="Nuts, egg, cilantro, too sweet..." aria-describedby="custom-avoid-hint" />
+      <p class="hint" id="custom-avoid-hint">Shown in red on the bartender's ticket.</p>
+    </div>
+
+    <div class="custom-quick">
+      <div>
+        <strong>Bartender's choice</strong>
+        <span class="muted">Skip the rest and let them surprise you.</span>
+      </div>
+      <button class="btn btn--sm" type="button" data-custom-surprise>Surprise me</button>
+    </div>
+
+    <label class="switch">
+      <input type="checkbox" name="no_alcohol" data-custom-noalc />
+      <span>No alcohol</span>
+    </label>
+
+    <fieldset class="chip-group" data-custom-base>
+      <legend>Base spirit</legend>
+      <div class="chip-row">
+        {bases.map(([v, l]) => (
+          <label class="chip-input"><input type="radio" name="base" value={v} /><span>{l}</span></label>
+        ))}
+      </div>
+    </fieldset>
+
+    <fieldset class="chip-group">
+      <legend>Vibe <span class="muted">(pick any)</span></legend>
+      <div class="chip-row">
+        {vibes.map(([v, l]) => (
+          <label class="chip-input"><input type="checkbox" name="vibes" value={v} /><span>{l}</span></label>
+        ))}
+      </div>
+    </fieldset>
+
+    <fieldset class="chip-group" data-custom-strength>
+      <legend>Strength</legend>
+      <div class="chip-row">
+        {strengths.map(([v, l]) => (
+          <label class="chip-input"><input type="radio" name="strength" value={v} /><span>{l}</span></label>
+        ))}
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="custom-desc">Anything else? <span class="muted">(optional)</span></label>
+      <textarea class="textarea" id="custom-desc" name="description" maxlength="280" rows="3" placeholder="Like a Paloma but smokier. Not too sweet." aria-describedby="custom-desc-count"></textarea>
+      <p class="hint" id="custom-desc-count" data-custom-count>0 / 280</p>
+    </div>
+
+    <p class="form-error" role="alert" data-error></p>
+    <button class="btn btn--primary btn--lg btn--block" type="submit" data-submit>Add to my round</button>
+  </form>
+</dialog>

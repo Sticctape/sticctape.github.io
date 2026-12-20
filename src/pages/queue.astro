@@ -1,55 +1,229 @@
 ---
 import Base from '../layouts/Base.astro';
+import '../styles/pos-bar.css';
+
+const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>';
 ---
 
-<Base title="Bar queue" description="Live order queue for the bar." noindex variant="app" current="queue">
+<Base title="Bar queue" description="Live order queue for the bar." noindex variant="app" current="queue" manifest="/queue.webmanifest" appTitle="Bar Queue">
   <div class="q" data-queue>
-    <header class="q-bar">
-      <a class="q-bar__brand" href="/" aria-label="Streeters home">
-        <img src="/brand/streeters-wordmark-white-h128.webp" alt="The Streeters" width="333" height="128" />
-      </a>
-      <h1 class="q-bar__title">Queue</h1>
-      <p class="q-counts" data-counts aria-live="polite"></p>
-      <div class="q-bar__right">
-        <span class="q-conn" data-conn>Connecting</span>
-        <label class="switch q-open" data-open-wrap hidden>
-          <input type="checkbox" data-open-toggle />
-          <span data-open-label>Bar closed</span>
-        </label>
-        <button class="btn btn--ghost btn--sm" type="button" data-q-signout hidden>Sign out</button>
+    <div class="q-top" data-q-top>
+      <header class="q-bar">
+        <a class="q-bar__brand" href="/" aria-label="Streeters home">
+          <img src="/brand/streeters-wordmark-white-h128.webp" alt="The Streeters" width="333" height="128" />
+        </a>
+        <h1 class="q-bar__title">Queue</h1>
+        <div class="q-counts" data-counts aria-live="off"></div>
+        <div class="q-bar__right">
+          <span class="q-conn" data-conn>Connecting</span>
+          <button class="btn q-topbtn q-topbtn--pause" type="button" data-pause-toggle hidden>Pause</button>
+          <button class="btn q-topbtn" type="button" data-open-86 hidden aria-haspopup="dialog">86 <span class="q-topbtn__n" data-86-count></span></button>
+          <button class="btn q-topbtn q-bar__menu" type="button" data-controls hidden aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            <span>Bar</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="q-banners" data-banners>
+        <div class="q-banner q-banner--net" data-net-banner role="status" hidden>
+          <span class="q-banner__text" data-net-text>Reconnecting...</span>
+          <button class="btn q-topbtn" type="button" data-net-retry>Retry now</button>
+        </div>
+        <div class="q-banner q-banner--pause" data-pause-banner hidden>
+          <span class="q-banner__text"><strong>Ordering paused.</strong> <span data-pause-text></span></span>
+          <button class="btn btn--primary q-topbtn" type="button" data-resume>Resume ordering</button>
+        </div>
       </div>
-    </header>
+    </div>
 
     <div class="q-body" data-q-body>
       <div class="state state--loading" role="status"><span class="spinner" aria-hidden="true"></span><p class="state__title">Loading the queue...</p></div>
     </div>
 
+    <p class="visually-hidden" aria-live="assertive" data-announce></p>
+
     <button class="q-start" type="button" data-start hidden>
       <span class="q-start__title">Tap to start the queue</span>
-      <span class="q-start__sub">Turns on the new-order chime and keeps the screen awake.</span>
+      <span class="q-start__sub" data-start-sub>Turns on the new-round chime and keeps the screen awake.</span>
     </button>
+
+    <div class="q-undo" data-undo aria-live="polite"></div>
   </div>
+
+  <!-- Bar controls: open/close, pause, 86, sound, owner links -->
+  <dialog class="modal q-sheet" id="controls-dialog" aria-labelledby="controls-title">
+    <div class="modal__panel">
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="controls-title">Bar controls</h2>
+
+      <section class="q-ctl" aria-labelledby="ctl-open">
+        <h3 class="q-ctl__title" id="ctl-open">Bar</h3>
+        <div class="q-ctl__row">
+          <p class="q-ctl__state" data-ctl-open-state>Closed</p>
+          <button class="btn q-btn-md" type="button" data-ctl-open>Open the bar</button>
+        </div>
+        <div class="q-ctl__row" data-ctl-pause-row>
+          <p class="q-ctl__state" data-ctl-pause-state>Taking orders</p>
+          <button class="btn q-btn-md" type="button" data-ctl-pause>Pause ordering</button>
+        </div>
+      </section>
+
+      <section class="q-ctl" aria-labelledby="ctl-86">
+        <h3 class="q-ctl__title" id="ctl-86">86 list</h3>
+        <div class="q-ctl__row">
+          <p class="q-ctl__state" data-ctl-86-state>Nothing is 86</p>
+          <button class="btn q-btn-md" type="button" data-ctl-86>Edit 86 list</button>
+        </div>
+      </section>
+
+      <section class="q-ctl" aria-labelledby="ctl-device">
+        <h3 class="q-ctl__title" id="ctl-device">This device</h3>
+        <div class="q-ctl__row">
+          <p class="q-ctl__state" data-ctl-wake>Screen lock: checking</p>
+          <button class="btn q-btn-md" type="button" data-ctl-chime>Test chime</button>
+        </div>
+      </section>
+
+      <div class="q-ctl__links">
+        <a class="btn btn--ghost q-btn-md" href="/stats/" data-ctl-owner hidden>Stats and tabs</a>
+        <button class="btn btn--ghost q-btn-md" type="button" data-ctl-signout>Sign out</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal q-sheet" id="e86-dialog" aria-labelledby="e86-title">
+    <div class="modal__panel">
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="e86-title">86 a drink</h2>
+      <p class="modal__lede">Out drinks stay on the menu as "Out tonight" and can't be ordered. Open orders are not touched. Tap a drink to switch it.</p>
+      <input class="input" type="search" placeholder="Find a drink" aria-label="Find a drink to 86" data-86-search autocomplete="off" enterkeyhint="search" />
+      <ul class="q-86-menu" data-86-menu aria-label="Tonight's menu"></ul>
+      <div class="modal__actions">
+        <button class="btn btn--primary q-btn-md" type="button" data-close>Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal q-sheet q-actions-sheet" id="item-dialog" aria-labelledby="item-title">
+    <div class="modal__panel">
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="item-title" data-item-title>Drink</h2>
+      <p class="modal__lede" data-item-what></p>
+      <div class="q-actions" data-item-actions></div>
+      <div class="q-actions q-actions--danger" data-item-danger></div>
+      <button class="btn btn--ghost q-btn-md q-actions__close" type="button" data-close>Close</button>
+    </div>
+  </dialog>
 
   <dialog class="modal" id="decline-dialog" aria-labelledby="decline-title">
     <form class="modal__panel" method="dialog" data-decline-form>
-      <button class="icon-btn modal__close" type="button" data-close aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-      </button>
-      <h2 class="modal__title" id="decline-title">Decline order</h2>
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="decline-title">Decline drink</h2>
       <p class="modal__lede" data-decline-what></p>
       <div class="reason-chips" role="group" aria-label="Common reasons">
         <button class="chip" type="button" data-reason="Out of an ingredient">Out of an ingredient</button>
+        <button class="chip" type="button" data-reason="We just ran out of that one">Just ran out</button>
         <button class="chip" type="button" data-reason="Bar is closing up">Bar is closing up</button>
-        <button class="chip" type="button" data-reason="Too many orders right now">Too many orders</button>
         <button class="chip" type="button" data-reason="Come chat with the bartender">Come chat with us</button>
       </div>
       <div class="field">
         <label for="decline-reason">Reason the guest will see</label>
         <input class="input" id="decline-reason" name="reason" maxlength="120" autocomplete="off" />
       </div>
+      <label class="switch" data-decline-86-wrap hidden>
+        <input type="checkbox" data-decline-86 />
+        <span>Also 86 this drink for tonight</span>
+      </label>
       <div class="modal__actions">
-        <button class="btn btn--ghost" type="button" data-close>Keep order</button>
-        <button class="btn btn--danger" type="submit">Decline</button>
+        <button class="btn btn--ghost q-btn-md" type="button" data-close>Keep it</button>
+        <button class="btn btn--danger q-btn-md" type="submit">Decline</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="ask-dialog" aria-labelledby="ask-title">
+    <form class="modal__panel" method="dialog" data-ask-form>
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="ask-title">Ask the guest</h2>
+      <p class="modal__lede" data-ask-what></p>
+      <div class="reason-chips" role="group" aria-label="Quick questions">
+        <button class="chip" type="button" data-ask-chip="Out of that spirit. Is a substitute OK?">Substitute OK?</button>
+        <button class="chip" type="button" data-ask-chip="Sweeter or drier?">Sweeter or drier?</button>
+        <button class="chip" type="button" data-ask-chip="Shaken and bright, or stirred and boozy?">Shaken or stirred?</button>
+        <button class="chip" type="button" data-ask-chip="Come say hi at the bar so we can talk it through.">Come to the bar</button>
+      </div>
+      <div class="field">
+        <label for="ask-message">Question <span class="hint" data-ask-count>0 / 200</span></label>
+        <textarea class="textarea input" id="ask-message" name="message" maxlength="200" rows="3" required></textarea>
+        <p class="hint">The guest gets a notification and can reply from their phone.</p>
+      </div>
+      <div class="modal__actions">
+        <button class="btn btn--ghost q-btn-md" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary q-btn-md" type="submit">Send question</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="made-dialog" aria-labelledby="made-title">
+    <form class="modal__panel" method="dialog" data-made-form>
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="made-title">What did you make?</h2>
+      <p class="modal__lede" data-made-what></p>
+      <div class="field">
+        <label for="made-name">Pick a bar cocktail or type a name</label>
+        <input class="input" id="made-name" name="made" maxlength="60" list="made-options" autocomplete="off" required />
+        <datalist id="made-options" data-made-options></datalist>
+        <p class="hint" data-made-hint>Shows in the guest's history instead of "Custom request".</p>
+      </div>
+      <div class="modal__actions">
+        <button class="btn btn--ghost q-btn-md" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary q-btn-md" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="pause-dialog" aria-labelledby="pause-title">
+    <form class="modal__panel" method="dialog" data-pause-form>
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="pause-title">Pause ordering</h2>
+      <p class="modal__lede">Guests can still see the menu and their drinks, but can't send new rounds. Open drinks keep going.</p>
+      <div class="reason-chips" role="group" aria-label="Quick messages">
+        <button class="chip" type="button" data-pause-chip="Bar's backed up - back in 10 minutes">Back in 10</button>
+        <button class="chip" type="button" data-pause-chip="Last call has been called">Last call</button>
+        <button class="chip" type="button" data-pause-chip="Bartender on a break">On a break</button>
+      </div>
+      <div class="field">
+        <label for="pause-message">Message for guests (optional)</label>
+        <input class="input" id="pause-message" name="message" maxlength="80" autocomplete="off" />
+      </div>
+      <div class="modal__actions">
+        <button class="btn btn--ghost q-btn-md" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary q-btn-md" type="submit">Pause</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="close-dialog" aria-labelledby="close-title">
+    <div class="modal__panel">
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="close-title">Close the bar?</h2>
+      <p class="modal__lede" data-close-what></p>
+      <div class="q-close-actions">
+        <button class="btn btn--primary q-btn-md" type="button" data-close-mode="complete">Complete all and close</button>
+        <button class="btn btn--danger q-btn-md" type="button" data-close-mode="cancel">Cancel all and close</button>
+        <button class="btn btn--ghost q-btn-md" type="button" data-close>Keep the bar open</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title">
+    <form class="modal__panel" method="dialog" data-confirm-form>
+      <h2 class="modal__title" id="confirm-title" data-confirm-title>Are you sure?</h2>
+      <p class="modal__lede" data-confirm-body></p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost q-btn-md" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary q-btn-md" type="submit" data-confirm-ok>OK</button>
       </div>
     </form>
   </dialog>

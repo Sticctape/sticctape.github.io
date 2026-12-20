@@ -1,6 +1,7 @@
 @import '@fontsource-variable/inter/wght.css';
 @import './tokens.css';
 @import './pages.css';
+@import './pos-guest.css';
 
 /* ---------------------------------------------------------------- base */
 *, *::before, *::after { box-sizing: border-box; }

@@ -38,6 +38,11 @@ export interface Bar {
   description: string | null;
   open: boolean;
   opened_at: string | null;
+  // POS v2 (BarState). Optional so an older API still type-checks.
+  night_id?: string | null;
+  paused?: boolean;
+  pause_message?: string | null;
+  eighty_six?: string[];
 }
 
 export interface MenuItem {
@@ -48,6 +53,8 @@ export interface MenuItem {
   description: string | null;
   price: unknown;
   cocktail: Cocktail | null;
+  /** POS v2: out of stock tonight. Still listed, greyed "Out tonight", cannot be ordered. */
+  eighty_six?: boolean;
 }
 
 export interface Menu {

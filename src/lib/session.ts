@@ -98,3 +98,11 @@ export function rememberName(name: string) {
     /* private mode */
   }
 }
+
+export function forgetName() {
+  try {
+    localStorage.removeItem(NAME_KEY);
+  } catch {
+    /* private mode */
+  }
+}

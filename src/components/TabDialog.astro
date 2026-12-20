@@ -1,0 +1,42 @@
+<dialog class="modal" id="tab-dialog" aria-labelledby="tab-title">
+  <div class="modal__panel">
+    <button class="icon-btn modal__close" type="button" data-close aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+
+    <form class="tab-form" data-tab-create novalidate>
+      <h2 class="modal__title" id="tab-title">Start a tab</h2>
+      <p class="modal__lede" data-tab-lede>Your tab keeps your drinks together tonight and next time. Nothing to pay - it is on the house.</p>
+      <p class="notice notice--warn" data-tab-notice hidden></p>
+      <div class="field">
+        <label for="tab-name">Your name</label>
+        <input class="input" id="tab-name" name="name" type="text" autocomplete="given-name" autocapitalize="words" required maxlength="40" placeholder="What the bartender calls out" />
+      </div>
+      <div class="field">
+        <label for="tab-pin">4 digit PIN <span class="muted">(optional)</span></label>
+        <input class="input input--pin" id="tab-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" aria-describedby="tab-pin-hint" />
+        <p class="hint" id="tab-pin-hint">Add one to open your tab on another phone with your tab code. Skip it and your tab lives on this phone only.</p>
+      </div>
+      <p class="form-error" role="alert" data-error></p>
+      <button class="btn btn--primary btn--lg btn--block" type="submit" data-submit>Open my tab</button>
+      <button class="btn btn--ghost btn--block" type="button" data-show-recover>Already have a tab? Open it here</button>
+    </form>
+
+    <form class="tab-form" data-tab-recover novalidate hidden>
+      <h2 class="modal__title" tabindex="-1" data-recover-title>Open your tab</h2>
+      <p class="modal__lede">Use the tab code and PIN from your other phone. Your code looks like #K7QD and is on My tab.</p>
+      <div class="field">
+        <label for="tab-code">Tab code</label>
+        <input class="input input--code" id="tab-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="#K7QD" required />
+      </div>
+      <div class="field">
+        <label for="tab-recover-pin">PIN</label>
+        <input class="input input--pin" id="tab-recover-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required />
+      </div>
+      <p class="form-error" role="alert" data-error></p>
+      <button class="btn btn--primary btn--lg btn--block" type="submit" data-submit>Open my tab</button>
+      <button class="btn btn--ghost btn--block" type="button" data-show-create>New here? Start a tab instead</button>
+      <p class="hint">No PIN on your old tab? Ask the bartender - they can move your history over.</p>
+    </form>
+  </div>
+</dialog>
