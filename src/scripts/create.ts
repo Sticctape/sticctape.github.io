@@ -82,7 +82,8 @@ form.addEventListener('submit', async e => {
 
 function runView(c: Creation | null, startedAt: number) {
   const secs = Math.round((Date.now() - startedAt) / 1000);
-  const steps = c?.progress.length ? c.progress : [];
+  // Steps are strings; tolerate {step} objects too so nothing ever renders as [object Object].
+  const steps = (c?.progress ?? []).map(s => (typeof s === 'string' ? s : (s as { step?: unknown })?.step)).filter((s): s is string => typeof s === 'string' && !!s);
   const head = c?.status === 'queued' && c.queue_position && c.queue_position > 1
     ? `In line - ${c.queue_position - 1} ahead of you`
     : 'Working on it';
