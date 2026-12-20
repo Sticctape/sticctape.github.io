@@ -255,7 +255,7 @@ export function createPos(deps) {
       bartenders_choice: !!c.bartenders_choice, no_alcohol: !!c.no_alcohol,
     };
     if (spec.no_alcohol) spec.base = 'none';
-    const said = spec.base || spec.vibes.length || spec.strength || spec.description || spec.bartenders_choice || spec.no_alcohol;
+    const said = spec.base || spec.vibes.length || spec.description || spec.bartenders_choice || spec.no_alcohol;
     return said ? spec : null;
   }
 
@@ -636,7 +636,7 @@ export function createPos(deps) {
       if (!['received', 'needs_reply'].includes(it.status)) {
         return err(409, it.status === 'making' || it.status === 'ready' ? 'Too late - the bartender is already on it' : 'That drink is already finished', 'in_progress', { item: itemView(it) }), true;
       }
-      setStatus(it, 'cancelled', 'Cancelled by guest');
+      setStatus(it, 'cancelled', null); // like the API: a guest cancel has no reason
       return send(200, { item: itemView(it) }), true;
     }
     if (method === 'POST' && (m = /^\/items\/([A-F0-9]{10})\/reply$/.exec(path))) {

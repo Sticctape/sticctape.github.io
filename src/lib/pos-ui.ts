@@ -52,8 +52,10 @@ export function stepper(i: Item) {
     }, h('span', { class: 'steps-bar__dot', 'aria-hidden': 'true' }), h('span', { class: 'steps-bar__label' }, s.label))));
 }
 
+/** "$24.00", and "-$24.00" (not "$-24.00") for a discount or refund line. */
 export function money(n: number) {
-  return `$${(Math.round(n * 100) / 100).toFixed(2)}`;
+  const cents = Math.round(n * 100);
+  return `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
 }
 
 export function nightLabel(iso: string) {

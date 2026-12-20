@@ -27,6 +27,18 @@ interface CartState {
   items: CartItem[];
   /** Idempotency-Key for the next POST /rounds. Kept until it succeeds, dropped when the round changes. */
   idem: string | null;
+  /** A send that failed without an answer (network / 5xx): it may have reached the bar. See cart-ui sendRound. */
+  unsure?: UnsureSend | null;
+}
+
+export interface UnsureSend {
+  key: string; // its Idempotency-Key
+  at: number; // when it was sent (ms, this device's clock)
+  keys: string[]; // the cart keys it carried
+  drinks: string[]; // 'menu:<slug>' / 'custom' per item, to recognise the round
+  // Round ids already on the tab before it, so an older identical round is not mistaken for it.
+  // null when My tab had not loaded yet: then only rounds stamped after the send count (no clock slack).
+  known: string[] | null;
 }
 
 type Listener = (items: CartItem[]) => void;
@@ -54,7 +66,9 @@ function read(): CartState {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as CartState | null;
     if (!raw || !Array.isArray(raw.items)) return { items: [], idem: null };
-    return { items: raw.items.filter(sane).slice(0, MAX_ROUND * 2), idem: typeof raw.idem === 'string' ? raw.idem : null };
+    const u = raw.unsure;
+    const unsure = u && typeof u.key === 'string' && typeof u.at === 'number' && Array.isArray(u.keys) && Array.isArray(u.drinks) && (u.known === null || Array.isArray(u.known)) ? u : null;
+    return { items: raw.items.filter(sane).slice(0, MAX_ROUND * 2), idem: typeof raw.idem === 'string' ? raw.idem : null, unsure };
   } catch {
     return { items: [], idem: null };
   }
@@ -130,8 +144,15 @@ export function patchItem(key: string, patch: Partial<Pick<CartItem, 'for_name' 
 }
 
 export function clearCart() {
-  state = { items: [], idem: null };
+  state = { items: [], idem: null, unsure: null };
   write(false);
+}
+
+export const unsureSend = () => state.unsure ?? null;
+export function setUnsureSend(u: UnsureSend | null) {
+  if ((state.unsure ?? null) === u) return;
+  state.unsure = u;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { memoryOnly = true; }
 }
 
 /** The key to send with this exact round; the same one comes back for a retry until the round changes. */

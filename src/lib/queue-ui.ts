@@ -18,7 +18,7 @@ export const errCode = (err: unknown) => (err instanceof ApiError ? err.code : n
  * Promise-based confirm using #confirm-dialog (markup lives on the page). Resolves true on OK.
  * Falls back to window.confirm if the dialog isn't on the page.
  */
-export function confirmAction(opts: { title: string; body: string; ok: string; danger?: boolean }): Promise<boolean> {
+export function confirmAction(opts: { title: string; body: string; ok: string; cancel?: string; danger?: boolean }): Promise<boolean> {
   const dialog = $<HTMLDialogElement>('#confirm-dialog');
   if (!dialog) return Promise.resolve(window.confirm(`${opts.title}\n\n${opts.body}`));
   setupDialog(dialog);
@@ -27,6 +27,8 @@ export function confirmAction(opts: { title: string; body: string; ok: string; d
   $('[data-confirm-title]', dialog)!.textContent = opts.title;
   $('[data-confirm-body]', dialog)!.textContent = opts.body;
   okBtn.textContent = opts.ok;
+  const cancelBtn = $<HTMLButtonElement>('[data-confirm-cancel]', dialog);
+  if (cancelBtn) cancelBtn.textContent = opts.cancel ?? 'Cancel';
   okBtn.className = `btn ${opts.danger ? 'btn--danger' : 'btn--primary'} q-btn-md`;
   return new Promise(resolve => {
     let ok = false;

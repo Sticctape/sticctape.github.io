@@ -1,6 +1,6 @@
 // POS v2 client. Contract: /mnt/project-files/pos/pos-api-contract.md
 import { api, API_BASE } from './api';
-import { forgetName, getSession } from './session';
+import { forgetName, getSession, sessionExpired } from './session';
 import type { BarState, CustomSpec, Item, MyRounds, NewItem, NightStats, NightSummary, QueueV2, Receipt, Round, Tab } from './pos-types';
 
 // ---- tab key (device identity for the guest's tab) -------------------------
@@ -83,6 +83,7 @@ export async function exportCsv(opts: { from?: string; to?: string; night?: stri
   const res = await fetch(`${API_BASE}/stats/export.csv${p.toString() ? `?${p}` : ''}`, {
     headers: s ? { Authorization: `Bearer ${s.token}` } : {}, credentials: 'omit', cache: 'no-store',
   });
+  if (res.status === 401 && s) sessionExpired();
   if (!res.ok) throw new Error('Export failed');
   return URL.createObjectURL(await res.blob());
 }

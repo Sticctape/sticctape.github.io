@@ -8,7 +8,7 @@
 //
 // Passwords: owner "own", staff "stf", friend "frd", customer (party QR) "cus".
 // Photos are served like the real Worker does: /api/v2/photos/<slug>/<id>-<version> and .../thumb (the fixture's
-// public/img/drinks file for both). "the-canon" has no photo and "corn-and-oil" has one that fails to load.
+// mock/photos file for both). "the-canon" has no photo and "corn-and-oil" has one that fails to load.
 // Test controls: POST /__mock {"down":true} makes every API call fail with 502;
 // {"open":false} closes the bar; {"reset":true} restores the seed data; {"advance":"ORDERID"} moves an order one step.
 // POS v2 (tabs, rounds, items, 86, pause, stats) lives in mock/pos.mjs; its /__mock controls are documented there
@@ -36,7 +36,7 @@ const COCKTAILS = JSON.parse(readFileSync(new URL('./cocktails.json', import.met
 const PASSWORDS = { own: 'owner', stf: 'staff', frd: 'friend', cus: 'customer' };
 const SPEC_ROLES = ['owner', 'staff', 'friend'];
 const QUEUE_ROLES = ['owner', 'staff'];
-const DRINK_IMG = new URL('../public/img/drinks/', import.meta.url);
+const DRINK_IMG = new URL('./photos/', import.meta.url);
 const NO_PHOTO = ['the-canon'];
 const BROKEN_PHOTO = ['corn-and-oil'];
 const TTL = { owner: 86400, staff: 86400, friend: 7 * 86400, customer: 8 * 3600 };

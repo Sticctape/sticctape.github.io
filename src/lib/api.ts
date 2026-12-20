@@ -1,5 +1,5 @@
 // Thin client for https://streeter.cc/api/v2 (configurable with PUBLIC_API_BASE at build time).
-import { clearSession, getSession } from './session';
+import { getSession, sessionExpired } from './session';
 import type { Bar, Cocktail, CocktailPage, Menu, Order, OrderStatus, QueueSnapshot, Role } from './types';
 
 export const API_BASE = (import.meta.env.PUBLIC_API_BASE || 'https://streeter.cc/api/v2').replace(/\/+$/, '');
@@ -70,10 +70,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
     // A 401 for a missing/unknown tab key ("tab_required") or a wrong tab PIN ("bad_pin") is not a dead login.
     const code401 = (data as { code?: unknown })?.code;
     const tabOnly = code401 === 'tab_required' || code401 === 'bad_pin';
-    if (kind === 'unauthorized' && session && path !== '/login' && !tabOnly) {
-      clearSession();
-      document.dispatchEvent(new CustomEvent('streeters:expired'));
-    }
+    if (kind === 'unauthorized' && session && path !== '/login' && !tabOnly) sessionExpired();
     const serverMsg = typeof (data as { error?: unknown })?.error === 'string' ? (data as { error: string }).error : '';
     const message = kind === 'server' || kind === 'network' || !serverMsg ? FRIENDLY[kind] : serverMsg;
     const e = new ApiError(kind, res.status, message);

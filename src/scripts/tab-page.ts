@@ -3,13 +3,14 @@ import { ApiError, friendlyError, getMenu } from '../lib/api';
 import { barState, onBar } from '../lib/bar';
 import { addToRound, startCustom } from '../lib/cart-ui';
 import { $, $$, h, stateBlock, toast } from '../lib/dom';
-import { cancelItem, forgetThisDevice, getTabKey, rateItem, replyToItem, updateMyTab } from '../lib/pos-api';
+import { cancelItem, getTabKey, rateItem, replyToItem, updateMyTab } from '../lib/pos-api';
 import { clockTime, customSummary, itemName, nightLabel, statusPill, stepper, tabCode } from '../lib/pos-ui';
 import { OPEN_ITEM_STATUSES, type Item, type Round } from '../lib/pos-types';
-import { currentPushEndpoint, dropPush, enablePush, pushConfigured, pushEnabled, pushSupport } from '../lib/push';
+import { enablePush, pushConfigured, pushEnabled, pushSupport } from '../lib/push';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
-import { keepPolling, onTab, patchItem as patchTabItem, refreshTab, setTab, tabMissing, tabState, type TabState } from '../lib/tab';
+import { forgetTabHere } from '../lib/signout';
+import { forgetGuestCancel, keepPolling, noteGuestCancel, onTab, patchItem as patchTabItem, refreshTab, setTab, tabMissing, tabState, type TabState } from '../lib/tab';
 import { openTabDialog } from '../lib/tab-dialog';
 import type { Menu } from '../lib/types';
 
@@ -161,10 +162,12 @@ function replyForm(i: Item) {
     send.disabled = true;
     send.textContent = 'Sending...';
     busyItems.add(i.id);
+    let sentOk = false;
     try {
       const item = await replyToItem(i.id, msg.slice(0, 200));
       drafts.delete(i.id);
       busyItems.delete(i.id);
+      sentOk = true;
       patchTabItem(item);
       toast('Answer sent. Your drink is back in the queue.', 'success');
     } catch (x) {
@@ -176,6 +179,9 @@ function replyForm(i: Item) {
       busyItems.delete(i.id);
       send.disabled = false;
       send.textContent = 'Send answer';
+      // Polls skip an item while it is busy, and the answer may equal what a poll already brought: redraw it from
+      // the latest data now, so a reply form that no longer applies never lingers.
+      rerenderItem(i.id, sentOk);
     }
   });
   return form;
@@ -200,17 +206,21 @@ function cancelButton(i: Item) {
     clearTimeout(t);
     btn.disabled = true;
     busyItems.add(i.id);
+    noteGuestCancel(i.id);
     try {
       const item = await cancelItem(i.id);
       busyItems.delete(i.id);
       patchTabItem(item);
       toast(`${itemName(i)} cancelled.`);
     } catch (x) {
+      // Refused for sure (e.g. already being made): a later cancel is the bar's. A lost answer may still have worked.
+      if (x instanceof ApiError && x.kind !== 'network' && x.kind !== 'server') forgetGuestCancel(i.id);
       toast(x instanceof ApiError && x.code === 'in_progress' ? 'Too late - the bartender is already making it.' : friendlyError(x), 'error');
       void refreshTab();
     } finally {
       busyItems.delete(i.id);
       btn.disabled = false;
+      rerenderItem(i.id);
     }
   });
   return btn;
@@ -246,6 +256,22 @@ function openItem(i: Item) {
   }
   if (i.status === 'received' || i.status === 'needs_reply') li.append(h('div', { class: 'tab-item__actions' }, cancelButton(i)));
   return li;
+}
+
+/** Redraw one open item from the latest tab data (always with `force`, else only if it changed meanwhile). */
+function rerenderItem(id: string, force = false) {
+  const el = [...nowHost.querySelectorAll<HTMLElement>('[data-item]')].find(x => x.dataset.item === id);
+  const i = (tabState().mine?.open ?? []).flatMap(r => r.items).find(x => x.id === id);
+  if (!el || !i || (!force && el.dataset.sig === itemSig(i))) return;
+  const hadFocus = el.contains(document.activeElement);
+  const fresh = openItem(i);
+  fresh.dataset.sig = itemSig(i);
+  el.replaceWith(fresh);
+  if (hadFocus) {
+    // Keep keyboard and screen-reader users on the drink they were answering.
+    fresh.tabIndex = -1;
+    fresh.focus();
+  }
 }
 
 const itemSig = (i: Item) => `${i.status}|${i.version}|${i.messages.length}|${i.made_name ?? ''}|${i.status_reason ?? ''}|${i.rating}`;
@@ -501,12 +527,7 @@ function renderSettings(s: TabState) {
       return;
     }
     forget.disabled = true;
-    const endpoint = await currentPushEndpoint();
-    try {
-      await forgetThisDevice(endpoint);
-    } catch { /* the key is gone locally either way */ }
-    await dropPush();
-    setTab(null);
+    await forgetTabHere();
     void renderPush();
     toast('This phone has forgotten your tab.');
     renderAll(tabState());

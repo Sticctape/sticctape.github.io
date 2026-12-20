@@ -33,9 +33,13 @@ export function append(el: Element, ...children: Child[]) {
 }
 
 // Only http(s), same-origin relative paths and data:image are allowed into href/src.
+// "//host", "/\host" and "\\host" are other origins to a browser (it reads "\" as "/" and drops tabs and
+// newlines, so "/\t/host" is "//host" too): anything with those characters is refused outright.
 export function safeUrl(url: string): string {
   const u = url.trim();
-  if (u.startsWith('/') || u.startsWith('./') || u.startsWith('?') || u.startsWith('#')) return u;
+  if (/[\\\t\n\r]/.test(u)) return '#';
+  if (u.startsWith('/') && !u.startsWith('//')) return u;
+  if (u.startsWith('./') || u.startsWith('?') || u.startsWith('#')) return u;
   if (/^https?:\/\//i.test(u)) return u;
   if (/^data:image\//i.test(u)) return u;
   return '#';

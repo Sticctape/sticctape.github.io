@@ -1,11 +1,11 @@
 // The round (cart) drawer, the header / sticky cart buttons, and sending a round to the bar.
 import { ApiError, friendlyError } from './api';
 import { barState, onBar, refreshBar } from './bar';
-import { addCustomItem, addMenuItem, cartItems, clearCart, duplicateItem, hasCustomInCart, idempotencyKey, keepIdempotencyKey, MAX_ROUND, onCart, patchItem, removeItems, replaceCustom, toNewItems, type CartItem } from './cart';
+import { addCustomItem, addMenuItem, cartItems, clearCart, duplicateItem, hasCustomInCart, idempotencyKey, keepIdempotencyKey, MAX_ROUND, onCart, patchItem, removeItems, replaceCustom, setUnsureSend, toNewItems, unsureSend, type CartItem, type UnsureSend } from './cart';
 import { openCustomDialog } from './custom-dialog';
 import { $, $$, h, PLACEHOLDER_IMG, toast } from './dom';
 import { openDialog, setupDialog } from './dialogs';
-import { getTabKey, placeRound } from './pos-api';
+import { getTabKey, myRounds, placeRound } from './pos-api';
 import { customSummary, tabCode } from './pos-ui';
 import type { CustomSpec, Round } from './pos-types';
 import { canOrder, getSession, onSessionChange } from './session';
@@ -325,9 +325,23 @@ export async function sendRound() {
   const sentItems = [...items];
   const sig = roundSig(sentItems);
   const key = lastAttempt?.sig === sig ? lastAttempt.key : idempotencyKey();
+  // An earlier send got no answer and the round has changed since, so this one would go with a new key: the
+  // server could no longer tell it is the same round. Check first whether that earlier one reached the bar.
+  const unsure = unsureSend();
+  if (unsure && unsure.key !== key) {
+    const settled = await settleUnsure(unsure);
+    if (settled !== 'not_sent') {
+      sending = false;
+      render();
+      return;
+    }
+  }
+  const at = Date.now();
+  const known = knownRoundIds();
   try {
     const round = await placeRound(toNewItems(sentItems), key);
     lastAttempt = null;
+    setUnsureSend(null);
     // Only now is the key spent. Remove just what was sent: anything added meanwhile (another tab) stays.
     const sentKeys = sentItems.map(i => i.key);
     if (cartItems().every(i => sentKeys.includes(i.key))) clearCart();
@@ -339,11 +353,71 @@ export async function sendRound() {
   } catch (err) {
     lastAttempt = { sig, key };
     if (roundSig(cartItems()) === sig) keepIdempotencyKey(key);
+    if (err instanceof ApiError && (err.kind === 'network' || err.kind === 'server')) {
+      // No answer: it may have landed. Keep the first such attempt for this key (its time and known rounds).
+      const prev = unsureSend();
+      if (prev?.key !== key) setUnsureSend({ key, at, keys: sentItems.map(i => i.key), drinks: sentItems.map(drinkSig), known });
+    } else if (err instanceof ApiError) {
+      // A real answer for this key: the server has no round for it (it would have replayed it).
+      setUnsureSend(null);
+    }
     handleSendError(err, sentItems);
   } finally {
     sending = false;
     render();
   }
+}
+
+const drinkSig = (i: CartItem) => (i.type === 'menu' ? `menu:${i.slug}` : 'custom');
+const knownRoundIds = () => {
+  const m = tabState().mine;
+  return m ? [...m.open, ...m.history.flatMap(n => n.rounds)].map(r => r.id) : null;
+};
+/** Rounds can be stamped by the server a little before this device's clock says the send left. */
+const CLOCK_SLACK_MS = 2 * 60 * 1000;
+
+/**
+ * Did the send that got no answer reach the bar? Looks for a round on the tab that is not one we knew of, was
+ * created after that send left, and has the same drinks. If so it counts as sent: its drinks leave the cart and
+ * it shows on My tab, so changing the round can never send them twice.
+ */
+async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unknown'> {
+  let rounds: Round[];
+  try {
+    const m = await myRounds();
+    rounds = [...m.open, ...m.history.flatMap(n => n.rounds)];
+  } catch (err) {
+    if (err instanceof ApiError && (err.kind === 'network' || err.kind === 'server')) {
+      problem('We still could not reach the bar. Your round is saved - tap Try again. It will not be sent twice.', [{ label: 'Try again', primary: true, onClick: () => void sendRound() }]);
+      return 'unknown';
+    }
+    // tab_required, sign-in ended...: the send itself will run into it and say so.
+    setUnsureSend(null);
+    return 'not_sent';
+  }
+  const want = [...u.drinks].sort().join();
+  // Without a list of rounds known before the send, an older identical round could be mistaken for it, so
+  // only rounds stamped after the send left count (no clock slack). Wrongly dropping an unsent drink is
+  // worse than the rare double round a fast device clock could cause here.
+  const known = new Set(u.known ?? []);
+  const since = u.known ? u.at - CLOCK_SLACK_MS : u.at;
+  const landed = rounds.find(r => !known.has(r.id)
+    && Date.parse(r.created_at) >= since
+    && r.items.map(i => (i.type === 'menu' ? `menu:${i.cocktail_slug}` : 'custom')).sort().join() === want);
+  setUnsureSend(null);
+  if (!landed) return 'not_sent';
+  lastAttempt = null;
+  const keys = u.keys.filter(k => cartItems().some(i => i.key === k));
+  if (keys.length) removeItems(keys);
+  for (const k of u.keys) flagged.delete(k);
+  addRound(landed);
+  if (!cartItems().length) {
+    sent = landed;
+    showSent(landed);
+  } else {
+    problem('Your earlier round did reach the bar after all, so those drinks were taken out of this one. Check what is left, then send it.');
+  }
+  return 'sent';
 }
 
 function handleSendError(err: unknown, items: CartItem[]) {
@@ -390,6 +464,8 @@ function handleSendError(err: unknown, items: CartItem[]) {
     }
     case 'too_many_open':
       return problem(err.message || 'You have plenty on the way. Grab those first, then send this round.', [{ label: 'See My tab', onClick: () => location.assign('/orders/') }]);
+    case 'conflict': // something changed on the bar's side mid-send; the same send again is safe
+      return problem(err.message || 'Something changed, please try again.', [{ label: 'Try again', primary: true, onClick: () => void sendRound() }]);
     case 'rate_limited':
       return problem(err.message || 'Easy there - too many rounds at once. Try again in a minute.', [{ label: 'Try again', onClick: () => void sendRound() }]);
     case 'bad_request': // the API's code for a 400 (validation)
