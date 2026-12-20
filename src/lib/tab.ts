@@ -211,6 +211,11 @@ function say(text: string) {
   if (live) live.textContent = text;
 }
 
+/** Items the guest cancelled on this device (marked before the request, so a poll landing first stays quiet). */
+const guestCancels = new Set<string>();
+export const noteGuestCancel = (itemId: string) => { guestCancels.add(itemId); };
+export const forgetGuestCancel = (itemId: string) => { guestCancels.delete(itemId); };
+
 function announceChanges(m: MyRounds) {
   const all = [...m.open.flatMap(r => r.items), ...m.history.flatMap(n => n.rounds.flatMap(r => r.items))];
   const first = lastStatus.size === 0 && !state.mine;
@@ -240,10 +245,12 @@ function announceChanges(m: MyRounds) {
       const msg = `Sorry, your ${name} was declined${i.status_reason ? `: ${i.status_reason}` : '.'}`;
       toast(msg, 'error');
       say(msg);
-    } else if (i.status === 'cancelled' && prev !== 'cancelled' && i.status_reason && !/guest/i.test(i.status_reason)) {
-      const msg = `Your ${name} was cancelled: ${i.status_reason}`;
+    } else if (i.status === 'cancelled' && !guestCancels.has(i.id)) {
+      // Cancelled by the bar (or closing time), not by a tap on this phone: say so.
+      const msg = `Your ${name}${forWho} was cancelled${i.status_reason ? `: ${i.status_reason}` : '.'}`;
       toast(msg, 'error');
       say(msg);
+      navigator.vibrate?.([100, 60, 100]);
     }
   }
 }
