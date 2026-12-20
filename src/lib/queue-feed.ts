@@ -25,8 +25,12 @@ export interface FeedHandlers {
 export interface QueueFeed {
   start(handlers: FeedHandlers): void;
   stop(): void;
-  /** Ask for fresh data now, e.g. after a conflict or an event the page couldn't apply. */
+  /** Ask for fresh data now, e.g. after a conflict or an event the page couldn't apply. Joins a fetch already
+   * in flight. */
   refresh(): Promise<void>;
+  /** Fresh data that is certainly newer than a change just made: waits for any fetch in flight (it may have left
+   * before the change), then fetches again. */
+  refreshNow(): Promise<void>;
   /** When the last good snapshot arrived (ms), for the "last updated" line while reconnecting. */
   lastOk(): number;
 }
@@ -37,6 +41,7 @@ interface Poller {
   start(snap: Snap, status: (s: FeedStatus, e?: unknown) => void): void;
   stop(): void;
   refresh(): Promise<void>;
+  refreshNow(): Promise<void>;
 }
 
 let lastOkAt = 0;
@@ -44,6 +49,9 @@ let lastOkAt = 0;
 function createPoller(intervalMs: number): Poller {
   let timer: number | undefined;
   let running = false;
+  /** Bumped on every start / stop: a loop from an earlier start sees a newer generation and quits, so a quick
+   * stop + start while a fetch is in flight can never leave two loops running. */
+  let gen = 0;
   let failures = 0;
   let snap: Snap = () => {};
   let status: (s: FeedStatus, e?: unknown) => void = () => {};
@@ -67,13 +75,20 @@ function createPoller(intervalMs: number): Poller {
     return inflight;
   };
 
-  const loop = async () => {
-    if (!running) return;
+  const fetchFresh = async () => {
+    // Started before the change we need to see: let it land, then ask again.
+    if (inflight) await inflight.catch(() => {});
+    return fetchOnce();
+  };
+
+  const loop = async (mine: number) => {
+    if (!running || mine !== gen) return;
     if (document.visibilityState === 'visible') await fetchOnce();
-    if (!running) return;
+    if (!running || mine !== gen) return;
     // Back off gently while the API is unreachable (max 30 s).
     const wait = failures ? Math.min(30000, intervalMs * 2 ** Math.min(failures, 3)) : intervalMs;
-    timer = window.setTimeout(loop, wait);
+    clearTimeout(timer);
+    timer = window.setTimeout(() => void loop(mine), wait);
   };
   const onVisible = () => { if (document.visibilityState === 'visible' && running) void fetchOnce(); };
 
@@ -84,18 +99,23 @@ function createPoller(intervalMs: number): Poller {
       if (running) return;
       running = true;
       document.addEventListener('visibilitychange', onVisible);
-      void loop();
+      void loop(++gen);
     },
     stop() {
       running = false;
+      gen++;
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
     },
     refresh: fetchOnce,
+    refreshNow: fetchFresh,
   };
 }
 
 const PING = '{"type":"ping"}';
+const PING_MS = 25000;
+/** No pong (or any other message) this long after a ping: the socket is dead even if it still says OPEN. */
+const PONG_MS = 10000;
 const QUIET = new Set(['ping', 'pong', 'hello', 'welcome']);
 
 export function socketUrl(ticket: string): string {
@@ -117,6 +137,8 @@ export function createQueueFeed(): QueueFeed {
   let debounce: number | undefined;
   let mode: 'fast' | 'slow' | null = null;
   let h: FeedHandlers = { snapshot: () => {}, event: () => {}, status: () => {} };
+  /** Ping the current socket now and drop it if nothing comes back (set while a socket is open). */
+  let probe: (() => void) | null = null;
   const socketOpen = () => ws?.readyState === WebSocket.OPEN;
 
   const usePolling = (next: 'fast' | 'slow') => {
@@ -171,13 +193,17 @@ export function createQueueFeed(): QueueFeed {
     }
     ws = socket;
     let pingTimer: number | undefined; // one per socket, so a stale socket can never stop the new one's pings
+    let pongTimer: number | undefined;
+    let lastMsgAt = Date.now();
     let ended = false;
     const end = (code?: number) => {
       if (ended) return;
       ended = true;
       clearInterval(pingTimer);
+      clearTimeout(pongTimer);
       if (ws !== socket) return; // an old socket: the current one carries on
       ws = null;
+      probe = null;
       if (!running) return;
       h.status('reconnecting');
       usePolling('fast');
@@ -191,10 +217,29 @@ export function createQueueFeed(): QueueFeed {
       h.status('live');
       usePolling('slow');
       void slow.refresh(); // catch up on anything missed while disconnected
-      pingTimer = window.setInterval(() => { if (socket.readyState === WebSocket.OPEN) socket.send(PING); }, 25000);
+      // Ping, and expect an answer (the hub answers every ping with a pong) within PONG_MS. A phone that slept or
+      // changed networks can keep a socket that says OPEN but is dead: drop it and reconnect, never show it as Live.
+      const ping = () => {
+        if (ended) return;
+        if (socket.readyState !== WebSocket.OPEN) { dead(); return; }
+        const sentAt = Date.now();
+        try { socket.send(PING); } catch { dead(); return; }
+        clearTimeout(pongTimer);
+        pongTimer = window.setTimeout(() => { if (lastMsgAt < sentAt) dead(); }, PONG_MS);
+      };
+      probe = () => {
+        if (Date.now() - lastMsgAt > PING_MS + PONG_MS) dead();
+        else ping();
+      };
+      pingTimer = window.setInterval(ping, PING_MS);
     });
+    const dead = () => {
+      end(); // the normal reconnect path: "reconnecting", fast polling, a new ticket and socket
+      try { socket.close(4000, 'stale'); } catch { /* already closing */ }
+    };
     socket.addEventListener('message', ev => {
       if (ws !== socket) return;
+      lastMsgAt = Date.now();
       let msg: FeedEvent | null = null;
       try { msg = JSON.parse(String(ev.data)); } catch { refetchSoon(); return; }
       if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string') { refetchSoon(); return; }
@@ -210,8 +255,11 @@ export function createQueueFeed(): QueueFeed {
   }
 
   const onVisible = () => {
+    if (document.visibilityState !== 'visible' || !running) return;
     // Phones suspend sockets in the background; reconnect straight away when the page comes back.
-    if (document.visibilityState === 'visible' && running && !ws && !connecting) { retry = 0; void connect(); }
+    if (!ws && !connecting) { retry = 0; void connect(); return; }
+    // A socket that survived the background may be dead: check it now rather than at the next ping.
+    if (ws && ws.readyState === WebSocket.OPEN) probe?.();
   };
   const onOnline = () => { if (running) { void current().refresh(); onVisible(); } };
 
@@ -235,11 +283,13 @@ export function createQueueFeed(): QueueFeed {
       fast.stop();
       slow.stop();
       mode = null;
+      probe = null;
       const s = ws;
       ws = null;
       s?.close(1000); // its close handler sees ws !== socket and only clears its ping timer
     },
     refresh: () => current().refresh(),
+    refreshNow: () => current().refreshNow(),
     lastOk: () => lastOkAt,
   };
 }

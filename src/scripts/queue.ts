@@ -88,10 +88,11 @@ const slugName = (slug: string) => nameBySlug.get(slug) ?? slug.replace(/-/g, ' 
 let audio: AudioContext | null = null;
 let started = false;
 
-// Safari 16.4+: play Web Audio even when the iPad/iPhone is on silent.
+// Safari 16.4+: the chime is a short notification sound that plays over (ducks) the bar's music instead of
+// pausing it, which 'playback' did. Like other alert sounds it follows the iPad's silent switch / volume.
 try {
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-  if (session) session.type = 'playback';
+  if (session) session.type = 'transient';
 } catch { /* older Safari */ }
 
 function unlockAudio() {
@@ -669,10 +670,10 @@ function itemFailed(err: unknown, label: string) {
     toast(`${label}: updated by someone else. Check it and try again.`, 'info');
   } else if (code === 'bad_transition' || code === 'in_progress') {
     toast(`${label}: ${staffError(err)}`, 'error');
-    void feed.refresh();
+    void feed.refreshNow();
   } else if (err instanceof ApiError && err.kind === 'not_found') {
     toast(`${label} is gone (cancelled or removed).`, 'info');
-    void feed.refresh();
+    void feed.refreshNow();
   } else {
     toast(staffError(err), 'error');
   }
@@ -743,9 +744,12 @@ async function bulkMove(r: Round, items: Item[], to: ItemStatus) {
   render();
 }
 
+/** What the guest sees for a cancel from the bar (the API keeps a reason on cancelled and declined only). */
+const CANCEL_REASON = 'Cancelled by the bar';
+
 async function cancelItem(r: Round, i: Item) {
-  const ok = await confirmAction({ title: 'Cancel this drink?', body: `${drinkName(i)} for ${i.for_name ?? r.tab.name}. Use Decline instead if the guest should see a reason.`, ok: 'Cancel drink', danger: true });
-  if (ok) await changeStatus(i, 'cancelled');
+  const ok = await confirmAction({ title: 'Cancel this drink?', body: `${drinkName(i)} for ${i.for_name ?? r.tab.name}. The guest is told it was cancelled by the bar. Use Decline instead to give them a reason.`, ok: 'Cancel drink', cancel: 'Keep it', danger: true });
+  if (ok) await changeStatus(i, 'cancelled', CANCEL_REASON);
 }
 
 async function togglePriority(r: Round, value = !r.priority, undo = true) {
@@ -1010,7 +1014,7 @@ async function doOpenBar() {
     setBarOpen(true);
     seenRounds = null; // a new night: don't chime for whatever the first fetch shows
     toast('The bar is open. Guests can order.', 'success');
-    await feed.refresh();
+    await feed.refreshNow();
     void loadMenu(true);
   } catch (err) {
     toast(staffError(err), 'error');
@@ -1045,12 +1049,12 @@ async function doCloseBar(mode?: 'cancel' | 'complete') {
     const res = await closeBarV2(mode);
     setBarOpen(false);
     toast(res.affected ? `The bar is closed. ${res.affected} open drink${res.affected === 1 ? '' : 's'} ${mode === 'cancel' ? 'cancelled' : 'completed'}.` : 'The bar is closed.', 'success');
-    await feed.refresh();
+    await feed.refreshNow();
   } catch (err) {
     if (errCode(err) === 'open_items' && err instanceof ApiError) {
       inflight.delete('bar');
       askClose(Number(err.data.count) || 1);
-      void feed.refresh();
+      void feed.refreshNow();
       return;
     }
     toast(staffError(err), 'error');
