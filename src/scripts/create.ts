@@ -1,0 +1,158 @@
+// /create/: describe a drink, watch it get built, see your past creations.
+import { ApiError, friendlyError } from '../lib/api';
+import { getCreation, myCreations, startCreation, type Creation, type Provider } from '../lib/creator-api';
+import { drinkCard } from '../lib/creator-ui';
+import { $, h, stateBlock, timeAgo, toast } from '../lib/dom';
+import { getTabKey } from '../lib/pos-api';
+import { getSession, onSessionChange } from '../lib/session';
+import { openSignIn } from '../lib/signin';
+import { openTabDialog } from '../lib/tab-dialog';
+
+const gate = $('[data-cr-gate]')!;
+const form = $<HTMLFormElement>('[data-cr-form]')!;
+const brief = $<HTMLTextAreaElement>('#cr-brief')!;
+const count = $('[data-cr-count]')!;
+const shelf = $<HTMLInputElement>('[data-cr-shelf]')!;
+const ownerBox = $('[data-cr-owner]')!;
+const provider = $<HTMLSelectElement>('#cr-provider')!;
+const errorEl = $('[data-cr-error]')!;
+const submit = $<HTMLButtonElement>('[data-cr-submit]')!;
+const run = $('[data-cr-run]')!;
+const mineWrap = $('[data-cr-mine-wrap]')!;
+const mine = $('[data-cr-mine]')!;
+
+const IDEAS = [
+  "Something sparkling with lime for a New Year's Eve toast",
+  'A smoky, stirred rye drink for a cold night',
+  'Low-ABV and bitter, good before dinner',
+  'Tropical but not too sweet, with mezcal',
+];
+const POLL_MS = 2000;
+const POLL_LIMIT_MS = 4 * 60_000;
+
+let polling: { id: string; ctl: AbortController; started: number } | null = null;
+
+const role = () => getSession()?.role ?? null;
+const needsTab = () => role() === 'customer' && !getTabKey();
+
+function renderGate() {
+  const r = role();
+  if (!r) {
+    form.hidden = true;
+    gate.replaceChildren(stateBlock('empty', 'Sign in to create a drink', 'Use the password from the card at the bar.',
+      { label: 'Sign in', onClick: () => openSignIn({ then: () => renderGate() }) }));
+    return;
+  }
+  if (needsTab()) {
+    form.hidden = true;
+    gate.replaceChildren(stateBlock('empty', 'Start a tab first', 'Your creations are saved to your tab, so you can find them later.',
+      { label: 'Start a tab', onClick: () => openTabDialog({ then: () => renderGate(), lede: 'Your tab keeps your drinks and your creations together.' }) }));
+    return;
+  }
+  gate.replaceChildren();
+  form.hidden = false;
+  ownerBox.hidden = r !== 'owner';
+  void loadMine();
+}
+
+function updateCount() { count.textContent = `${brief.value.length} / 400`; }
+brief.addEventListener('input', updateCount);
+$('[data-cr-ideas]')!.replaceChildren(...IDEAS.map(t => h('button', { type: 'button', onclick: (() => { brief.value = t; updateCount(); brief.focus(); }) as EventListener }, t)));
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  errorEl.textContent = '';
+  const text = brief.value.trim();
+  if (text.length < 8) { errorEl.textContent = 'Tell us a bit more about the drink you want.'; brief.focus(); return; }
+  submit.disabled = true;
+  submit.textContent = 'Sending...';
+  try {
+    const r = await startCreation({ brief: text, mode: shelf.checked ? 'shelf' : 'dream', provider: role() === 'owner' ? provider.value as Provider : undefined });
+    if (r.note) toast(r.note);
+    form.hidden = true;
+    watch(r.id);
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'tab_required') { renderGate(); return; }
+    errorEl.textContent = friendlyError(err);
+  } finally {
+    submit.disabled = false;
+    submit.textContent = 'Create my drink';
+  }
+});
+
+function runView(c: Creation | null, startedAt: number) {
+  const secs = Math.round((Date.now() - startedAt) / 1000);
+  const steps = c?.progress.length ? c.progress : [];
+  const head = c?.status === 'queued' && c.queue_position && c.queue_position > 1
+    ? `In line - ${c.queue_position - 1} ahead of you`
+    : 'Working on it';
+  return h('div', { class: 'cr-run' },
+    h('div', { class: 'cr-row' },
+      h('span', { class: 'cr-run__head', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), h('strong', {}, head)),
+      h('span', { class: 'muted' }, `${secs}s`)),
+    h('p', { class: 'cr-small' }, 'Usually 30 to 90 seconds. You can leave this page; it will be under Your creations.'),
+    steps.length ? h('ol', { class: 'cr-steps' }, ...steps.map(s => h('li', {}, s))) : null,
+  );
+}
+
+function again() {
+  return h('div', { class: 'cr-row' },
+    h('button', { class: 'btn', type: 'button', onclick: (() => { run.replaceChildren(); form.hidden = false; brief.focus(); }) as EventListener }, 'Make another'),
+  );
+}
+
+function watch(id: string) {
+  polling?.ctl.abort();
+  const p = { id, ctl: new AbortController(), started: Date.now() };
+  polling = p;
+  run.replaceChildren(runView(null, p.started));
+  const tick = async () => {
+    if (polling !== p) return;
+    try {
+      const c = await getCreation(id, p.ctl.signal);
+      if (polling !== p) return;
+      if (c.status === 'done' && c.drink) {
+        polling = null;
+        run.replaceChildren(drinkCard(c.drink, { extra: h('p', { class: 'cr-small' }, 'Sent to the owner for the gallery.') }), again());
+        void loadMine();
+        return;
+      }
+      if (c.status === 'failed') {
+        polling = null;
+        run.replaceChildren(stateBlock('error', 'That one did not come together', c.error ?? 'Try rewording it.'), again());
+        return;
+      }
+      run.replaceChildren(runView(c, p.started));
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') return;
+    }
+    if (Date.now() - p.started > POLL_LIMIT_MS) {
+      polling = null;
+      run.replaceChildren(stateBlock('empty', 'Still working', 'It is taking longer than usual. It will show up under Your creations when it is ready.'), again());
+      return;
+    }
+    setTimeout(tick, POLL_MS);
+  };
+  setTimeout(tick, 1000);
+}
+
+async function loadMine() {
+  try {
+    const { items } = await myCreations();
+    mineWrap.hidden = !items.length;
+    mine.replaceChildren(...items.map(c => {
+      const status = c.status === 'done' ? (c.review_status === 'approved' ? 'In the gallery' : c.review_status === 'rejected' ? 'Not picked' : 'Waiting for review')
+        : c.status === 'failed' ? 'Did not work' : 'Working';
+      const d = h('details', {},
+        h('summary', {}, h('span', {}, c.drink?.name ?? c.brief), h('span', {}, `${status} - ${timeAgo(c.created_at)}`)),
+        h('div', {}, c.drink ? drinkCard(c.drink) : h('p', { class: 'muted' }, c.brief)));
+      if (c.status === 'queued' || c.status === 'working') d.addEventListener('toggle', () => { if (d.open && !polling) watch(c.id); }, { once: true });
+      return d;
+    }));
+  } catch {
+    mineWrap.hidden = true;
+  }
+}
+
+onSessionChange(() => renderGate());
+renderGate();

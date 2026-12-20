@@ -20,6 +20,7 @@ import { readFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import { join, extname, resolve, normalize } from 'node:path';
 import { createPos } from './pos.mjs';
+import { createCreator } from './creator.mjs';
 
 const args = process.argv.slice(2);
 const flag = name => args.includes(`--${name}`);
@@ -49,6 +50,7 @@ const MENU = [
   ['The Essentials', ['final-ward', 'painkiller', 'corpse-reviver-2', 'woodward-avenue']],
 ];
 
+const creator = createCreator();
 let state;
 function seed() {
   const now = Date.now();
@@ -186,6 +188,11 @@ async function api(req, res, path, url) {
     return createReadStream(new URL(c.image.split('/').pop(), DRINK_IMG)).pipe(res);
   }
   if (method === 'GET' && path === '/me') return send(200, { role });
+  if (path.startsWith('/creator/')) {
+    let cb;
+    return creator({ method, path: path + (url.search || ''), role, headers: req.headers, send,
+      body: async () => (cb === undefined ? (cb = await readJson(req)) : cb) });
+  }
   // POS v2 first: it owns tabs, rounds, items, the bar night, 86 and pause, push and stats.
   let parsedBody;
   const handled = await pos.handle({
