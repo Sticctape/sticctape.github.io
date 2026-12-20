@@ -27,8 +27,13 @@ const netBanner = $('[data-net-banner]')!;
 const netText = $('[data-net-text]')!;
 const pauseBanner = $('[data-pause-banner]')!;
 const pauseText = $('[data-pause-text]')!;
-const banner86 = $('[data-86-banner]')!;
-const list86 = $('[data-86-list]')!;
+const pauseToggle = $<HTMLButtonElement>('[data-pause-toggle]')!;
+const open86Btn = $<HTMLButtonElement>('[data-open-86]')!;
+const count86 = $('[data-86-count]')!;
+
+/** iPad / phone: don't pop the on-screen keyboard just because a dialog opened. */
+const coarse = window.matchMedia('(pointer: coarse)').matches;
+const typeFocus = <T extends HTMLElement>(el: T) => (coarse ? null : el);
 
 let st: QueueState | null = null;
 let seenRounds: Set<string> | null = null; // null until the first load, so the backlog doesn't chime
@@ -36,7 +41,10 @@ const fresh = new Map<string, number>(); // round id -> highlight until (ms)
 const inflight = new Set<string>(); // item / round ids with a request in flight (double-tap guard)
 const pending = new Map<string, ItemStatus>(); // optimistic status while a request is in flight
 const selfChanged = new Map<string, number>(); // item id -> until (ms): changes made on this device
-const expanded = new Set<string>(); // item ids with the "More" panel open
+const cooling = new Map<string, number>(); // item / round id -> until (ms): next-step button held after a change
+const COOL_MS = 900; // a wet double-tap on Start must not also hit the Ready that replaces it
+const leaving = new Map<string, { until: number; height: number; index: number; label: string }>(); // finished rounds held in place
+const LEAVE_MS = 2200;
 let doneOpen = false;
 let feedStatus: FeedStatus = 'connecting';
 const feed = createQueueFeed();
@@ -79,12 +87,27 @@ const slugName = (slug: string) => nameBySlug.get(slug) ?? slug.replace(/-/g, ' 
 let audio: AudioContext | null = null;
 let started = false;
 
+// Safari 16.4+: play Web Audio even when the iPad/iPhone is on silent.
+try {
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = 'playback';
+} catch { /* older Safari */ }
+
 function unlockAudio() {
   const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return;
   try {
+    const first = !audio;
     audio ??= new Ctx();
-    if (audio.state === 'suspended') void audio.resume();
+    // iOS can leave the context "suspended" or "interrupted" after a lock or a call: resume on every tap until it runs.
+    if (audio.state !== 'running') void audio.resume();
+    if (first) {
+      // Old iOS only unlocks after a sound starts inside the gesture: play one silent sample.
+      const src = audio.createBufferSource();
+      src.buffer = audio.createBuffer(1, 1, 22050);
+      src.connect(audio.destination);
+      src.start(0);
+    }
   } catch { /* some webviews refuse audio entirely */ }
 }
 
@@ -141,24 +164,52 @@ startBtn.addEventListener('click', () => {
   startBtn.hidden = true;
   toast('Queue started. New rounds will chime.', 'success');
 });
-// Any tap also unlocks audio, in case the start button was skipped.
-document.addEventListener('pointerdown', () => { unlockAudio(); if (!started) void keepAwake(); }, { once: true });
+// Any tap also unlocks audio and re-takes the wake lock, in case the start button was skipped or Safari dropped them.
+// (iOS only counts touchend/click as a user gesture for audio, so listen there rather than on pointerdown.)
+const onGesture = () => {
+  if (!audio || audio.state !== 'running') unlockAudio();
+  if (!wakeLock) void keepAwake();
+};
+document.addEventListener('touchend', onGesture, { passive: true });
+document.addEventListener('click', onGesture, { passive: true });
+
+// ---------------------------------------------------------------- touch: never re-render under a finger
+
+// A full re-render replaces the buttons. If that lands between touchstart and touchend the tap is lost, or worse,
+// lands on whatever slid into place. Live updates wait until the screen has been left alone for a moment.
+let touching = false;
+let lastTouch = 0;
+const HOLD_MS = 700;
+let holdTimer: number | undefined;
+document.addEventListener('pointerdown', () => { touching = true; lastTouch = Date.now(); }, { capture: true, passive: true });
+for (const t of ['pointerup', 'pointercancel'] as const) {
+  document.addEventListener(t, () => { touching = false; lastTouch = Date.now(); }, { capture: true, passive: true });
+}
+/** Render for changes that did not come from a tap on this screen (socket, poll, timers). */
+function renderSoon() {
+  const wait = touching ? HOLD_MS : lastTouch + HOLD_MS - Date.now();
+  clearTimeout(holdTimer);
+  if (wait > 0) { holdTimer = window.setTimeout(renderSoon, Math.max(wait, 60)); return; }
+  render();
+}
 
 // ---------------------------------------------------------------- undo stack
 
-interface UndoEntry { id: number; label: string; run: () => Promise<void>; timer: number; el: HTMLElement }
+interface UndoEntry { id: number; key: string; label: string; run: () => Promise<void>; timer: number; el: HTMLElement }
 const undos: UndoEntry[] = [];
 let undoSeq = 0;
 const UNDO_MS = 10000;
 
-function pushUndo(label: string, run: () => Promise<void>) {
+/** One undo per thing: a newer change to the same drink replaces its older undo (that one could no longer apply). */
+function pushUndo(label: string, run: () => Promise<void>, key = label) {
+  for (const u of undos.filter(x => x.key === key)) dropUndo(u.id);
   const id = ++undoSeq;
   const btn = h('button', { class: 'btn btn--sm q-undo__btn', type: 'button' }, 'Undo');
   const el = h('div', { class: 'q-undo__item', role: 'status' },
     h('span', { class: 'q-undo__text' }, label),
     btn,
     h('span', { class: 'q-undo__bar', 'aria-hidden': 'true' }));
-  const entry: UndoEntry = { id, label, run, el, timer: window.setTimeout(() => dropUndo(id), UNDO_MS) };
+  const entry: UndoEntry = { id, key, label, run, el, timer: window.setTimeout(() => dropUndo(id), UNDO_MS) };
   btn.addEventListener('click', () => {
     dropUndo(id);
     void run();
@@ -226,7 +277,7 @@ function setState(next: QueueState) {
   const prev = st;
   st = next;
   notice(prev, next);
-  render();
+  renderSoon();
 }
 
 // ---------------------------------------------------------------- rendering helpers
@@ -267,59 +318,101 @@ function thread(i: Item) {
       h('time', { class: 'q-thread__at', datetime: m.at }, clock(m.at)))));
 }
 
-function itemRow(r: Round, i: Item) {
+const isCooling = (id: string) => (cooling.get(id) ?? 0) > Date.now();
+
+/** Hold an item's (or round's) next-step button for a moment after it changed, then re-arm it in place. */
+function coolDown(id: string) {
+  cooling.set(id, Date.now() + COOL_MS);
+  window.setTimeout(() => {
+    cooling.delete(id);
+    for (const b of $$<HTMLButtonElement>(`[data-cool="${CSS.escape(id)}"]`, body)) {
+      b.classList.remove('is-cooling');
+      if (!inflight.has(id) && !b.closest('[aria-busy="true"]')) b.disabled = false;
+    }
+  }, COOL_MS + 20);
+}
+
+/** Secondary actions for one drink, shown in a sheet so the ticket stays compact and nothing moves. */
+function itemActions(r: Round, i: Item) {
+  const s = statusOf(i);
+  const out = i.cocktail_slug && st?.bar.eighty_six.includes(i.cocktail_slug);
+  const isCustom = i.type === 'custom';
+  const k = (a: string) => `${a}:${i.id}`;
+  const act = (label: string, cls: string, key: string, run: () => void) => btn(label, cls, key, () => { itemDialog.close(); run(); });
+  const main: HTMLElement[] = [];
+  const danger: HTMLElement[] = [];
+  if (s === 'making' || s === 'needs_reply') main.push(act('Back to new', 'q-btn-md', k('back'), () => void changeStatus(i, 'received')));
+  if (s === 'ready') main.push(act('Back to making', 'q-btn-md', k('back'), () => void changeStatus(i, 'making')));
+  if (s === 'ready') main.push(act('No-show', 'q-btn-md', k('noshow'), () => void changeStatus(i, 'completed', 'no_show')));
+  if (isCustom && (s === 'received' || s === 'making')) main.push(act('Ask the guest', 'q-btn-md', k('ask'), () => openAsk(i)));
+  if (isCustom) main.push(act(i.made_name ? 'Change what I made' : 'What I made', 'q-btn-md', k('made'), () => openMade(i)));
+  if (i.type === 'menu' && i.cocktail_slug && !out) main.push(act('86 this drink', 'q-btn-md', k('86'), () => void toggle86(i.cocktail_slug!, true)));
+  if (s !== 'ready') danger.push(act('Cancel drink', 'btn--danger q-btn-md', k('cancel'), () => void cancelItem(r, i)));
+  danger.push(act('Decline', 'btn--danger q-btn-md', k('decline'), () => openDecline(i)));
+  return { main, danger };
+}
+
+const itemDialog = $<HTMLDialogElement>('#item-dialog')!;
+setupDialog(itemDialog);
+let sheetItem: string | null = null;
+itemDialog.addEventListener('close', () => { sheetItem = null; });
+
+function openItemSheet(itemId: string) {
+  const found = st && findItem(st, itemId);
+  if (!found) return;
+  const { round: r, item: i } = found;
+  sheetItem = i.id;
+  $('[data-item-title]', itemDialog)!.textContent = drinkName(i);
+  $('[data-item-what]', itemDialog)!.textContent = `${i.for_name ? `For ${i.for_name} - ` : ''}${r.tab.name} #${r.tab.code} - ${BAR_LABEL[statusOf(i)]}, ordered ${shortAge(i.created_at)} ago`;
+  const { main, danger } = itemActions(r, i);
+  const busy = isPending(i.id);
+  for (const b of [...main, ...danger]) if (busy) b.setAttribute('disabled', '');
+  $('[data-item-actions]', itemDialog)!.replaceChildren(...main);
+  $('[data-item-danger]', itemDialog)!.replaceChildren(...danger);
+  openDialog(itemDialog);
+}
+
+function itemRow(i: Item) {
   const s = statusOf(i);
   const busy = isPending(i.id);
+  const cool = isCooling(i.id);
   const next = NEXT[s];
   const out = i.cocktail_slug && st?.bar.eighty_six.includes(i.cocktail_slug);
   const isCustom = i.type === 'custom';
-  const more = expanded.has(i.id);
   const k = (a: string) => `${a}:${i.id}`;
-
-  const extras: HTMLElement[] = [];
-  if (s === 'making') extras.push(btn('Back to new', 'q-btn-md', k('back'), () => void changeStatus(i, 'received')));
-  if (s === 'ready') extras.push(btn('Back to making', 'q-btn-md', k('back'), () => void changeStatus(i, 'making')));
-  if (s === 'ready') extras.push(btn('No-show', 'q-btn-md', k('noshow'), () => void changeStatus(i, 'completed', 'no_show')));
-  if (isCustom && (s === 'received' || s === 'making')) extras.push(btn('Ask a question', 'q-btn-md', k('ask'), () => openAsk(i)));
-  if (s === 'needs_reply') extras.push(btn('Back to new', 'q-btn-md', k('back'), () => void changeStatus(i, 'received')));
-  if (isCustom) extras.push(btn(i.made_name ? 'Change what I made' : 'What I made', 'q-btn-md', k('made'), () => openMade(i)));
-  if (i.type === 'menu' && i.cocktail_slug && !out) extras.push(btn('86 this drink', 'q-btn-md', k('86'), () => void toggle86(i.cocktail_slug!, true)));
-  if (s !== 'ready') extras.push(btn('Cancel', 'q-btn-md', k('cancel'), () => void cancelItem(r, i)));
-  extras.push(btn('Decline', 'btn--danger q-btn-md', k('decline'), () => openDecline(i)));
 
   return h('li', {
     class: `q-item q-item--${s}${isCustom ? ' is-custom' : ''} ${ageLevel(i.created_at)}`,
     'aria-busy': busy ? 'true' : null,
     'data-item': i.id,
   },
-    h('div', { class: 'q-item__head' },
-      h('div', { class: 'q-item__what' },
-        h('p', { class: 'q-item__name' }, drinkName(i)),
-        i.made_name && i.made_name !== i.cocktail_name ? h('p', { class: 'q-item__sub' }, `Ordered: ${i.cocktail_name}`) : null,
-        i.for_name ? h('p', { class: 'q-item__for' }, `for ${i.for_name}`) : null,
-      ),
-      h('div', { class: 'q-item__side' },
-        h('span', { class: 'q-timer', 'data-since': i.created_at, title: `Ordered at ${clock(i.created_at)}` }, shortAge(i.created_at)),
+    h('div', { class: 'q-item__main' },
+      h('p', { class: 'q-item__name' }, drinkName(i)),
+      i.made_name && i.made_name !== i.cocktail_name ? h('p', { class: 'q-item__sub' }, `Ordered: ${i.cocktail_name ?? 'Custom request'}`) : null,
+      h('p', { class: 'q-item__meta' },
         statusBadge(s),
+        h('span', { class: 'q-timer', 'data-since': i.created_at, title: `Ordered at ${clock(i.created_at)}` }, shortAge(i.created_at)),
+        i.for_name ? h('span', { class: 'q-item__for' }, `for ${i.for_name}`) : null,
       ),
+      isCustom || out ? h('div', { class: 'q-item__flags' },
+        isCustom ? h('span', { class: 'q-flag q-flag--custom' }, 'Custom') : null,
+        out ? h('span', { class: 'q-flag q-flag--86' }, '86 tonight') : null,
+      ) : null,
+      i.notes ? h('p', { class: 'q-item__notes' }, i.notes) : null,
+      customBlock(i),
+      thread(i),
+      s === 'needs_reply' ? h('p', { class: 'q-item__wait' }, 'Waiting for the guest to reply.') : null,
+      s === 'ready' && i.ready_at ? h('p', { class: 'q-item__hint' }, `Ready ${shortAge(i.ready_at)} ago. Auto-completes after 30m.`) : null,
     ),
-    isCustom || out ? h('div', { class: 'q-item__flags' },
-      isCustom ? h('span', { class: 'q-flag q-flag--custom' }, 'Custom') : null,
-      out ? h('span', { class: 'q-flag q-flag--86' }, '86 tonight') : null,
-    ) : null,
-    i.notes ? h('p', { class: 'q-item__notes' }, i.notes) : null,
-    customBlock(i),
-    thread(i),
-    s === 'needs_reply' ? h('p', { class: 'q-item__wait' }, 'Waiting for the guest to reply.') : null,
-    s === 'ready' && i.ready_at ? h('p', { class: 'q-item__hint' }, `Ready ${shortAge(i.ready_at)} ago. Auto-completes after 30m.`) : null,
     h('div', { class: 'q-item__actions' },
-      next ? btn(next.label, 'btn--primary q-btn', k('next'), () => void changeStatus(i, next.to), { disabled: busy }) : null,
+      next ? btn(next.label, `btn--primary q-btn q-btn--next q-btn--to-${next.to}${cool ? ' is-cooling' : ''}`, k('next'), () => void changeStatus(i, next.to), {
+        disabled: busy || cool, 'data-cool': i.id, 'aria-label': `${next.label}: ${drinkName(i)}${i.for_name ? ` for ${i.for_name}` : ''}`,
+      }) : null,
       h('button', {
-        class: 'btn q-btn q-btn--more', type: 'button', 'data-key': k('more'), 'aria-expanded': more ? 'true' : 'false',
-        'aria-controls': `more-${i.id}`, onclick: (() => { if (more) expanded.delete(i.id); else expanded.add(i.id); render(); }) as EventListener,
-      }, more ? 'Less' : 'More'),
+        class: 'btn q-btn q-btn--more', type: 'button', 'data-key': k('more'), 'aria-haspopup': 'dialog',
+        'aria-label': `More for ${drinkName(i)}`, onclick: (() => openItemSheet(i.id)) as EventListener,
+      }, 'More'),
     ),
-    more ? h('div', { class: 'q-item__more', id: `more-${i.id}` }, ...extras.map(b => { if (busy) b.setAttribute('disabled', ''); return b; })) : null,
   );
 }
 
@@ -335,7 +428,8 @@ function roundCard(r: Round) {
     const same = open.filter(i => statusOf(i) === s && !isPending(i.id));
     if (same.length >= 2) {
       const label = s === 'received' ? `Start all ${same.length}` : s === 'making' ? `All ${same.length} ready` : `All ${same.length} picked up`;
-      bulk = btn(label, 'q-btn-md q-round__bulk', `bulk:${r.id}:${s}`, () => void bulkMove(r, same, NEXT[s]!.to), { disabled: isPending(r.id) });
+      const cool = isCooling(r.id);
+      bulk = btn(label, `q-btn-md q-round__bulk${cool ? ' is-cooling' : ''}`, `bulk:${r.id}:${s}`, () => void bulkMove(r, same, NEXT[s]!.to), { disabled: isPending(r.id) || cool, 'data-cool': r.id });
       break;
     }
   }
@@ -350,13 +444,13 @@ function roundCard(r: Round) {
           h('span', {}, `round at ${clock(r.created_at)}`)),
       ),
       h('button', {
-        class: `btn btn--sm q-prio${r.priority ? ' is-on' : ''}`, type: 'button', 'data-key': `prio:${r.id}`,
+        class: `btn q-prio${r.priority ? ' is-on' : ''}`, type: 'button', 'data-key': `prio:${r.id}`,
         'aria-pressed': r.priority ? 'true' : 'false', disabled: isPending(r.id),
         onclick: (() => void togglePriority(r)) as EventListener,
-      }, r.priority ? 'Priority' : 'Bump'),
+      }, r.priority ? 'Priority on' : 'Bump up'),
     ),
     bulk,
-    h('ol', { class: 'q-round__items' }, ...r.items.filter(i => isOpen(i.status) || pending.has(i.id)).map(i => itemRow(r, i))),
+    h('ol', { class: 'q-round__items' }, ...r.items.filter(i => isOpen(i.status) || pending.has(i.id)).map(itemRow)),
     r.items.some(i => !isOpen(i.status)) ? h('p', { class: 'q-round__closed' },
       r.items.filter(i => !isOpen(i.status)).map(i => `${drinkName(i)}: ${BAR_LABEL[i.status]}`).join(' - ')) : null,
   );
@@ -385,17 +479,21 @@ function doneItemRow(r: Round, i: Item) {
 }
 
 function renderBanners() {
-  if (!st || !st.bar.open || !canRunQueue(role())) {
-    pauseBanner.hidden = true;
-    banner86.hidden = true;
-  } else {
-    pauseBanner.hidden = !st.bar.paused;
-    pauseText.textContent = st.bar.pause_message ?? '';
-    const out = st.bar.eighty_six;
-    banner86.hidden = !out.length;
-    list86.replaceChildren(...out.map(slug => h('li', {},
-      h('button', { class: 'chip q-86-chip', type: 'button', 'aria-label': `${slugName(slug)} is 86. Tap to bring it back.`, onclick: (() => void toggle86(slug, false)) as EventListener },
-        h('span', { class: 'q-86-chip__name' }, slugName(slug)), h('span', { class: 'q-86-chip__x', 'aria-hidden': 'true' }, 'Back on')))));
+  const live = !!st && st.bar.open && canRunQueue(role());
+  pauseBanner.hidden = !live || !st!.bar.paused;
+  pauseText.textContent = st?.bar.pause_message ?? '';
+  // Top bar: pause and 86 are one tap away, always in the same spot.
+  pauseToggle.hidden = !live;
+  open86Btn.hidden = !live;
+  if (live) {
+    const paused = st!.bar.paused;
+    pauseToggle.textContent = paused ? 'Resume' : 'Pause';
+    pauseToggle.classList.toggle('btn--primary', paused);
+    pauseToggle.setAttribute('aria-label', paused ? 'Ordering is paused. Resume ordering' : 'Pause ordering');
+    const n = st!.bar.eighty_six.length;
+    count86.textContent = n ? String(n) : '';
+    open86Btn.classList.toggle('has-86', n > 0);
+    open86Btn.setAttribute('aria-label', n ? `86 list: ${n} out tonight` : '86 list: nothing out');
   }
   const bad = feedStatus === 'reconnecting' || feedStatus === 'offline';
   netBanner.hidden = !bad || !canRunQueue(role());
@@ -415,7 +513,9 @@ function renderControls() {
   $('[data-ctl-pause-state]')!.textContent = bar?.paused ? `Paused${bar.pause_message ? `: ${bar.pause_message}` : ''}` : 'Taking orders';
   $('[data-ctl-pause]')!.textContent = bar?.paused ? 'Resume ordering' : 'Pause ordering';
   $<HTMLAnchorElement>('[data-ctl-owner]')!.hidden = !isOwner();
-  render86Menu();
+  const out = bar?.eighty_six ?? [];
+  $('[data-ctl-86-state]')!.textContent = out.length ? `Out: ${out.map(slugName).join(', ')}` : 'Nothing is 86';
+  $<HTMLButtonElement>('[data-ctl-86]')!.disabled = !bar?.open;
   renderWake();
 }
 
@@ -426,7 +526,8 @@ function render86Menu() {
   const out = new Set(st?.bar.eighty_six ?? []);
   const all = [...menuDrinks];
   for (const slug of out) if (!all.some(d => d.slug === slug)) all.push({ slug, name: slugName(slug) });
-  const shown = all.filter(d => !q || d.name.toLowerCase().includes(q));
+  // Out drinks first, so bringing one back is the top row.
+  const shown = all.filter(d => !q || d.name.toLowerCase().includes(q)).sort((a, b) => Number(out.has(b.slug)) - Number(out.has(a.slug)));
   if (!menuDrinks.length && !out.size) {
     ul.replaceChildren(h('li', { class: 'q-ctl__hint' }, 'Loading tonight\'s menu...'));
     return;
@@ -446,7 +547,7 @@ function render() {
   const allowed = canRunQueue(r);
   controlsBtn.hidden = !allowed;
   if (!allowed) {
-    countsEl.textContent = '';
+    countsEl.replaceChildren();
     conn.hidden = true;
     startBtn.hidden = true;
     renderBanners();
@@ -464,7 +565,8 @@ function render() {
   if (!st) return;
 
   if (!st.bar.open) {
-    countsEl.textContent = '';
+    countsEl.replaceChildren();
+    leaving.clear();
     body.replaceChildren(h('div', { class: 'q-gate' },
       h('h2', { class: 'display' }, 'The bar is closed'),
       h('p', { class: 'muted' }, 'Guests can browse but not order. Opening starts a new night: the 86 list and pause are cleared.'),
@@ -475,15 +577,49 @@ function render() {
   }
 
   const c = counts(st);
-  countsEl.textContent = `${c.received} new - ${c.making} making - ${c.ready} ready${c.needs_reply ? ` - ${c.needs_reply} asked` : ''}`;
+  const pill = (s: ItemStatus, n: number, label: string) =>
+    h('span', { class: `q-count q-count--${s}${n ? '' : ' is-zero'}` }, h('b', {}, String(n)), ' ', label);
+  countsEl.replaceChildren(
+    pill('received', c.received, 'new'),
+    c.needs_reply ? pill('needs_reply', c.needs_reply, 'asked') : '',
+    pill('making', c.making, 'making'),
+    pill('ready', c.ready, 'ready'),
+  );
 
   // Keep focus on the same control across re-renders (keyboard and switch users).
   const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.key;
 
-  const list = st.open.length
-    ? h('ol', { class: 'q-rounds', 'aria-label': 'Open rounds, priority first, then oldest first' }, ...st.open.map(roundCard))
+  // A round that just finished keeps its spot for a moment, so the ticket below doesn't slide under a finger.
+  const now = Date.now();
+  const openIds = new Set(st.open.map(x => x.id));
+  const prevCards = $$<HTMLElement>('.q-rounds > li', body);
+  prevCards.forEach((el, index) => {
+    const id = el.dataset.round;
+    if (!id || openIds.has(id) || leaving.has(id)) return;
+    const gone = st!.done.find(x => x.id === id);
+    if (!gone) return; // a refresh or a new night, not a finished round
+    leaving.set(id, { until: now + LEAVE_MS, height: el.offsetHeight, index, label: `${gone.tab.name} #${gone.tab.code}` });
+    window.setTimeout(renderSoon, LEAVE_MS + 50);
+  });
+  for (const [id, g] of leaving) if (g.until <= now || openIds.has(id)) leaving.delete(id);
+
+  const cards: HTMLElement[] = st.open.map(roundCard);
+  for (const g of [...leaving.values()].sort((a, b) => a.index - b.index)) {
+    const ghost = h('li', { class: 'q-round q-round--gone', 'aria-hidden': 'true' }, h('p', {}, h('strong', {}, g.label), h('span', {}, 'Round done')));
+    ghost.style.minHeight = `${g.height}px`;
+    cards.splice(Math.min(g.index, cards.length), 0, ghost);
+  }
+
+  const list = cards.length
+    ? h('ol', { class: 'q-rounds', 'aria-label': 'Open rounds, priority first, then oldest first' }, ...cards)
     : stateBlock('empty', 'No drinks waiting', st.bar.paused ? 'Ordering is paused. Resume when you are ready.' : 'New rounds appear here with a chime. Priority first, then oldest.');
   body.replaceChildren(list, doneSection() ?? '');
+
+  // The actions sheet belongs to one drink: close it if that drink left the queue.
+  if (sheetItem && itemDialog.open) {
+    const f = findItem(st, sheetItem);
+    if (!f || !isOpen(f.item.status)) itemDialog.close();
+  }
 
   if (focusKey) body.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
@@ -513,7 +649,7 @@ function tick() {
 }
 setInterval(tick, 15000);
 // Full re-render every minute for the slower things (reopen windows, auto-complete hints).
-setInterval(() => { if (st && !document.querySelector('dialog[open]')) render(); }, 60000);
+setInterval(() => { if (st && !document.querySelector('dialog[open]')) renderSoon(); }, 60000);
 
 // ---------------------------------------------------------------- item actions
 
@@ -551,16 +687,16 @@ async function changeStatus(item: Item, to: ItemStatus, reason?: string, opts: {
   inflight.add(cur.id);
   pending.set(cur.id, to);
   selfChanged.set(cur.id, Date.now() + 8000);
-  expanded.delete(cur.id);
   render();
   const label = drinkName(cur);
   try {
     const updated = await setItemStatus(cur.id, to, cur.version, reason);
     applyLocal(updated);
+    coolDown(cur.id);
     const back = undoTarget(from, to);
     if (opts.undo !== false && back) {
       const what = reason === 'no_show' ? 'No-show' : ACTION_LABEL[to] ?? BAR_LABEL[to];
-      pushUndo(`${label}: ${what}`, async () => { await undoItem(updated.id, to, back); });
+      pushUndo(`${label}: ${what}`, async () => { await undoItem(updated.id, to, back); }, `item:${updated.id}`);
     } else if (!opts.quiet && to === 'received' && (from === 'declined' || from === 'cancelled' || from === 'completed')) {
       toast(`${label} is back in the queue.`, 'success');
     }
@@ -593,6 +729,7 @@ async function bulkMove(r: Round, items: Item[], to: ItemStatus) {
   inflight.add(r.id);
   const results = await Promise.all(items.map(i => changeStatus(i, to, undefined, { undo: false })));
   inflight.delete(r.id);
+  coolDown(r.id);
   const done = results.filter((x): x is Item => !!x);
   if (done.length) {
     const from = items[0]!.status;
@@ -600,7 +737,7 @@ async function bulkMove(r: Round, items: Item[], to: ItemStatus) {
     if (back) pushUndo(`${r.tab.name}: ${done.length} ${ACTION_LABEL[to]?.toLowerCase() ?? to}`, async () => {
       const n = (await Promise.all(done.map(i => undoItem(i.id, to, back, true)))).filter(Boolean).length;
       if (n) toast(`Undone: ${n} drink${n === 1 ? '' : 's'} back to ${BAR_LABEL[back].toLowerCase()}.`, 'success');
-    });
+    }, `round:${r.id}`);
   }
   render();
 }
@@ -620,13 +757,19 @@ async function togglePriority(r: Round, value = !r.priority, undo = true) {
     if (undo) pushUndo(`${r.tab.name}: ${value ? 'bumped to the top' : 'priority off'}`, async () => {
       const cur = st && [...st.open, ...st.done].find(x => x.id === r.id);
       if (cur) await togglePriority(cur, !value, false);
-    });
+    }, `prio:${r.id}`);
   } catch (err) {
     toast(staffError(err), 'error');
   } finally {
     inflight.delete(r.id);
     render();
   }
+}
+
+/** Show which quick-pick chip filled the text box (the box itself may stay closed on touch screens). */
+function markChip(chip: HTMLElement | null, scope: Element | null = chip?.closest('dialog') ?? null) {
+  if (!scope) return;
+  for (const c of $$<HTMLElement>('.reason-chips .chip', scope)) c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
 }
 
 // ---- decline
@@ -640,7 +783,7 @@ const decline86 = $<HTMLInputElement>('[data-decline-86]')!;
 let declining: string | null = null;
 setupDialog(declineDialog);
 for (const chip of $$<HTMLButtonElement>('[data-reason]', declineDialog)) {
-  chip.addEventListener('click', () => { declineInput.value = chip.dataset.reason ?? ''; declineInput.focus(); });
+  chip.addEventListener('click', () => { declineInput.value = chip.dataset.reason ?? ''; markChip(chip); typeFocus(declineInput)?.focus(); });
 }
 declineForm.addEventListener('submit', e => {
   e.preventDefault();
@@ -659,7 +802,8 @@ function openDecline(i: Item) {
   const can86 = i.type === 'menu' && !!i.cocktail_slug && !st?.bar.eighty_six.includes(i.cocktail_slug);
   decline86Wrap.hidden = !can86;
   decline86.checked = false;
-  openDialog(declineDialog, declineInput);
+  markChip(null, declineDialog);
+  openDialog(declineDialog, typeFocus(declineInput));
 }
 
 // ---- ask a question (custom only)
@@ -673,7 +817,7 @@ setupDialog(askDialog);
 const updateAskCount = () => { askCount.textContent = `${askInput.value.length} / 200`; };
 askInput.addEventListener('input', updateAskCount);
 for (const chip of $$<HTMLButtonElement>('[data-ask-chip]', askDialog)) {
-  chip.addEventListener('click', () => { askInput.value = chip.dataset.askChip ?? ''; updateAskCount(); askInput.focus(); });
+  chip.addEventListener('click', () => { askInput.value = chip.dataset.askChip ?? ''; updateAskCount(); markChip(chip); typeFocus(askInput)?.focus(); });
 }
 function openAsk(i: Item) {
   const r = st && findItem(st, i.id)?.round;
@@ -681,7 +825,8 @@ function openAsk(i: Item) {
   askInput.value = '';
   updateAskCount();
   $('[data-ask-what]', askDialog)!.textContent = `${drinkName(i)} for ${i.for_name ?? r?.tab.name ?? 'the guest'}`;
-  openDialog(askDialog, askInput);
+  markChip(null, askDialog);
+  openDialog(askDialog, typeFocus(askInput));
 }
 askForm.addEventListener('submit', async e => {
   e.preventDefault();
@@ -693,7 +838,6 @@ askForm.addEventListener('submit', async e => {
   const i = found.item;
   inflight.add(i.id);
   selfChanged.set(i.id, Date.now() + 8000);
-  expanded.delete(i.id);
   render();
   try {
     applyLocal(await askAboutItem(i.id, msg, i.version));
@@ -809,7 +953,7 @@ async function toggle86(slug: string, out: boolean, undo = true) {
   render86Menu();
   try {
     applyBar(await set86(slug, out));
-    if (undo) pushUndo(`${slugName(slug)}: ${out ? '86 for tonight' : 'back on the menu'}`, () => toggle86(slug, !out, false));
+    if (undo) pushUndo(`${slugName(slug)}: ${out ? '86 for tonight' : 'back on the menu'}`, () => toggle86(slug, !out, false), `86:${slug}`);
     else toast(`${slugName(slug)}: ${out ? '86 for tonight' : 'back on the menu'}`, 'success');
   } catch (err) {
     toast(staffError(err), 'error');
@@ -825,7 +969,7 @@ const pauseForm = $<HTMLFormElement>('[data-pause-form]')!;
 const pauseInput = $<HTMLInputElement>('#pause-message')!;
 setupDialog(pauseDialog);
 for (const chip of $$<HTMLButtonElement>('[data-pause-chip]', pauseDialog)) {
-  chip.addEventListener('click', () => { pauseInput.value = chip.dataset.pauseChip ?? ''; pauseInput.focus(); });
+  chip.addEventListener('click', () => { pauseInput.value = chip.dataset.pauseChip ?? ''; markChip(chip); typeFocus(pauseInput)?.focus(); });
 }
 pauseForm.addEventListener('submit', e => {
   e.preventDefault();
@@ -846,12 +990,15 @@ async function setPaused(paused: boolean, message?: string) {
   }
 }
 $('[data-resume]')!.addEventListener('click', () => void setPaused(false));
-$('[data-ctl-pause]')!.addEventListener('click', () => {
+function askPause() {
   if (st?.bar.paused) { void setPaused(false); return; }
   pauseInput.value = '';
   $<HTMLDialogElement>('#controls-dialog')!.close();
-  openDialog(pauseDialog, pauseInput);
-});
+  markChip(null, pauseDialog);
+  openDialog(pauseDialog, typeFocus(pauseInput));
+}
+$('[data-ctl-pause]')!.addEventListener('click', askPause);
+pauseToggle.addEventListener('click', askPause);
 
 async function doOpenBar() {
   if (inflight.has('bar')) return;
@@ -934,6 +1081,20 @@ $('[data-ctl-chime]')!.addEventListener('click', () => {
 });
 $('[data-ctl-signout]')!.addEventListener('click', () => { controlsDialog.close(); clearSession(); });
 $('[data-86-search]')!.addEventListener('input', render86Menu);
+
+// ---- 86 sheet (one tap from the top bar)
+
+const e86Dialog = $<HTMLDialogElement>('#e86-dialog')!;
+setupDialog(e86Dialog);
+function open86() {
+  controlsDialog.close();
+  $<HTMLInputElement>('[data-86-search]')!.value = '';
+  render86Menu();
+  void loadMenu();
+  openDialog(e86Dialog, typeFocus($<HTMLInputElement>('[data-86-search]')!));
+}
+open86Btn.addEventListener('click', open86);
+$('[data-ctl-86]')!.addEventListener('click', open86);
 $('[data-net-retry]')!.addEventListener('click', () => void feed.refresh());
 
 // ---------------------------------------------------------------- feed

@@ -7,39 +7,39 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 <Base title="Bar queue" description="Live order queue for the bar." noindex variant="app" current="queue">
   <div class="q" data-queue>
-    <header class="q-bar">
-      <a class="q-bar__brand" href="/" aria-label="Streeters home">
-        <img src="/brand/streeters-wordmark-white-h128.webp" alt="The Streeters" width="333" height="128" />
-      </a>
-      <h1 class="q-bar__title">Queue</h1>
-      <p class="q-counts" data-counts></p>
-      <div class="q-bar__right">
-        <span class="q-conn" data-conn>Connecting</span>
-        <button class="btn btn--sm q-bar__menu" type="button" data-controls hidden aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-          <span>Bar</span>
-        </button>
-      </div>
-    </header>
+    <div class="q-top" data-q-top>
+      <header class="q-bar">
+        <a class="q-bar__brand" href="/" aria-label="Streeters home">
+          <img src="/brand/streeters-wordmark-white-h128.webp" alt="The Streeters" width="333" height="128" />
+        </a>
+        <h1 class="q-bar__title">Queue</h1>
+        <div class="q-counts" data-counts aria-live="off"></div>
+        <div class="q-bar__right">
+          <span class="q-conn" data-conn>Connecting</span>
+          <button class="btn q-topbtn q-topbtn--pause" type="button" data-pause-toggle hidden>Pause</button>
+          <button class="btn q-topbtn" type="button" data-open-86 hidden aria-haspopup="dialog">86 <span class="q-topbtn__n" data-86-count></span></button>
+          <button class="btn q-topbtn q-bar__menu" type="button" data-controls hidden aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            <span>Bar</span>
+          </button>
+        </div>
+      </header>
 
-    <div class="q-banners" data-banners>
-      <div class="q-banner q-banner--net" data-net-banner role="status" hidden>
-        <span class="q-banner__text" data-net-text>Reconnecting...</span>
-        <button class="btn btn--sm" type="button" data-net-retry>Retry now</button>
-      </div>
-      <div class="q-banner q-banner--pause" data-pause-banner hidden>
-        <span class="q-banner__text"><strong>Ordering paused.</strong> <span data-pause-text></span></span>
-        <button class="btn btn--sm btn--primary" type="button" data-resume>Resume</button>
-      </div>
-      <div class="q-banner q-banner--86" data-86-banner hidden>
-        <span class="q-banner__label">86 tonight</span>
-        <ul class="q-86-list" data-86-list></ul>
+      <div class="q-banners" data-banners>
+        <div class="q-banner q-banner--net" data-net-banner role="status" hidden>
+          <span class="q-banner__text" data-net-text>Reconnecting...</span>
+          <button class="btn q-topbtn" type="button" data-net-retry>Retry now</button>
+        </div>
+        <div class="q-banner q-banner--pause" data-pause-banner hidden>
+          <span class="q-banner__text"><strong>Ordering paused.</strong> <span data-pause-text></span></span>
+          <button class="btn btn--primary q-topbtn" type="button" data-resume>Resume ordering</button>
+        </div>
       </div>
     </div>
 
-    <main class="q-body" data-q-body id="main">
+    <div class="q-body" data-q-body>
       <div class="state state--loading" role="status"><span class="spinner" aria-hidden="true"></span><p class="state__title">Loading the queue...</p></div>
-    </main>
+    </div>
 
     <p class="visually-hidden" aria-live="assertive" data-announce></p>
 
@@ -70,10 +70,11 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       </section>
 
       <section class="q-ctl" aria-labelledby="ctl-86">
-        <h3 class="q-ctl__title" id="ctl-86">86 a drink</h3>
-        <p class="q-ctl__hint">Out drinks stay on the menu as "Out tonight" and can't be ordered. Open orders are not touched.</p>
-        <input class="input" type="search" placeholder="Find a drink" aria-label="Find a drink to 86" data-86-search autocomplete="off" />
-        <ul class="q-86-menu" data-86-menu aria-label="Tonight's menu"></ul>
+        <h3 class="q-ctl__title" id="ctl-86">86 list</h3>
+        <div class="q-ctl__row">
+          <p class="q-ctl__state" data-ctl-86-state>Nothing is 86</p>
+          <button class="btn q-btn-md" type="button" data-ctl-86>Edit 86 list</button>
+        </div>
       </section>
 
       <section class="q-ctl" aria-labelledby="ctl-device">
@@ -88,6 +89,30 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         <a class="btn btn--ghost q-btn-md" href="/stats/" data-ctl-owner hidden>Stats and tabs</a>
         <button class="btn btn--ghost q-btn-md" type="button" data-ctl-signout>Sign out</button>
       </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal q-sheet" id="e86-dialog" aria-labelledby="e86-title">
+    <div class="modal__panel">
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="e86-title">86 a drink</h2>
+      <p class="modal__lede">Out drinks stay on the menu as "Out tonight" and can't be ordered. Open orders are not touched. Tap a drink to switch it.</p>
+      <input class="input" type="search" placeholder="Find a drink" aria-label="Find a drink to 86" data-86-search autocomplete="off" enterkeyhint="search" />
+      <ul class="q-86-menu" data-86-menu aria-label="Tonight's menu"></ul>
+      <div class="modal__actions">
+        <button class="btn btn--primary q-btn-md" type="button" data-close>Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal q-sheet q-actions-sheet" id="item-dialog" aria-labelledby="item-title">
+    <div class="modal__panel">
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="item-title" data-item-title>Drink</h2>
+      <p class="modal__lede" data-item-what></p>
+      <div class="q-actions" data-item-actions></div>
+      <div class="q-actions q-actions--danger" data-item-danger></div>
+      <button class="btn btn--ghost q-btn-md q-actions__close" type="button" data-close>Close</button>
     </div>
   </dialog>
 

@@ -363,9 +363,10 @@ export function createPos(deps) {
     const err = (status, error, code, extra = {}) => send(status, { error, ...(code ? { code } : {}), ...extra });
     let m;
 
-    const needSession = () => (session ? false : (err(401, 'Sign in first', 'unauthorized'), true));
-    const needStaff = () => (QUEUE_ROLES.includes(role) ? false : (err(session ? 403 : 401, session ? 'Staff only' : 'Sign in first'), true));
-    const needOwner = () => (role === 'owner' ? false : (err(session ? 403 : 401, session ? 'Owner only' : 'Sign in first'), true));
+    // Same codes as the real API: 401 login_required (no session), 403 forbidden (wrong role).
+    const needSession = () => (session ? false : (err(401, 'Sign in first', 'login_required'), true));
+    const needStaff = () => (QUEUE_ROLES.includes(role) ? false : (session ? err(403, 'Bar staff only', 'forbidden') : err(401, 'Sign in first', 'login_required'), true));
+    const needOwner = () => (role === 'owner' ? false : (session ? err(403, 'Owner only', 'forbidden') : err(401, 'Sign in first', 'login_required'), true));
     const tabFromKey = () => {
       const key = ctx.headers['x-tab-key'];
       if (!key) return null;
@@ -390,7 +391,9 @@ export function createPos(deps) {
     if (method === 'POST' && path === '/bar/open') {
       if (needStaff()) return true;
       if (!s.bar.open) openNight();
-      return send(200, { open: true, ...barState() }), true;
+      const n = currentNight();
+      // Real API shape: { open, session: { id, opened_at }, bar: BarState }
+      return send(200, { open: true, session: { id: n.id, opened_at: n.opened_at }, bar: barState() }), true;
     }
     if (method === 'POST' && path === '/bar/close') {
       if (needStaff()) return true;
@@ -404,8 +407,8 @@ export function createPos(deps) {
     if (method === 'POST' && path === '/bar/pause') {
       if (needStaff()) return true;
       const body = (await ctx.body()) ?? {};
-      if (typeof body.paused !== 'boolean') return err(400, 'paused must be true or false', 'invalid'), true;
-      if (body.message != null && (typeof body.message !== 'string' || body.message.length > 80)) return err(400, 'Message is too long (80 max)', 'invalid'), true;
+      if (typeof body.paused !== 'boolean') return err(400, 'paused must be true or false', 'bad_request'), true;
+      if (body.message != null && (typeof body.message !== 'string' || body.message.length > 80)) return err(400, 'Message is too long (80 max)', 'bad_request'), true;
       if (!s.bar.open) return err(409, 'The bar is closed', 'closed'), true;
       s.bar.paused = body.paused;
       s.bar.pause_message = body.paused ? clean(body.message, 80) || null : null;
@@ -415,9 +418,10 @@ export function createPos(deps) {
     if (method === 'POST' && path === '/menu/86') {
       if (needStaff()) return true;
       const body = (await ctx.body()) ?? {};
-      if (typeof body.slug !== 'string' || typeof body.out !== 'boolean') return err(400, 'slug and out are required', 'invalid'), true;
+      // Like the real API: any well-formed slug is accepted (no menu lookup, so it works while Bar Assistant is down).
+      if (typeof body.slug === 'string') body.slug = body.slug.trim().toLowerCase();
+      if (typeof body.slug !== 'string' || !/^[a-z0-9-]{1,120}$/.test(body.slug) || typeof body.out !== 'boolean') return err(400, '{ slug, out } required', 'bad_request'), true;
       if (!s.bar.open) return err(409, 'The bar is closed', 'closed'), true;
-      if (!deps.menuSlugs().includes(body.slug)) return err(404, 'That drink is not on tonight\'s menu', 'not_found'), true;
       s.bar.eighty_six = body.out ? [...new Set([...s.bar.eighty_six, body.slug])] : s.bar.eighty_six.filter(x => x !== body.slug);
       emit('bar.updated', { bar: barState() });
       return send(200, barState()), true;
@@ -444,8 +448,8 @@ export function createPos(deps) {
       if (!hit(s.ipHits, `tabs:${ctx.ip}`, 3600000, 30)) return err(429, 'Too many new tabs from here. Try again later.', 'rate_limited'), true;
       const body = (await ctx.body()) ?? {};
       const name = clean(body.name, 40);
-      if (!name) return err(400, 'Tell us your name', 'invalid'), true;
-      if (body.pin != null && !/^\d{4}$/.test(String(body.pin))) return err(400, 'PIN must be 4 digits', 'invalid'), true;
+      if (!name) return err(400, 'Tell us your name', 'bad_request'), true;
+      if (body.pin != null && !/^\d{4}$/.test(String(body.pin))) return err(400, 'PIN must be 4 digits', 'bad_request'), true;
       const t = addTab(name, body.pin ?? null);
       const key = randomBytes(32).toString('base64url');
       s.keys.set(sha(key), t.id);
@@ -456,7 +460,7 @@ export function createPos(deps) {
       const body = (await ctx.body()) ?? {};
       const code = String(body.code ?? '').replace(/^#/, '').trim().toUpperCase();
       const pin = String(body.pin ?? '');
-      if (!/^[A-Z2-9]{4}$/.test(code) || !/^\d{4}$/.test(pin)) return err(400, 'Enter your 4 character tab code and 4 digit PIN', 'invalid'), true;
+      if (!/^[A-Z2-9]{4}$/.test(code) || !/^\d{4}$/.test(pin)) return err(400, 'Enter your 4 character tab code and 4 digit PIN', 'bad_request'), true;
       if (!hit(s.ipHits, `recover:${ctx.ip}`, 3600000, 30)) return err(429, 'Too many tries from here. Try again later.', 'rate_limited'), true;
       const fails = (s.recoverFails.get(code) || []).filter(t => Date.now() - t < 3600000);
       if (fails.length >= 5) return err(429, 'Too many wrong PINs for this tab. Try again in an hour or ask the bartender.', 'locked'), true;
@@ -481,11 +485,11 @@ export function createPos(deps) {
       const body = (await ctx.body()) ?? {};
       if (body.name !== undefined) {
         const name = clean(body.name, 40);
-        if (!name) return err(400, 'Name cannot be empty', 'invalid'), true;
+        if (!name) return err(400, 'Name cannot be empty', 'bad_request'), true;
         t.name = name;
       }
       if (body.pin !== undefined) {
-        if (body.pin !== null && !/^\d{4}$/.test(String(body.pin))) return err(400, 'PIN must be 4 digits', 'invalid'), true;
+        if (body.pin !== null && !/^\d{4}$/.test(String(body.pin))) return err(400, 'PIN must be 4 digits', 'bad_request'), true;
         t.pin_hash = body.pin === null ? null : hashPin(String(body.pin));
       }
       return send(200, { tab: tabView(t) }), true;
@@ -518,14 +522,14 @@ export function createPos(deps) {
       if (!t) return err(404, 'Tab not found', 'not_found'), true;
       if (method === 'PATCH' && !m[2]) {
         const body = (await ctx.body()) ?? {};
-        if (body.name !== undefined) { const n = clean(body.name, 40); if (!n) return err(400, 'Name cannot be empty', 'invalid'), true; t.name = n; }
+        if (body.name !== undefined) { const n = clean(body.name, 40); if (!n) return err(400, 'Name cannot be empty', 'bad_request'), true; t.name = n; }
         if (body.banned !== undefined) t.banned = !!body.banned;
         return send(200, { tab: tabView(t) }), true;
       }
       if (method === 'POST' && m[2]) {
         const body = (await ctx.body()) ?? {};
         const into = s.tabs.get(body.into);
-        if (!into || into.id === t.id) return err(400, 'Pick another tab to merge into', 'invalid'), true;
+        if (!into || into.id === t.id) return err(400, 'Pick another tab to merge into', 'bad_request'), true;
         for (const r of s.rounds) if (r.tab_id === t.id) r.tab_id = into.id;
         for (const [k, v] of s.keys) if (v === t.id) s.keys.set(k, into.id);
         for (const v of s.push.values()) if (v.tab_id === t.id) v.tab_id = into.id;
@@ -548,7 +552,7 @@ export function createPos(deps) {
       const t = needTab();
       if (!t) return true;
       const idem = String(ctx.headers['idempotency-key'] || '').trim();
-      if (!idem || idem.length > 100) return err(400, 'Idempotency-Key header is required', 'invalid'), true;
+      if (!/^[A-Za-z0-9_-]{8,100}$/.test(idem)) return err(400, 'Idempotency-Key header is required', 'idempotency_key_required'), true;
       const prior = s.idem.get(`${t.id}:${idem}`);
       if (prior && Date.now() - prior.at < 86400000) {
         const r = s.rounds.find(x => x.id === prior.round_id);
@@ -556,19 +560,19 @@ export function createPos(deps) {
       }
       const body = (await ctx.body()) ?? {};
       const raw = Array.isArray(body.items) ? body.items : null;
-      if (!raw || raw.length < 1 || raw.length > 6) return err(400, 'A round is 1 to 6 drinks', 'invalid'), true;
+      if (!raw || raw.length < 1 || raw.length > 6) return err(400, 'A round is 1 to 6 drinks', 'bad_request'), true;
       const parsed = [];
       for (const it of raw) {
-        if (!it || typeof it !== 'object') return err(400, 'Invalid item', 'invalid'), true;
-        if (typeof it.for_name === 'string' && it.for_name.length > 40) return err(400, '"For" names are 40 characters max', 'invalid'), true;
-        if (typeof it.notes === 'string' && it.notes.length > 120) return err(400, 'Notes are 120 characters max', 'invalid'), true;
+        if (!it || typeof it !== 'object') return err(400, 'Invalid item', 'bad_request'), true;
+        if (typeof it.for_name === 'string' && it.for_name.length > 40) return err(400, '"For" names are 40 characters max', 'bad_request'), true;
+        if (typeof it.notes === 'string' && it.notes.length > 120) return err(400, 'Notes are 120 characters max', 'bad_request'), true;
         const common = { for_name: clean(it.for_name, 40) || null, notes: clean(it.notes, 120) };
         if (it.type === 'menu' && typeof it.cocktail === 'string') parsed.push({ ...common, slug: it.cocktail });
         else if (it.type === 'custom') {
           const spec = parseCustom(it.custom);
-          if (!spec) return err(400, 'Tell the bartender a little about the custom drink', 'invalid'), true;
+          if (!spec) return err(400, 'Tell the bartender a little about the custom drink', 'bad_request'), true;
           parsed.push({ ...common, custom: spec });
-        } else return err(400, 'Invalid item', 'invalid'), true;
+        } else return err(400, 'Invalid item', 'bad_request'), true;
       }
       if (!s.bar.open) return err(409, 'The bar is closed right now', 'closed'), true;
       if (s.bar.paused) return err(409, s.bar.pause_message || 'The bar has paused orders for a moment', 'paused', { message: s.bar.pause_message }), true;
@@ -635,7 +639,7 @@ export function createPos(deps) {
       if (!it) return err(404, 'Drink not found', 'not_found'), true;
       const body = (await ctx.body()) ?? {};
       const msg = clean(body.message, 200);
-      if (!msg || (typeof body.message === 'string' && body.message.length > 200)) return err(400, 'Reply is 1 to 200 characters', 'invalid'), true;
+      if (!msg || (typeof body.message === 'string' && body.message.length > 200)) return err(400, 'Reply is 1 to 200 characters', 'bad_request'), true;
       if (it.status !== 'needs_reply') return err(409, 'The bartender is not waiting on an answer for this one', 'bad_transition', { item: itemView(it) }), true;
       it.messages.push({ from: 'guest', body: msg, at: nowIso() });
       setStatus(it, 'received');
@@ -647,7 +651,7 @@ export function createPos(deps) {
       const it = ownItem(t, m[1]);
       if (!it) return err(404, 'Drink not found', 'not_found'), true;
       const body = (await ctx.body()) ?? {};
-      if (![-1, 0, 1].includes(body.rating)) return err(400, 'rating must be -1, 0 or 1', 'invalid'), true;
+      if (![-1, 0, 1].includes(body.rating)) return err(400, 'rating must be -1, 0 or 1', 'bad_request'), true;
       if (it.status !== 'completed') return err(409, 'You can rate a drink once you have it', 'bad_transition'), true;
       it.rating = body.rating;
       it.updated_at = nowIso();
@@ -672,7 +676,7 @@ export function createPos(deps) {
       const body = (await ctx.body()) ?? {};
       const stale = () => (body.version !== it.version ? (err(409, 'Someone else just updated this drink', 'stale', { item: itemView(it) }), true) : false);
       if (action === 'status') {
-        if (!Number.isInteger(body.version)) return err(400, 'version is required', 'invalid'), true;
+        if (!Number.isInteger(body.version)) return err(400, 'version is required', 'bad_request'), true;
         if (stale()) return true;
         const to = body.status;
         if (!(STAFF_NEXT[it.status] ?? []).includes(to)) return err(409, `Cannot go from ${it.status} to ${to}`, 'bad_transition', { item: itemView(it) }), true;
@@ -680,15 +684,15 @@ export function createPos(deps) {
         if (it.status === 'completed' && Date.now() - Date.parse(it.completed_at ?? it.updated_at) > UNDO_MS) return err(409, 'Too late to undo', 'bad_transition', { item: itemView(it) }), true;
         if (['declined', 'cancelled'].includes(it.status) && (Date.now() - Date.parse(it.updated_at) > UNDO_MS || !s.bar.open || r.night_id !== s.bar.night_id)) return err(409, 'Too late to undo', 'bad_transition', { item: itemView(it) }), true;
         const reason = clean(body.reason, 120) || null;
-        if (to === 'completed' && reason && reason !== 'no_show') return err(400, 'Completion reason must be no_show or empty', 'invalid'), true;
+        if (to === 'completed' && reason && reason !== 'no_show') return err(400, 'Completion reason must be no_show or empty', 'bad_request'), true;
         setStatus(it, to, reason);
         return send(200, { item: itemView(it) }), true;
       }
       if (action === 'ask') {
-        if (!Number.isInteger(body.version)) return err(400, 'version is required', 'invalid'), true;
+        if (!Number.isInteger(body.version)) return err(400, 'version is required', 'bad_request'), true;
         if (stale()) return true;
         const msg = clean(body.message, 200);
-        if (!msg) return err(400, 'Type a question', 'invalid'), true;
+        if (!msg) return err(400, 'Type a question', 'bad_request'), true;
         if (it.type !== 'custom' || !['received', 'making'].includes(it.status)) return err(409, 'You can only ask about a custom drink that is not started or in the works', 'bad_transition', { item: itemView(it) }), true;
         it.messages.push({ from: 'bar', body: msg, at: nowIso() });
         setStatus(it, 'needs_reply');
@@ -699,7 +703,7 @@ export function createPos(deps) {
         const name = clean(body.name, 60) || null;
         if (slug) {
           const c = deps.cocktails.find(x => x.slug === slug);
-          if (!c) return err(400, 'Unknown cocktail', 'invalid'), true;
+          if (!c) return err(400, 'Unknown cocktail', 'bad_request'), true;
           it.made_slug = c.slug;
           it.made_name = name || c.name;
         } else {

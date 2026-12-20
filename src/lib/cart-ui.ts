@@ -376,6 +376,7 @@ function handleSendError(err: unknown, items: CartItem[]) {
       return problem(err.message || 'You have plenty on the way. Grab those first, then send this round.', [{ label: 'See My tab', onClick: () => location.assign('/orders/') }]);
     case 'rate_limited':
       return problem(err.message || 'Easy there - too many rounds at once. Try again in a minute.', [{ label: 'Try again', onClick: () => void sendRound() }]);
+    case 'bad_request': // the API's code for a 400 (validation)
     case 'invalid':
       return problem(err.message || 'Something in this round was not right. Check the names and notes.');
   }
