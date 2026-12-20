@@ -1,0 +1,15 @@
+---
+// Shared yes / no dialog (confirmAction in src/lib/queue-ui.ts fills in the text). On every page, so sign out can
+// ask about the tab on this phone; the bar queue and owner pages use it for their confirmations too.
+---
+
+<dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+  <form class="modal__panel" method="dialog" data-confirm-form>
+    <h2 class="modal__title" id="confirm-title" data-confirm-title>Are you sure?</h2>
+    <p class="modal__lede" id="confirm-body" data-confirm-body></p>
+    <div class="modal__actions">
+      <button class="btn btn--ghost q-btn-md" type="button" data-close data-confirm-cancel>Cancel</button>
+      <button class="btn btn--primary q-btn-md" type="submit" data-confirm-ok>OK</button>
+    </div>
+  </form>
+</dialog>

@@ -5,7 +5,8 @@ import { openDialog, setupDialog } from '../lib/dialogs';
 import { deleteTab, exportCsv, listNights, listTabs, mergeTab, nightStats, updateTab } from '../lib/pos-api';
 import type { NightStats, NightSummary, Tab } from '../lib/pos-types';
 import { clock, confirmAction, downloadObjectUrl, staffError } from '../lib/queue-ui';
-import { clearSession, getSession, onSessionChange } from '../lib/session';
+import { getSession, onSessionChange } from '../lib/session';
+import { signOut } from '../lib/signout';
 import { openSignIn } from '../lib/signin';
 
 const gate = $('[data-own-body]')!;
@@ -52,7 +53,7 @@ function renderGate() {
     h('p', { class: 'muted' }, role ? 'This account cannot see stats or tabs. Sign in with the owner password.' : 'Sign in with the owner password.'),
     h('div', { class: 'own-tabrow__actions' },
       h('button', { class: 'btn btn--primary btn--lg', type: 'button', onclick: (() => openSignIn()) as EventListener }, 'Sign in'),
-      role ? h('button', { class: 'btn btn--ghost btn--lg', type: 'button', onclick: (() => clearSession()) as EventListener }, 'Sign out') : null),
+      role ? h('button', { class: 'btn btn--ghost btn--lg', type: 'button', onclick: (() => void signOut()) as EventListener }, 'Sign out') : null),
   ));
   return false;
 }

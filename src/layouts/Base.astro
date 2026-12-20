@@ -8,6 +8,7 @@ import CartDrawer from '../components/CartDrawer.astro';
 import CartBar from '../components/CartBar.astro';
 import TabDialog from '../components/TabDialog.astro';
 import CustomDialog from '../components/CustomDialog.astro';
+import ConfirmDialog from '../components/ConfirmDialog.astro';
 
 interface Props {
   title?: string;
@@ -77,6 +78,7 @@ const ogImage = new URL(image, site.url).toString();
     <CartDrawer />
     <TabDialog />
     <CustomDialog />
+    <ConfirmDialog />
     <p class="visually-hidden" aria-live="polite" data-tab-live></p>
     <div class="toasts" role="status" aria-live="polite"></div>
     <script>

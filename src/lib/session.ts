@@ -35,7 +35,9 @@ export function getSession(): Session | null {
     const s = JSON.parse(raw) as Session;
     if (!s || typeof s.token !== 'string' || !ROLES.includes(s.role)) return null;
     if (s.exp && s.exp * 1000 < Date.now()) {
-      localStorage.removeItem(KEY);
+      // Expired while the page sat open (or closed): tell everyone, the same way an API 401 does, so pages show
+      // their signed-out state and the sign-in dialog opens instead of a screen that silently stops working.
+      sessionExpired();
       return null;
     }
     return s;
@@ -51,8 +53,41 @@ export function setSession(role: Role, token: string) {
 }
 
 export function clearSession() {
-  localStorage.removeItem(KEY);
+  try { localStorage.removeItem(KEY); } catch { /* private mode */ }
   emit(null);
+}
+
+let ending = false;
+let booting = typeof window !== 'undefined';
+if (booting) setTimeout(() => { booting = false; }, 0);
+/**
+ * The login ended on its own (token expired, or the API answered 401): drop it, notify like a sign out
+ * (onSessionChange / streeters:session) and fire streeters:expired so the page asks to sign in again.
+ * Deferred a tick so a getSession() call in the middle of a render never re-enters the listeners.
+ */
+export function sessionExpired() {
+  try { localStorage.removeItem(KEY); } catch { /* private mode */ }
+  if (ending) return;
+  ending = true;
+  // Found already expired as the page loads (e.g. a guest back a week later): pages show their signed-out
+  // state, but nothing pops up uninvited. `quiet` tells the listener.
+  const quiet = booting;
+  queueMicrotask(() => {
+    ending = false;
+    emit(null);
+    document.dispatchEvent(new CustomEvent('streeters:expired', { detail: { quiet } }));
+  });
+}
+
+// Fire at the token's expiry, not just whenever something next happens to read the session.
+let expiryTimer: number | undefined;
+function scheduleExpiry(s: Session | null) {
+  if (typeof window === 'undefined') return;
+  clearTimeout(expiryTimer);
+  if (!s?.exp) return;
+  // setTimeout overflows past ~24.8 days; check again then.
+  const wait = Math.min(s.exp * 1000 - Date.now() + 500, 2 ** 31 - 1);
+  expiryTimer = window.setTimeout(() => { if (getSession()) scheduleExpiry(getSession()); }, Math.max(0, wait));
 }
 
 export function onSessionChange(fn: Listener) {
@@ -61,6 +96,7 @@ export function onSessionChange(fn: Listener) {
 }
 
 function emit(s: Session | null) {
+  scheduleExpiry(s);
   for (const fn of listeners) fn(s);
   document.dispatchEvent(new CustomEvent('streeters:session', { detail: s }));
 }
@@ -70,6 +106,9 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', e => {
     if (e.key === KEY) emit(getSession());
   });
+  // Timers stall while a phone sleeps: check again when the page comes back.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') getSession(); });
+  scheduleExpiry(getSession());
 }
 
 export const canSeeSpecs = (r?: Role | null) => !!r && SPEC_ROLES.includes(r);

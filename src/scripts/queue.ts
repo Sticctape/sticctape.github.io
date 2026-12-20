@@ -12,7 +12,8 @@ import {
   isOpen, placeRound, shortAge, tabCount, undoTarget, type QueueState,
 } from '../lib/queue-model';
 import { clock, confirmAction, errCode, staffError } from '../lib/queue-ui';
-import { canRunQueue, clearSession, getSession, onSessionChange } from '../lib/session';
+import { canRunQueue, getSession, onSessionChange } from '../lib/session';
+import { signOut } from '../lib/signout';
 import { openSignIn } from '../lib/signin';
 
 const body = $('[data-q-body]')!;
@@ -1080,7 +1081,7 @@ $('[data-ctl-chime]')!.addEventListener('click', () => {
   void keepAwake();
   setTimeout(() => chime('round'), 50);
 });
-$('[data-ctl-signout]')!.addEventListener('click', () => { controlsDialog.close(); clearSession(); });
+$('[data-ctl-signout]')!.addEventListener('click', () => { controlsDialog.close(); void signOut(); });
 $('[data-86-search]')!.addEventListener('input', render86Menu);
 
 // ---- 86 sheet (one tap from the top bar)

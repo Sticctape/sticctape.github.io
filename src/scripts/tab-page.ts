@@ -3,12 +3,13 @@ import { ApiError, friendlyError, getMenu } from '../lib/api';
 import { barState, onBar } from '../lib/bar';
 import { addToRound, startCustom } from '../lib/cart-ui';
 import { $, $$, h, stateBlock, toast } from '../lib/dom';
-import { cancelItem, forgetThisDevice, getTabKey, rateItem, replyToItem, updateMyTab } from '../lib/pos-api';
+import { cancelItem, getTabKey, rateItem, replyToItem, updateMyTab } from '../lib/pos-api';
 import { clockTime, customSummary, itemName, nightLabel, statusPill, stepper, tabCode } from '../lib/pos-ui';
 import { OPEN_ITEM_STATUSES, type Item, type Round } from '../lib/pos-types';
-import { currentPushEndpoint, dropPush, enablePush, pushConfigured, pushEnabled, pushSupport } from '../lib/push';
+import { enablePush, pushConfigured, pushEnabled, pushSupport } from '../lib/push';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
+import { forgetTabHere } from '../lib/signout';
 import { keepPolling, onTab, patchItem as patchTabItem, refreshTab, setTab, tabMissing, tabState, type TabState } from '../lib/tab';
 import { openTabDialog } from '../lib/tab-dialog';
 import type { Menu } from '../lib/types';
@@ -501,12 +502,7 @@ function renderSettings(s: TabState) {
       return;
     }
     forget.disabled = true;
-    const endpoint = await currentPushEndpoint();
-    try {
-      await forgetThisDevice(endpoint);
-    } catch { /* the key is gone locally either way */ }
-    await dropPush();
-    setTab(null);
+    await forgetTabHere();
     void renderPush();
     toast('This phone has forgotten your tab.');
     renderAll(tabState());

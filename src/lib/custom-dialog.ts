@@ -4,6 +4,16 @@ import { openDialog, setupDialog } from './dialogs';
 import { BASES, VIBES, type Base, type CustomSpec, type Vibe } from './pos-types';
 import { emptyCustom } from './pos-api';
 
+// Invisible / control characters the API strips from free text (InventoryAPI src/text.ts STRIP), so a line made only
+// of them counts as empty here too.
+const STRIP = /[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u115F\u1160\u180E\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]/gu;
+const hasText = (s: string) => s.normalize('NFC').replace(STRIP, ' ').trim().length > 0;
+
+/** Same rule as the API (parseCustomSpec): a description, a base, a vibe, no alcohol or bartender's choice.
+ * Strength or allergies alone are not enough - the server would reject the whole round. */
+export const saidSomething = (c: CustomSpec) =>
+  hasText(c.description) || c.bartenders_choice || !!c.base || c.vibes.length > 0 || c.no_alcohol;
+
 let onDone: ((spec: CustomSpec) => void) | null = null;
 
 function els() {
@@ -92,8 +102,7 @@ export function setupCustomDialog() {
   e.form.addEventListener('submit', ev => {
     ev.preventDefault();
     const spec = read(false);
-    const said = spec.no_alcohol || spec.base || spec.vibes.length || spec.strength || spec.description;
-    if (!said) {
+    if (!saidSomething(spec)) {
       e.error.textContent = 'Pick a spirit or a vibe, write a line, or tap Surprise me.';
       return;
     }

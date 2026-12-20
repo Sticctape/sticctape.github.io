@@ -6,9 +6,9 @@ import { setupCustomDialog } from '../lib/custom-dialog';
 import { rebindPush } from '../lib/push';
 import { onTab, setupTab } from '../lib/tab';
 import { setupTabDialog } from '../lib/tab-dialog';
-import { ROLE_LABEL, canOrder, canRunQueue, clearSession, getSession, onSessionChange, type Session } from '../lib/session';
+import { ROLE_LABEL, canOrder, canRunQueue, getSession, onSessionChange, type Session } from '../lib/session';
+import { signOut } from '../lib/signout';
 import { openSignIn, setupSignIn } from '../lib/signin';
-import { toast } from '../lib/dom';
 
 function renderAccount(s: Session | null) {
   const signin = $('[data-signin]');
@@ -50,8 +50,7 @@ function setupAccountMenu() {
   });
   $('[data-signout]')?.addEventListener('click', () => {
     set(false);
-    clearSession();
-    toast('Signed out.');
+    void signOut();
   });
 }
 
@@ -90,7 +89,8 @@ function init() {
     if (!s) delete document.documentElement.dataset.role;
     renderAccount(s);
   });
-  document.addEventListener('streeters:expired', () => {
+  document.addEventListener('streeters:expired', e => {
+    if ((e as CustomEvent<{ quiet?: boolean } | null>).detail?.quiet) return;
     if (!document.querySelector('dialog[open]')) openSignIn({ message: 'Your session has ended. Please sign in again.' });
   });
   for (const b of $$('[data-signin]')) b.addEventListener('click', () => openSignIn());

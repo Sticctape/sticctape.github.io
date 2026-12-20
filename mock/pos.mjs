@@ -255,7 +255,7 @@ export function createPos(deps) {
       bartenders_choice: !!c.bartenders_choice, no_alcohol: !!c.no_alcohol,
     };
     if (spec.no_alcohol) spec.base = 'none';
-    const said = spec.base || spec.vibes.length || spec.strength || spec.description || spec.bartenders_choice || spec.no_alcohol;
+    const said = spec.base || spec.vibes.length || spec.description || spec.bartenders_choice || spec.no_alcohol;
     return said ? spec : null;
   }
 
