@@ -1,6 +1,6 @@
 // /create/: describe a drink, watch it get built, see your past creations.
 import { ApiError, friendlyError } from '../lib/api';
-import { getCreation, myCreations, startCreation, type Creation, type Provider } from '../lib/creator-api';
+import { creatorSpend, getCreation, myCreations, startCreation, type Creation, type Provider } from '../lib/creator-api';
 import { drinkCard } from '../lib/creator-ui';
 import { $, h, stateBlock, timeAgo, toast } from '../lib/dom';
 import { getTabKey } from '../lib/pos-api';
@@ -52,7 +52,22 @@ function renderGate() {
   gate.replaceChildren();
   form.hidden = false;
   ownerBox.hidden = r !== 'owner';
+  if (r === 'owner') void loadProviders();
   void loadMine();
+}
+
+/** Owner model picker: only models the creator actually has keys for. */
+async function loadProviders() {
+  try {
+    const s = await creatorSpend();
+    const list = s.providers ?? [];
+    const def = list.find(p => p.name === s.default_provider);
+    provider.replaceChildren(
+      h('option', { value: 'default' }, `Default${def ? ` (${def.label})` : ''}`),
+      ...list.map(p => h('option', { value: p.name }, `${p.label}${p.paid ? ' - paid, capped' : ''}`)));
+  } catch {
+    /* keep the static list; the API refuses a model that isn't set up */
+  }
 }
 
 function updateCount() { count.textContent = `${brief.value.length} / 400`; }
