@@ -1,0 +1,118 @@
+// POS v2 types. Mirrors /mnt/project-files/pos/pos-api-contract.md (keep in sync with streeter-api).
+export type ItemStatus = 'received' | 'making' | 'needs_reply' | 'ready' | 'completed' | 'declined' | 'cancelled';
+export const OPEN_ITEM_STATUSES: ItemStatus[] = ['received', 'needs_reply', 'making', 'ready'];
+
+/** Guest-facing wording for each status. */
+export const STATUS_LABEL: Record<ItemStatus, string> = {
+  received: 'Received',
+  making: 'In the works',
+  needs_reply: 'Bartender has a question',
+  ready: 'Ready - come grab it',
+  completed: 'Enjoyed',
+  declined: 'Declined',
+  cancelled: 'Cancelled',
+};
+
+export const BASES = ['gin', 'whiskey', 'rum', 'tequila', 'mezcal', 'vodka', 'brandy', 'surprise', 'none'] as const;
+export const VIBES = ['citrusy', 'boozy', 'sweet', 'bitter', 'tiki', 'smoky', 'herbal', 'fizzy', 'creamy', 'fruity', 'spicy'] as const;
+export type Base = (typeof BASES)[number];
+export type Vibe = (typeof VIBES)[number];
+
+export interface Tab {
+  id: string;
+  name: string;
+  code: string; // 4 chars, shown as #K7QD
+  has_pin: boolean;
+  banned: boolean;
+  created_at: string;
+  drinks_tonight: number;
+}
+
+export interface CustomSpec {
+  base: Base | null;
+  vibes: Vibe[];
+  strength: 'light' | 'normal' | 'strong' | null;
+  avoid: string; // <=120
+  description: string; // <=280
+  bartenders_choice: boolean;
+  no_alcohol: boolean;
+}
+
+export interface ItemMessage { from: 'bar' | 'guest'; body: string; at: string }
+
+export interface Item {
+  id: string;
+  round_id: string;
+  type: 'menu' | 'custom';
+  cocktail_slug: string | null;
+  cocktail_name: string;
+  custom: CustomSpec | null;
+  made_slug: string | null;
+  made_name: string | null;
+  for_name: string | null;
+  notes: string;
+  status: ItemStatus;
+  status_reason: string | null;
+  version: number;
+  rating: -1 | 0 | 1;
+  messages: ItemMessage[];
+  ba_cocktail_id: number | null;
+  created_at: string;
+  updated_at: string;
+  ready_at: string | null;
+  completed_at: string | null;
+}
+
+export interface RoundTab { id: string; name: string; code: string; drinks_tonight: number }
+export interface Round { id: string; night_id: string; tab: RoundTab; priority: boolean; created_at: string; items: Item[] }
+
+export interface BarState {
+  open: boolean;
+  night_id: string | null;
+  opened_at: string | null;
+  paused: boolean;
+  pause_message: string | null;
+  eighty_six: string[];
+}
+
+export type NewItem =
+  | { type: 'menu'; cocktail: string; for_name?: string; notes?: string }
+  | { type: 'custom'; custom: CustomSpec; for_name?: string; notes?: string };
+
+export interface MyRounds {
+  tab: Tab;
+  open: Round[];
+  history: { night_id: string; opened_at: string; rounds: Round[] }[];
+}
+
+export interface Receipt {
+  tab: Tab;
+  night: { id: string; opened_at: string } | null;
+  lines: { name: string; for_name: string | null; qty: number; price: number }[];
+  subtotal: number;
+  tax_label: string;
+  tax: number;
+  tip_label: string;
+  tip: number;
+  total: number;
+  footer: string[];
+}
+
+export interface QueueV2 { bar: BarState; open: Round[]; done: Round[] }
+
+export interface NightSummary { id: string; opened_at: string; closed_at: string | null; items_completed: number; tabs: number }
+export interface NightStats {
+  night: NightSummary;
+  totals: { rounds: number; items: number; completed: number; declined: number; cancelled: number; customs: number };
+  avg_make_seconds: number | null;
+  top_drinks: { name: string; count: number }[];
+  top_tabs: { name: string; code: string; count: number }[];
+  by_hour: { hour: number; count: number }[];
+}
+
+/** Realtime events on the queue socket. Unknown events mean "refetch". */
+export type QueueEventV2 =
+  | { type: 'round.created'; round: Round }
+  | { type: 'round.updated'; round: Round }
+  | { type: 'item.updated'; item: Item; round_id: string }
+  | { type: 'bar.updated'; bar: BarState };
