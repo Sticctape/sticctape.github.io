@@ -6,6 +6,7 @@ const { current } = Astro.props;
 const links = [
   { href: '/menu/', label: 'Tonight', key: 'menu' },
   { href: '/cocktails/', label: 'Cocktails', key: 'cocktails' },
+  { href: '/creations/', label: 'Create', key: 'creations' },
   { href: '/#about', label: 'About', key: 'about' },
 ];
 ---
@@ -58,6 +59,7 @@ const links = [
           </div>
           <a href="/orders/" data-role-order hidden>My tab</a>
           <a href="/queue/" data-role-queue hidden>Bar queue</a>
+          <a href="/review/" data-role-review hidden>Review creations</a>
           <a href="/stats/" data-role-owner hidden>Stats</a>
           <button type="button" data-signout>Sign out</button>
         </div>

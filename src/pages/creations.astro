@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/creator.css';
+---
+
+<Base title="House creations" description="New drinks built by our guests on classics from the bar's books." current="creations">
+  <div class="container">
+    <header class="page-head">
+      <p class="eyebrow">Cocktail creator</p>
+      <h1>House creations</h1>
+      <p class="lede">New drinks dreamed up by our guests, each one a riff on a recipe from the bar's books. The owner picks what makes the cut.</p>
+      <p><a class="btn btn--primary" href="/create/">Create your own</a></p>
+    </header>
+    <div class="cr-grid" data-cr-gallery aria-busy="true"></div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/creations';
+</script>

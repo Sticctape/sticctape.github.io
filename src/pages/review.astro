@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/creator.css';
+---
+
+<Base title="Review creations" description="Owner approval board for the cocktail creator." noindex>
+  <div class="container container--narrow">
+    <header class="page-head">
+      <p class="eyebrow">Owner</p>
+      <h1>Review creations</h1>
+      <p class="lede">Nothing reaches the public gallery until you approve it. Edit the name or text first if it needs it.</p>
+    </header>
+    <div class="segmented" role="tablist" aria-label="Review status" data-rv-tabs>
+      <button type="button" role="tab" aria-selected="true" data-rv="pending">Waiting</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1" data-rv="approved">Approved</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1" data-rv="rejected">Rejected</button>
+    </div>
+    <p class="muted cr-small" data-rv-spend></p>
+    <div class="cr-review" data-rv-list></div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/review';
+</script>

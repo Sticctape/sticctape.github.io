@@ -26,6 +26,7 @@ function renderAccount(s: Session | null) {
   }
   for (const el of $$('[data-role-order]')) el.hidden = !canOrder(s.role);
   for (const el of $$('[data-role-queue]')) el.hidden = !canRunQueue(s.role);
+  for (const el of $$('[data-role-review]')) el.hidden = s.role !== 'owner';
   for (const el of $$('[data-role-owner]')) el.hidden = s.role !== 'owner';
   document.documentElement.dataset.role = s.role;
 }
