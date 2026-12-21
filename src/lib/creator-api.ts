@@ -32,8 +32,21 @@ export interface SpecDrink extends PublicDrink {
 }
 export type CreationStatus = 'queued' | 'working' | 'done' | 'failed';
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
+/** A Find result: an existing cocktail exactly as the book prints it. */
+export interface FoundDrink {
+  name: string;
+  citation: string;
+  book: string;
+  page: string;
+  ingredients: SpecLine[];
+  method: string;
+  glass: string;
+  garnish: string;
+  why: string;
+}
 export interface Creation {
   id: string;
+  kind: 'create' | 'find';
   status: CreationStatus;
   review_status: ReviewStatus;
   brief: string;
@@ -43,6 +56,8 @@ export interface Creation {
   progress: string[];
   error: string | null;
   drink: SpecDrink | null;
+  found: FoundDrink[] | null;
+  note: string | null;
 }
 /** Owner view: the creator's full record. */
 export interface OwnerCreation {
@@ -58,7 +73,7 @@ export interface OwnerCreation {
 }
 export type Provider = 'default' | 'local' | 'anthropic' | 'openai' | 'google';
 
-export const startCreation = (body: { brief: string; mode: 'shelf' | 'dream'; provider?: Provider }) =>
+export const startCreation = (body: { brief: string; mode: 'shelf' | 'dream'; provider?: Provider; kind?: 'create' | 'find' }) =>
   api<{ id: string; status: CreationStatus; queue_position: number; mode: 'shelf' | 'dream'; note: string | null }>(
     '/creator/creations', { method: 'POST', body, headers: tabHeaders() });
 export const getCreation = (cid: string, signal?: AbortSignal) =>
