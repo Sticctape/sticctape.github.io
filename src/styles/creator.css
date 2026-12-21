@@ -38,7 +38,7 @@
 .cr-mine summary::-webkit-details-marker { display: none; }
 .cr-mine summary span:first-child { color: var(--c-text); font-weight: 600; }
 .cr-mine summary span:last-child { color: var(--c-text-faint); font-size: var(--step--1); white-space: nowrap; }
-.cr-mine details > div { padding: 0 var(--sp-3) var(--sp-3); }
+.cr-mine details > div { padding: 0 var(--sp-3) var(--sp-3); display: grid; gap: var(--sp-3); }
 
 .cr-grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
 .cr-section { display: grid; gap: var(--sp-4); margin-top: var(--sp-7, 3rem); }
@@ -53,3 +53,4 @@
 .cr-review__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .cr-run__head { display: inline-flex; align-items: center; gap: var(--sp-3); }
 .cr-run__head .spinner { width: 1.2rem; height: 1.2rem; }
+[data-cr-run] { display: grid; gap: var(--sp-4); }

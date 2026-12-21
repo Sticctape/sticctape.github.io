@@ -1,7 +1,7 @@
 // Rendering for the cocktail creator: one drink card used by /create, /creations and the owner review page.
 // Everything goes through h()/textContent (model-written text is untrusted).
 import { h } from './dom';
-import type { HousePrep, PublicDrink, SpecDrink, SpecLine } from './creator-api';
+import type { FoundDrink, HousePrep, PublicDrink, SpecDrink, SpecLine } from './creator-api';
 import { isSpec } from './creator-api';
 
 const UNIT: Record<string, [string, string]> = {
@@ -70,4 +70,20 @@ export function drinkCard(d: PublicDrink | SpecDrink, opts: { compact?: boolean;
   }
   if (opts.extra) body.append(opts.extra);
   return h('article', { class: `cr-card${opts.compact ? ' cr-card--compact' : ''}` }, body);
+}
+
+/** A cocktail straight from the books: exact spec, citation, and why it was picked. */
+export function foundCard(d: FoundDrink, rank?: number) {
+  return h('article', { class: 'cr-card' },
+    h('div', { class: 'cr-card__body' },
+      h('p', { class: 'eyebrow' }, rank && rank > 1 ? `Also try` : 'From the books'),
+      h('h3', { class: 'cr-card__title' }, d.name),
+      h('p', { class: 'cr-riff' }, h('span', { class: 'cr-riff__k' }, 'As printed in '), h('strong', {}, d.citation)),
+      d.why ? h('p', { class: 'cr-card__desc' }, d.why) : null,
+      h('ul', { class: 'cr-spec' }, ...d.ingredients.map(l => h('li', {}, specLine(l)))),
+      d.method ? h('p', { class: 'cr-method' }, d.method) : null,
+      (d.glass || d.garnish) ? h('p', { class: 'cr-meta' },
+        d.glass ? h('span', {}, d.glass) : null,
+        d.garnish ? h('span', {}, `Garnish: ${d.garnish}`) : null) : null,
+    ));
 }

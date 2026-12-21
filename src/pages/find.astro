@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/creator.css';
+---
+
+<Base title="Find a cocktail" description="Describe what you want and we'll pull matching recipes straight from the bar's books." noindex current="find">
+  <div class="container container--narrow">
+    <header class="page-head">
+      <p class="eyebrow">From the books</p>
+      <h1>Find a cocktail</h1>
+      <p class="lede">Tell us what you're in the mood for. We'll pull one to three cocktails straight from the bar's books, exactly as printed, with the book and page.</p>
+    </header>
+
+    <div data-cr-gate></div>
+
+    <form class="cr-form" data-cr-form data-cr-kind="find" hidden novalidate>
+      <div class="field">
+        <label for="cr-brief">What are you in the mood for?</label>
+        <textarea class="textarea" id="cr-brief" name="brief" maxlength="400" required
+          placeholder="Something boozy but fruity"></textarea>
+        <span class="cr-count" data-cr-count>0 / 400</span>
+      </div>
+      <div class="cr-ideas" data-cr-ideas aria-label="Ideas"></div>
+      <div class="cr-row">
+        <label class="switch">
+          <input type="checkbox" name="shelf" checked data-cr-shelf />
+          <span>Only drinks we can make tonight</span>
+        </label>
+        <div class="field" data-cr-owner hidden>
+          <label for="cr-provider">Model</label>
+          <select class="select" id="cr-provider" name="provider">
+            <option value="default">Default</option>
+            <option value="local">Qwen 4</option>
+          </select>
+        </div>
+      </div>
+      <p class="form-error" data-cr-error role="alert"></p>
+      <div class="cr-row">
+        <p class="hint muted">Takes under a minute. Nothing is changed: you get the book's own recipe.</p>
+        <button class="btn btn--primary" type="submit" data-cr-submit>Find it</button>
+      </div>
+    </form>
+
+    <div data-cr-run aria-live="polite"></div>
+
+    <section class="cr-section" data-cr-mine-wrap hidden>
+      <h2>Your searches</h2>
+      <div class="cr-mine" data-cr-mine></div>
+    </section>
+
+    <p class="orders-foot"><a class="btn btn--ghost" href="/create/">Create something new instead</a></p>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/create';
+</script>
