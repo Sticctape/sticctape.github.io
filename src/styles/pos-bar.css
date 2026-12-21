@@ -122,11 +122,11 @@ body:has(.q) .btn:active:not(:disabled), body:has(.own) .btn:active:not(:disable
 .q-item--ready { background: rgb(143 209 158 / 0.1); border-color: rgb(143 209 158 / 0.4); padding-left: calc(var(--sp-3) + 14px); }
 .q-item.is-custom:not(.q-item--ready) { border-color: rgb(217 168 91 / 0.45); background: linear-gradient(180deg, rgb(217 168 91 / 0.1), rgb(0 0 0 / 0.2)); }
 .q-item[aria-busy='true'] { opacity: 0.6; }
-.q-item__main { display: grid; gap: var(--sp-2); min-width: 0; align-content: start; }
+.q-item__main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); min-width: 0; align-content: start; }
 .q-item__name { font-family: var(--font-display); font-size: clamp(1.6rem, 1.4rem + 1.1vw, 2.4rem); font-size: clamp(1.6rem, 6.2cqi, 2.4rem); line-height: 1.02; overflow-wrap: anywhere; }
 .q-item__sub { font-size: var(--step--1); color: var(--c-text-faint); }
 .q-item__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
-.q-item__for { font-size: var(--step-1); font-weight: 700; color: var(--c-accent-strong); }
+.q-item__for { font-size: var(--step-1); font-weight: 700; color: var(--c-accent-strong); overflow-wrap: anywhere; min-width: 0; }
 .q-timer { font-variant-numeric: tabular-nums; font-weight: 800; font-size: var(--step-1); color: var(--c-text-muted); padding: 0 0.15rem; border-radius: var(--r-sm); }
 .q-item.is-aging .q-timer { color: #1d1408; background: var(--c-warn); padding: 0 0.45rem; }
 .q-item.is-late .q-timer { color: #1d0b08; background: var(--c-danger); padding: 0 0.45rem; }
@@ -156,7 +156,7 @@ body:has(.q) .btn:active:not(:disabled), body:has(.own) .btn:active:not(:disable
 }
 
 /* custom request details */
-.q-custom { display: grid; gap: var(--sp-2); }
+.q-custom { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
 .q-custom__tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); list-style: none; padding: 0; }
 .q-custom__tags li { padding: 0.25rem 0.7rem; border-radius: var(--r-pill); background: var(--c-accent-soft); border: 1px solid rgb(217 168 91 / 0.3); color: var(--c-accent-strong); font-size: var(--step-0); font-weight: 600; text-transform: capitalize; }
 .q-custom__desc { font-style: italic; color: var(--c-text); overflow-wrap: anywhere; font-size: var(--step-0); }
