@@ -1,6 +1,7 @@
 import { site } from '../content/site';
 import { ApiError, friendlyError, getCocktail, getMenu } from '../lib/api';
 import { onBar } from '../lib/bar';
+import { batchSection } from '../lib/batch-ui';
 import { tagList } from '../lib/cards';
 import { $, drinkMedia, h, stateBlock, toast } from '../lib/dom';
 import { cartItems, onCart } from '../lib/cart';
@@ -15,6 +16,7 @@ const slug = (new URLSearchParams(location.search).get('s') ?? '').trim().toLowe
 const SLUG_RE = /^[a-z0-9-]{1,120}$/;
 
 let cocktail: Cocktail | null = null;
+let batch: HTMLElement | null = null; // built once per load, so a bar status change does not reset it
 let onMenu = false;
 let bar: Bar | null = null;
 
@@ -112,6 +114,7 @@ function render() {
         h('h2', { id: 'method-title', class: 'eyebrow' }, 'Method'),
         h('div', { class: 'detail__method' }, ...c.instructions.split(/\n{2,}|\n/).filter(Boolean).map(p => h('p', {}, p))))
       : null,
+    specs ? batch : null,
     !specs
       ? h('div', { class: 'spec-hint' },
         h('p', {}, site.specHint),
@@ -139,6 +142,7 @@ async function load() {
   try {
     const [c, menu] = await Promise.all([getCocktail(slug), getMenu().catch(() => null)]);
     cocktail = c;
+    batch = canSeeSpecs(getSession()?.role) ? batchSection(c) : null;
     const entry = menu?.categories.flatMap(cat => cat.items).find(i => i.slug === c.slug);
     onMenu = !!entry;
     out86 = !!entry?.eighty_six;

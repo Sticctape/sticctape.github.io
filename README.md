@@ -9,7 +9,7 @@ site. Every drink, tonight's menu and the open / closed status come live from th
 | `/` | Hero, live open / closed status, tonight's menu preview, how ordering works, About |
 | `/menu/` | Tonight's menu by category, with Order buttons for signed-in guests while the bar is open |
 | `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
-| `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec |
+| `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec and a "Make a batch" calculator |
 | `/orders/` | My orders (also a drawer on every page), updates every 10 s, alerts when a drink is Ready |
 | `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
 | `/stats/` | Owner only: nightly stats, CSV export and tab management (linked from the owner menu) |
@@ -37,8 +37,11 @@ Mock controls for testing: `curl -X POST localhost:8787/__mock -d '{"down":true}
 ## Build and check
 
 1. `npm run check` (types and Astro diagnostics, should report 0 errors).
-2. `npm run build` (output in `dist/`). The API base defaults to `https://streeter.cc/api/v2`; set
+2. `npm test` (unit tests in `test/`, run in Node by Vitest; put new ones there as `<name>.test.ts`).
+3. `npm run build` (output in `dist/`). The API base defaults to `https://streeter.cc/api/v2`; set
    `PUBLIC_API_BASE` to point somewhere else, e.g. `PUBLIC_API_BASE=https://staging.example/api/v2 npm run build`.
+
+GitHub runs all three on every pull request (`.github/workflows/ci.yml`).
 
 ## Deploy (Cloudflare Workers static assets)
 
@@ -75,6 +78,9 @@ types the party password once and can order all night (8 hour session). Never pu
   notifications work on Android; it does not cache anything).
 - `src/lib/queue-feed.ts`: the bar queue's data source. Polls `/queue` every 5 s today. **Phase 4 seam:** a
   WebSocket transport for `/api/v2/queue/ws` plugs in here without touching the queue page.
+- `src/lib/batch.ts`: batch math (scaling, water, bottle and fruit counts, warnings). No DOM and no API calls, so
+  other pages can import `planBatch()`. It works from ingredient names, so add a word to its lists if something is
+  sorted wrong. `src/lib/batch-ui.ts` draws it on the cocktail page.
 - Security: API data only reaches the page through `textContent` (never `innerHTML`); every page ships a strict
   Content Security Policy with no inline scripts (`security.csp` in `astro.config.mjs`).
 

@@ -15,6 +15,7 @@
     "build:mock": "PUBLIC_API_BASE=/api/v2 astro build",
     "preview:mock": "node mock/server.mjs --static dist",
     "check": "astro check",
+    "test": "vitest run",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
     "wrangler": "^4.176.0"
   }
 }

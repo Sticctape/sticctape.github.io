@@ -1,0 +1,31 @@
+/* "Make a batch" on the cocktail page */
+.batch__summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); min-height: 2.75rem; padding-block: var(--sp-2); cursor: pointer; list-style: none; font-size: var(--step--1); }
+.batch__summary::-webkit-details-marker { display: none; }
+.batch__summary::after { content: ''; width: 0.5rem; height: 0.5rem; margin-left: auto; align-self: center; border-right: 2px solid var(--c-accent); border-bottom: 2px solid var(--c-accent); rotate: 45deg; }
+.batch[open] .batch__summary::after { rotate: 225deg; }
+.batch__summary:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; border-radius: var(--r-sm); }
+.batch__title { font-weight: 600; font-size: var(--step-0); color: var(--c-accent-strong); }
+.batch__controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-4) var(--sp-5); padding-block: var(--sp-3) var(--sp-4); }
+.batch__controls .switch { flex: 1 1 14rem; }
+.batch__stepper input { width: 4.25rem; border: 0; background: transparent; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+.batch__stepper input::-webkit-inner-spin-button, .batch__stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.batch__stepper input:focus { outline: none; }
+.batch__stepper:focus-within { border-color: var(--c-accent); }
+.batch__stepper:has([aria-invalid='true']) { border-color: var(--c-danger); }
+.batch__out { display: grid; gap: var(--sp-4); }
+.batch__warn { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 1.1rem); border-radius: var(--r-md); border: 1px solid rgb(240 192 96 / 0.35); background: var(--c-warn-soft); font-size: var(--step--1); }
+.batch__group { display: grid; gap: var(--sp-1); }
+.batch__group h3 { font-size: var(--step--1); color: var(--c-text-muted); }
+.batch__list { list-style: none; padding: 0; display: grid; }
+.batch__list li { display: grid; grid-template-columns: 6rem minmax(0, 1fr); column-gap: var(--sp-4); align-items: baseline; padding: 0.6rem 0; border-bottom: 1px dashed var(--c-line); }
+.batch__list li:last-child { border-bottom: 0; }
+.batch__amt { grid-row: span 2; display: grid; color: var(--c-accent-strong); font-weight: 600; font-variant-numeric: tabular-nums; font-size: var(--step--1); }
+.batch__amt small { color: var(--c-text-faint); font-weight: 400; font-size: var(--step--2); }
+.batch__name { min-width: 0; overflow-wrap: anywhere; }
+.batch__hint { grid-column: 2; font-size: var(--step--1); color: var(--c-text-muted); }
+@media (min-width: 560px) {
+  .batch__list li { grid-template-columns: 6rem minmax(0, 1fr) auto; }
+  .batch__amt { grid-row: auto; }
+  .batch__hint { grid-column: 3; }
+}
+.batch__foot { font-size: var(--step--1); color: var(--c-text-muted); max-width: 62ch; }
