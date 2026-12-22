@@ -185,7 +185,7 @@ export function createPos(deps) {
     emit('bar.updated', { bar: barState() });
     return affected;
   }
-  const barState = () => ({ ...s.bar, eighty_six: [...s.bar.eighty_six] });
+  const barState = () => ({ ...s.bar, eighty_six: [...s.bar.eighty_six], party: deps.party?.() ?? null });
 
   // ---- views ----------------------------------------------------------------
   const roundOf = it => s.rounds.find(r => r.id === it.round_id);
@@ -820,6 +820,6 @@ export function createPos(deps) {
     if (!open && s.bar.open) closeNight('cancel');
   }
 
-  return { handle, barFields, menuDecorate, control, dump, reset, setOpen, isOpen: () => s.bar.open, openedAt: () => s.bar.opened_at, cron };
+  return { handle, barFields, barChanged: () => emit('bar.updated', { bar: barState() }), menuDecorate, control, dump, reset, setOpen, isOpen: () => s.bar.open, openedAt: () => s.bar.opened_at, cron };
 }
 

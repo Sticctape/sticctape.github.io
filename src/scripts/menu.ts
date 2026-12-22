@@ -1,10 +1,11 @@
 import { site } from '../content/site';
-import { friendlyError, getMenu } from '../lib/api';
+import { ApiError, friendlyError, getMenu, getPartyMenu } from '../lib/api';
 import { onBar, refreshBar } from '../lib/bar';
 import { cartItems, onCart } from '../lib/cart';
 import { addToRound, startCustom } from '../lib/cart-ui';
 import { cocktailCard, plainMenuCard, updateInRound } from '../lib/cards';
 import { $, h, skeletonCards, stateBlock } from '../lib/dom';
+import { applyTheme, partyDates, partyKey } from '../lib/party';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
 import type { Bar, Menu } from '../lib/types';
@@ -13,8 +14,14 @@ const host = $('[data-menu]')!;
 const chips = $('[data-menu-chips]')!;
 const banner = $('[data-menu-banner]')!;
 
+// /menu/?m=<party> is what a party's QR code opens; without it this is tonight's menu.
+const wanted = new URLSearchParams(location.search).get('m');
+
 let menu: Menu | null = null;
 let bar: Bar | null = null;
+
+/** False on a party menu that isn't switched on: it can be read but not ordered from. */
+const isTonights = () => !menu?.party || menu.party.live;
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
 
@@ -24,10 +31,26 @@ function counts() {
   return m;
 }
 
+function renderHead() {
+  const p = menu?.party;
+  $('[data-menu-head]')!.classList.toggle('party-head', !!p);
+  $('[data-menu-eyebrow]')!.textContent = p ? partyDates(p) || (p.live ? 'Tonight' : 'Party menu') : 'Tonight';
+  $('[data-menu-title]')!.textContent = p?.name ?? site.menu.title;
+  const lede = $('[data-menu-lede]')!;
+  lede.textContent = p ? p.tagline : site.menu.lede;
+  lede.hidden = !lede.textContent;
+  document.title = `${p?.name ?? site.menu.title} | ${site.name}`;
+  applyTheme(p?.theme);
+}
+
 function renderBanner() {
   const role = getSession()?.role;
   banner.hidden = false;
-  if (bar && !bar.open) {
+  if (menu && !isTonights()) {
+    banner.replaceChildren(h('div', { class: 'notice' },
+      h('span', {}, h('strong', {}, 'Just a preview for now. '), 'You can order from this menu once the party starts.'),
+      h('a', { class: 'btn btn--sm', href: '/menu/' }, 'Tonight\'s menu')));
+  } else if (bar && !bar.open) {
     banner.replaceChildren(h('div', { class: 'notice notice--warn' }, h('strong', {}, 'Closed. '), site.menu.closedNote));
   } else if (bar?.open && !canOrder(role)) {
     banner.replaceChildren(h('div', { class: 'notice' },
@@ -59,13 +82,14 @@ function customCard() {
 function render() {
   renderBanner();
   if (!menu) return;
+  renderHead();
   const cats = menu.categories.filter(c => c.items.length);
   if (!cats.length) {
     chips.hidden = true;
     host.replaceChildren(stateBlock('empty', 'Nothing on the menu yet', site.menu.empty));
     return;
   }
-  const orderable = !!bar?.open && canOrder(getSession()?.role);
+  const orderable = isTonights() && !!bar?.open && canOrder(getSession()?.role);
   const out = new Set(bar?.eighty_six ?? []);
   const inRound = counts();
   chips.hidden = cats.length < 2;
@@ -80,7 +104,7 @@ function render() {
             eager: n++ < 2,
             orderable,
             // /bar is polled, /menu is not: once /bar has a list it wins (so an un-86 shows up too).
-            out: bar?.eighty_six ? out.has(item.cocktail.slug) : !!item.eighty_six,
+            out: bar?.eighty_six && isTonights() ? out.has(item.cocktail.slug) : !!item.eighty_six,
             inRound: inRound.get(item.cocktail.slug) ?? 0,
             description: item.description ?? item.cocktail.description,
             onOrder: d => addToRound({ ...d, image: item.cocktail?.thumb || item.cocktail?.image }),
@@ -93,15 +117,26 @@ function render() {
   }
 }
 
-async function load() {
+/** `quiet` keeps the current menu on screen while the new one loads, and if it can't be loaded. */
+async function load(quiet = false) {
   host.setAttribute('aria-busy', 'true');
-  host.replaceChildren(h('div', { class: 'grid grid--menu' }, skeletonCards(6)));
+  if (!quiet) host.replaceChildren(h('div', { class: 'grid grid--menu' }, skeletonCards(6)));
   try {
-    menu = await getMenu();
+    menu = await (wanted ? getPartyMenu(wanted) : getMenu());
     render();
   } catch (err) {
+    const gone = wanted && err instanceof ApiError && err.kind === 'not_found';
+    if (quiet && !gone) return;
+    menu = null;
     chips.hidden = true;
-    host.replaceChildren(stateBlock('error', 'Could not load tonight\'s menu', friendlyError(err), { label: 'Try again', onClick: load }));
+    renderHead();
+    renderBanner();
+    if (gone) {
+      host.replaceChildren(stateBlock('empty', 'This party menu isn\'t up', 'The party may be over, or its menu hasn\'t been announced yet.',
+        { label: 'See tonight\'s menu', onClick: () => location.assign('/menu/') }));
+      return;
+    }
+    host.replaceChildren(stateBlock('error', 'Could not load tonight\'s menu', friendlyError(err), { label: 'Try again', onClick: () => void load() }));
   } finally {
     host.setAttribute('aria-busy', 'false');
   }
@@ -109,10 +144,19 @@ async function load() {
 
 // Re-render only when something that changes the cards changed (open, paused, the 86 list).
 const barKey = (b: Bar | null) => (b ? `${b.open}|${b.paused ? 1 : 0}|${b.pause_message ?? ''}|${(b.eighty_six ?? []).join(',')}` : '');
+/** The live party according to /bar no longer matches the menu on screen: it was switched on or off, or edited. */
+function menuIsStale(b: Bar | null) {
+  if (!b || b.party === undefined || host.getAttribute('aria-busy') === 'true') return false;
+  if (!wanted) return !!menu && partyKey(menu.party) !== partyKey(b.party);
+  const live = b.party?.slug === wanted ? b.party : null;
+  return live ? partyKey(menu?.party) !== partyKey(live) || !menu?.party?.live : !!menu?.party?.live;
+}
+
 onBar(b => {
   const changed = barKey(bar) !== barKey(b);
   bar = b;
   if (changed) render();
+  if (menuIsStale(b)) void load(true);
 });
 onCart(() => updateInRound(counts(), host));
 onSessionChange(() => load());

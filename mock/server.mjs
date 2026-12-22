@@ -13,12 +13,13 @@
 // {"open":false} closes the bar; {"reset":true} restores the seed data; {"advance":"ORDERID"} moves an order one step.
 // POS v2 (tabs, rounds, items, 86, pause, stats) lives in mock/pos.mjs; its /__mock controls are documented there
 // (pos_advance, pos_ask, pos_86, pos_pause, ...). GET /__mock/pos dumps its state. Demo tabs: code PRYA, PIN 1234
-// (or header X-Tab-Key: demo-priya). GET /queue?v=2 returns the v2 queue shape.
+// (or header X-Tab-Key: demo-priya). Party menus live in mock/parties.mjs (seeded with a New Year's Eve menu, off). GET /queue?v=2 returns the v2 queue shape.
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import { join, extname, resolve, normalize } from 'node:path';
+import { createParties } from './parties.mjs';
 import { createPos } from './pos.mjs';
 import { createCreator } from './creator.mjs';
 
@@ -83,8 +84,10 @@ function seed() {
 }
 seed();
 
+const parties = createParties({ cocktails: COCKTAILS, viewFor, changed: () => pos.barChanged() });
 const pos = createPos({
   cocktails: COCKTAILS,
+  party: () => parties.live(),
   menuSlugs: () => menu('owner').categories.flatMap(c => c.items.map(i => i.slug)),
   priceOf: () => null, // the fixture menu has no prices; receipts fall back to a name hash
   onOpenChange: (open, at) => {
@@ -134,7 +137,10 @@ const publicOrder = ({ session_hash: _h, ...rest }) => rest;
 const OPEN = ['Received', 'Making', 'Ready'];
 
 function menu(role) {
+  const party = parties.liveMenu(role);
+  if (party) return party;
   return {
+    party: null,
     updated_at: new Date().toISOString(),
     categories: MENU.map(([name, slugs]) => ({
       name,
@@ -152,7 +158,7 @@ async function readJson(req) {
   let body = '';
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 10000) break;
+    if (body.length > 50000) break;
   }
   try { return JSON.parse(body); } catch { return null; }
 }
@@ -192,6 +198,9 @@ async function api(req, res, path, url) {
     let cb;
     return creator({ method, path: path + (url.search || ''), role, headers: req.headers, send,
       body: async () => (cb === undefined ? (cb = await readJson(req)) : cb) });
+  }
+  if (path === '/parties' || path.startsWith('/parties/')) {
+    return parties.handle({ method, path, role, session, send, body: () => readJson(req), decorate: pos.menuDecorate });
   }
   // POS v2 first: it owns tabs, rounds, items, the bar night, 86 and pause, push and stats.
   let parsedBody;
@@ -349,7 +358,7 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/__mock' && req.method === 'POST') {
     const body = (await readJson(req)) || {};
-    if (body.reset) { seed(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
+    if (body.reset) { seed(); parties.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
     if ('down' in body) state.down = !!body.down;
     if ('open' in body) pos.setOpen(!!body.open);
     if (Object.keys(body).some(k => k.startsWith('pos_'))) {

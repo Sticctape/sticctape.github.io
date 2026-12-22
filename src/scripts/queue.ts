@@ -5,6 +5,7 @@ import { setBarOpen } from '../lib/bar';
 import { $, $$, h, stateBlock, toast } from '../lib/dom';
 import { openDialog, setupDialog } from '../lib/dialogs';
 import { askAboutItem, closeBarV2, pauseOrdering, saveToBa, set86, setItemStatus, setMade, setPriority } from '../lib/pos-api';
+import { partyKey } from '../lib/party';
 import type { BarState, Item, ItemStatus, Round } from '../lib/pos-types';
 import { createQueueFeed, type FeedEvent, type FeedStatus } from '../lib/queue-feed';
 import {
@@ -278,6 +279,8 @@ function notice(prev: QueueState | null, next: QueueState) {
 function setState(next: QueueState) {
   const prev = st;
   st = next;
+  // A party was switched on or off, or its menu edited: the 86 list needs tonight's drinks.
+  if (prev && partyKey(prev.bar.party) !== partyKey(next.bar.party)) void loadMenu(true);
   notice(prev, next);
   renderSoon();
 }
@@ -948,7 +951,7 @@ function applyBar(bar: BarState) {
   if (!st) return;
   const nightChanged = bar.night_id !== st.bar.night_id;
   barTouchedAt = performance.now();
-  st = { ...st, bar };
+  setState({ ...st, bar });
   if (nightChanged) void feed.refresh();
 }
 
