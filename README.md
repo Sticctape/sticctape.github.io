@@ -13,6 +13,7 @@ site. Every drink, tonight's menu and the open / closed status come live from th
 | `/orders/` | My orders (also a drawer on every page), updates every 10 s, alerts when a drink is Ready |
 | `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
 | `/parties/` | Owner only: build party menus, pick a look, switch one on, get its QR code (linked from the owner menu) |
+| `/next-bottle/` | Owner: which bottle (or pair, or next three) adds the most cocktails, from our recipes or the bar books, plus a "what if" box. Friends and staff get a five-bottle "What to bring" list. Guests get nothing |
 | `/stats/` | Owner only: nightly stats, CSV export and tab management (linked from the owner menu) |
 
 Copy you may want to change (About, hero text, sign-in hint) lives in one file: **`src/content/site.ts`**.
