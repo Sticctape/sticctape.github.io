@@ -42,6 +42,7 @@ const QUEUE_ROLES = ['owner', 'staff'];
 const DRINK_IMG = new URL('./photos/', import.meta.url);
 const NO_PHOTO = ['the-canon'];
 const BROKEN_PHOTO = ['corn-and-oil'];
+const DILUTION = { Shake: 25, Stir: 20 }; // Bar Assistant keeps this on the method
 const TTL = { owner: 86400, staff: 86400, friend: 7 * 86400, customer: 8 * 3600 };
 
 // Tonight's menu, by category, like a Bar Assistant menu. Out-of-stock drinks are hidden, as BA does.
@@ -129,7 +130,7 @@ function photoFields(c) {
 
 function viewFor(c, role) {
   const { category: _c, ...full } = c;
-  if (role && SPEC_ROLES.includes(role)) return { ...full, ...photoFields(c) };
+  if (role && SPEC_ROLES.includes(role)) return { ...full, dilution_percentage: DILUTION[c.method] ?? null, ...photoFields(c) };
   return {
     slug: c.slug, name: c.name, description: c.description, ...photoFields(c), tags: c.tags, in_stock: c.in_stock,
     ingredients: c.ingredients.map(i => ({ name: i.name, optional: i.optional })),
