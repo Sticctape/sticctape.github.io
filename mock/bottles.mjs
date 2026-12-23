@@ -53,7 +53,7 @@ export function createBottles() {
     for (const i of INGREDIENTS) i.in_stock = i.name !== 'Mezcal';
     bottles = SEED.map(([brand, name, kind, style, abv, size_ml, q, spares, ingredient_id, look], n) => {
       const b = { id: id(), brand, name, kind, style, abv, photo: null, size_ml, level_ml: q === null ? null : size_ml * q / 4, spares, counted_at: q === null ? null : at(), pours: q === null ? 0 : [4, 0, 0, 2, 0, 9, 0, 0, 0, 0, 0, 5, 3, 6][n] ?? 0,
-        listed: brand !== 'Black Tide', ingredient_id, price_cents: 1999 + n * 350, bought_on: null, upc: null, notes: null, legacy_id: null, version: 1, updated_at: at() };
+        listed: brand !== 'Black Tide', ingredient_id, price_cents: 1999 + n * 350, bought_on: null, upc: null, notes: null, legacy_id: null, target: n < 12 && n !== 1 ? (n === 0 ? 2 : 1) : null, version: 1, updated_at: at() };
       if (n !== 14) setPhoto(b, Buffer.from(drawing(look, n)), 'image/svg+xml');
       return b;
     });
@@ -154,5 +154,9 @@ export function createBottles() {
     if ('bottles_ba' in b) baUp = !!b.bottles_ba;
     if (b.bottles_empty) bottles = [];
   }
-  return { open, handle, control, reset };
+  /** For the shopping list, which reads and changes the same bottles. */
+  const blank = () => ({ id: id(), style: null, abv: null, photo: null, spares: 0, ingredient_id: null, price_cents: null, bought_on: null, upc: null, notes: null, legacy_id: null, target: null, version: 1, updated_at: at() });
+  const all = () => bottles;
+  const put = list => { bottles = list; };
+  return { open, handle, control, reset, all, put, blank };
 }

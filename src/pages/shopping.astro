@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/bottles.css';
+import '../styles/shopping.css';
+---
+
+<Base title="Shopping list" description="Owner tools: what the bar is low on." noindex>
+  <div class="container container--narrow sl">
+    <header class="page-head">
+      <p class="eyebrow">Owner</p>
+      <h1>Shopping list</h1>
+      <p class="lede" data-sl-lede>Bottles land here when they run low. Tap Got it and they go on the shelf.</p>
+    </header>
+
+    <div data-sl-gate></div>
+
+    <div data-sl hidden>
+      <form class="sl-add" data-sl-add>
+        <div class="field sl-add__what">
+          <label for="sl-label">Add something</label>
+          <input class="input" id="sl-label" list="sl-bottles" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Limes, tonic, a bottle" />
+        </div>
+        <div class="field sl-add__qty">
+          <label for="sl-qty">How many</label>
+          <input class="input" id="sl-qty" type="number" inputmode="numeric" min="1" max="24" value="1" />
+        </div>
+        <button class="btn btn--primary" type="submit">Add</button>
+        <datalist id="sl-bottles"></datalist>
+      </form>
+
+      <div data-sl-lines tabindex="-1"></div>
+      <div data-sl-bought></div>
+
+      <details class="sl-keep" data-sl-keep>
+        <summary><span>What to keep on hand</span> <span class="muted" data-sl-watched></span></summary>
+        <p class="muted">Below this number, a bottle goes on the list. An open bottle counts until it is down to a quarter.</p>
+        <div data-sl-targets></div>
+      </details>
+    </div>
+    <p class="visually-hidden" aria-live="polite" data-sl-live></p>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/shopping';
+</script>

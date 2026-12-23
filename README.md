@@ -17,6 +17,7 @@ site. Every drink, tonight's menu and the open / closed status come live from th
 | `/featured/` | Owner only: queue the drink of the week by start date, with a line or two about each (linked from the owner menu). Each runs seven days or until the next one starts |
 | `/print/` | Bar staff: printable menu card, table tent and QR cards for a party or tonight's menu, plus a prep sheet for the owner. `?m=<party>` picks the party |
 | `/bottles/` | Owner only: every bottle, how full it is, its photo and its Bar Assistant ingredient (linked from the owner menu) |
+| `/shopping/` | Owner only: what to buy, by store section. Bottles below what you want on hand land on it by themselves; Got it puts them on the shelf |
 | `/next-bottle/` | Owner: which bottle (or pair, or next three) adds the most cocktails, from our recipes or the bar books, plus a "what if" box. Friends and staff get a five-bottle "What to bring" list. Guests get nothing |
 | `/stats/` | Owner only: nightly stats, CSV export and tab management (linked from the owner menu) |
 
@@ -102,6 +103,16 @@ not counted, not linked, or disagree with Bar Assistant. Bar Assistant still dec
 only asks whether to mark its ingredient out. `/shelf/` leaves out finished bottles and any with "Show it on the public
 shelf page" off. Photos are shrunk to 1000 px in the browser before they are sent, and sit on a warm light with
 `mix-blend-mode: multiply`, so a white background disappears.
+
+## Shopping list
+
+`/shopping/` (owner) is made for a phone at the store. Set **What to keep on hand** at the bottom (or on a bottle's own page) and a
+bottle goes on the list when it drops below that; the open one counts until it is down to a quarter. **Got it** adds it to the
+shelf and clears the line, and **Undo** takes that back for a day. A spirit, liqueur, wine or bitters we had no record of becomes a
+new bottle, hidden from `/shelf/` until its brand and size are filled in. Best next bottle has an Add button on every suggestion.
+
+A tap sends an id that is reused when it has to be sent again (`taps` in `src/scripts/shopping.ts`), so bad store wifi can't buy
+a bottle twice. Section names are `SECTIONS` in `src/lib/shopping.ts`; the ids are in streeter-api's `src/shopping.ts`.
 
 ## Party QR codes
 

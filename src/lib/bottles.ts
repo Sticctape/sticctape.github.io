@@ -45,6 +45,8 @@ export interface Bottle extends ShelfBottle {
   suggestion: { id: number; name: string } | null;
   /** The change to Bar Assistant's stock worth asking about. */
   offer: 'in' | 'out' | null;
+  /** How many to keep on hand; below it, it goes on the shopping list. Null: not watched. */
+  target: number | null;
   price_cents: number | null;
   bought_on: string | null;
   upc: string | null;
@@ -65,6 +67,7 @@ export interface BottleBody {
   abv: number | null;
   size_ml: number;
   spares: number;
+  target?: number | null;
   listed: boolean;
   ingredient_id?: number | null;
   price_cents: number | null;
