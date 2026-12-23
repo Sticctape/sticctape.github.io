@@ -8,12 +8,12 @@ import { cartItems, onCart } from '../lib/cart';
 import { addToRound, tweakDrink } from '../lib/cart-ui';
 import { canOrder, canSeeSpecs, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
+import { sharePreview, slugFrom } from '../lib/share-preview';
 import type { Bar, Cocktail, Ingredient, MenuItem } from '../lib/types';
 
 const host = $('[data-detail]')!;
 const crumb = $('[data-crumb]')!;
-const slug = (new URLSearchParams(location.search).get('s') ?? '').trim().toLowerCase();
-const SLUG_RE = /^[a-z0-9-]{1,120}$/;
+const slug = slugFrom(new URLSearchParams(location.search));
 
 let cocktail: Cocktail | null = null;
 let batch: HTMLElement | null = null; // built once per load, so a bar status change does not reset it
@@ -36,14 +36,15 @@ function amount(i: Ingredient) {
   return `${a}${max}${i.units ? ` ${i.units}` : ''}`;
 }
 
+// The same words the Worker puts in the page for link previews (worker/index.ts), for when it could not.
 function setMeta(c: Cocktail) {
-  document.title = `${c.name} | ${site.name}`;
-  const desc = c.description || `${c.name}: ${c.ingredients.map(i => i.name).join(', ')}.`;
-  document.querySelector('meta[name="description"]')?.setAttribute('content', desc);
-  document.querySelector('meta[property="og:title"]')?.setAttribute('content', c.name);
-  document.querySelector('meta[property="og:description"]')?.setAttribute('content', desc);
-  document.querySelector('meta[property="og:url"]')?.setAttribute('content', `${site.url}/cocktail/?s=${encodeURIComponent(c.slug)}`);
-  document.querySelector('link[rel="canonical"]')?.setAttribute('href', `${site.url}/cocktail/?s=${encodeURIComponent(c.slug)}`);
+  const p = sharePreview(c);
+  document.title = p.pageTitle;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', p.description);
+  document.querySelector('meta[property="og:title"]')?.setAttribute('content', p.title);
+  document.querySelector('meta[property="og:description"]')?.setAttribute('content', p.description);
+  document.querySelector('meta[property="og:url"]')?.setAttribute('content', p.url);
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', p.url);
   crumb.textContent = c.name;
 }
 
@@ -136,7 +137,7 @@ function render() {
 }
 
 async function load() {
-  if (!SLUG_RE.test(slug)) {
+  if (!slug) {
     host.replaceChildren(stateBlock('empty', 'Pick a cocktail', 'Choose a drink from the library to see it here.', { label: 'Open the library', onClick: () => location.assign('/cocktails/') }));
     host.setAttribute('aria-busy', 'false');
     return;
