@@ -37,6 +37,8 @@ export interface Bottle extends ShelfBottle {
   level_ml: number | null;
   spares: number;
   counted_at: string | null;
+  /** Drinks poured since it was last counted. Above 0, `level_ml` is the countdown's estimate. */
+  pours: number;
   listed: boolean;
   /** `in_stock` is null when Bar Assistant could not be asked; `missing` when the ingredient was deleted there. */
   ingredient: { id: number; name: string; in_stock: boolean | null; missing: boolean } | null;
@@ -85,17 +87,32 @@ export function byKind<T extends { kind: string }>(bottles: T[]) {
 export const quarters = (b: Pick<Bottle, 'level_ml' | 'size_ml'>) =>
   b.level_ml === null ? null : b.level_ml === 0 ? 0 : Math.max(1, Math.round(4 * b.level_ml / b.size_ml));
 
+/** "about 40% left", in steps of 5 because no free pour is more exact than that. */
+export function leftText(b: Pick<Bottle, 'level_ml' | 'size_ml'>) {
+  if (b.level_ml === null) return 'not counted yet';
+  if (b.level_ml === 0) return 'should be empty';
+  const pct = Math.round(20 * b.level_ml / b.size_ml) * 5;
+  return pct < 5 ? 'nearly empty' : `about ${pct}% left`;
+}
+
+/** What the recount page asks about: bottles poured from since the last count, most drinks first, then never counted ones. */
+export function toRecount<T extends Pick<Bottle, 'pours' | 'level_ml' | 'ingredient'>>(bottles: T[]) {
+  return [...bottles.filter(b => b.pours > 0).sort((a, b) => b.pours - a.pours), ...bottles.filter(b => b.level_ml === null && b.ingredient)];
+}
+
 const withPhoto = <T extends ShelfBottle>(b: T): T => ({ ...b, photo: photo(b.photo) });
 const path = (id: string, rest = '') => `/bottles/${encodeURIComponent(id)}${rest}`;
 const one = (p: Promise<{ bottle: Bottle }>) => p.then(r => withPhoto(r.bottle));
 
 export const getShelf = (signal?: AbortSignal) => api<{ bottles: ShelfBottle[] }>('/shelf', { signal, auth: false }).then(r => r.bottles.map(withPhoto));
-export const listBottles = (signal?: AbortSignal) => api<OwnerShelf>('/bottles', { signal }).then(r => ({ ...r, bottles: r.bottles.map(withPhoto) }));
+export const listBottles = (signal?: AbortSignal) => api<OwnerShelf>('/bottles', { signal }).then(r => ({ ...r, bottles: r.bottles.map(b => withPhoto({ ...b, pours: b.pours ?? 0 })) }));
 export const listIngredients = (signal?: AbortSignal) => api<{ ingredients: { id: number; name: string }[] }>('/bottles/ingredients', { signal }).then(r => r.ingredients);
 export const createBottle = (body: BottleBody) => one(api('/bottles', { method: 'POST', body }));
 export const saveBottle = (id: string, version: number, body: Partial<BottleBody>) => one(api(path(id), { method: 'PATCH', body: { ...body, version } }));
 export const deleteBottle = (id: string) => api<{ ok: true }>(path(id), { method: 'DELETE' });
 export const setLevel = (id: string, level: number) => one(api(path(id, '/level'), { method: 'POST', body: { level } }));
+/** The countdown's level looks right: starts its count over without changing it. */
+export const confirmLevel = (id: string) => one(api(path(id, '/level'), { method: 'POST', body: { confirm: true } }));
 export const openSpare = (id: string) => one(api(path(id, '/level'), { method: 'POST', body: { open_spare: true } }));
 export const markStock = (id: string, in_stock: boolean) => one(api(path(id, '/stock'), { method: 'POST', body: { in_stock } }));
 export const uploadPhoto = (id: string, blob: Blob) => one(api(path(id, '/photo'), { method: 'POST', body: blob }));

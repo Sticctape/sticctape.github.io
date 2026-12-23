@@ -52,7 +52,7 @@ export function createBottles() {
     photos = new Map();
     for (const i of INGREDIENTS) i.in_stock = i.name !== 'Mezcal';
     bottles = SEED.map(([brand, name, kind, style, abv, size_ml, q, spares, ingredient_id, look], n) => {
-      const b = { id: id(), brand, name, kind, style, abv, photo: null, size_ml, level_ml: q === null ? null : size_ml * q / 4, spares, counted_at: q === null ? null : at(),
+      const b = { id: id(), brand, name, kind, style, abv, photo: null, size_ml, level_ml: q === null ? null : size_ml * q / 4, spares, counted_at: q === null ? null : at(), pours: q === null ? 0 : [4, 0, 0, 2, 0, 9, 0, 0, 0, 0, 0, 5, 3, 6][n] ?? 0,
         listed: brand !== 'Black Tide', ingredient_id, price_cents: 1999 + n * 350, bought_on: null, upc: null, notes: null, legacy_id: null, target: n < 12 && n !== 1 ? (n === 0 ? 2 : 1) : null, version: 1, updated_at: at() };
       if (n !== 14) setPhoto(b, Buffer.from(drawing(look, n)), 'image/svg+xml');
       return b;
@@ -102,7 +102,7 @@ export function createBottles() {
       return send(status, { bottle: view(b) });
     };
     if (path === '/bottles' && method === 'POST') {
-      return save({ id: id(), style: null, abv: null, photo: null, level_ml: null, counted_at: null, spares: 0, listed: true, ingredient_id: null, price_cents: null, bought_on: null, upc: null, notes: null, legacy_id: null, version: 0 }, await body(), 201);
+      return save({ id: id(), style: null, abv: null, photo: null, level_ml: null, counted_at: null, pours: 0, spares: 0, listed: true, ingredient_id: null, price_cents: null, bought_on: null, upc: null, notes: null, legacy_id: null, version: 0 }, await body(), 201);
     }
     const m = /^\/bottles\/([A-F0-9]{10})(?:\/(level|stock|photo))?$/.exec(path);
     const b = m && bottles.find(x => x.id === m[1]);
@@ -115,12 +115,17 @@ export function createBottles() {
     }
     if (!m[2] && method === 'DELETE') { bottles = bottles.filter(x => x !== b); return send(200, { ok: true }); }
     if (m[2] === 'level' && method === 'POST') {
-      const { level, open_spare } = await body();
+      const { level, open_spare, confirm } = await body();
+      if (confirm) {
+        if (b.level_ml === null) return fail(409, 'not_counted', 'Nobody has counted this bottle yet');
+        Object.assign(b, { pours: 0, counted_at: at() });
+        return done();
+      }
       if (open_spare) {
         if (!b.spares || b.level_ml !== 0) return fail(409, 'no_spare', 'There is no spare to open');
         b.spares--;
       }
-      Object.assign(b, { level_ml: open_spare ? b.size_ml : b.size_ml * level / 4, counted_at: at(), version: b.version + 1 });
+      Object.assign(b, { pours: 0, level_ml: open_spare ? b.size_ml : b.size_ml * level / 4, counted_at: at(), version: b.version + 1 });
       return done();
     }
     if (m[2] === 'stock' && method === 'POST') {
