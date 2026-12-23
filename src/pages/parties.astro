@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/party.css';
+
+const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>';
+---
+
+<Base title="Party menus" description="Owner tools: build themed menus and switch them on for a party." noindex>
+  <div class="container pm">
+    <header class="page-head" data-pm-head>
+      <p class="eyebrow">Owner</p>
+      <h1>Party menus</h1>
+      <p class="lede">Build a menu ahead of time, then switch it on for the night. Switch it off and the regular menu comes back.</p>
+    </header>
+    <div data-pm></div>
+    <p class="visually-hidden" aria-live="polite" data-pm-live></p>
+  </div>
+
+  <dialog class="modal modal--wide" id="picker-dialog" aria-labelledby="picker-title">
+    <div class="modal__panel pm-picker">
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="picker-title">Add drinks</h2>
+      <form class="pm-picker__search" role="search" data-picker-form>
+        <label class="visually-hidden" for="picker-q">Search the library by name</label>
+        <input class="input" type="search" id="picker-q" placeholder="Search the library" autocomplete="off" maxlength="80" />
+        <label class="switch"><input type="checkbox" role="switch" id="picker-stock" /> In stock only</label>
+      </form>
+      <div class="pm-picker__results" data-picker-results></div>
+      <div class="modal__actions"><button class="btn btn--primary" type="button" data-close>Done</button></div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="qr-dialog" aria-labelledby="qr-title">
+    <div class="modal__panel">
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="qr-title" data-qr-title>QR code</h2>
+      <p class="modal__lede" data-qr-note></p>
+      <div class="pm-qr" data-qr></div>
+      <p class="pm-qr__url" data-qr-url></p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" type="button" data-qr-copy>Copy link</button>
+        <button class="btn btn--primary" type="button" data-qr-png>Download PNG</button>
+      </div>
+    </div>
+  </dialog>
+</Base>
+
+<script>
+  import '../scripts/parties';
+</script>

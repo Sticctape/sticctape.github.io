@@ -1,0 +1,546 @@
+// /parties/ (owner): build party menus, switch one on, and get its QR code.
+// The address says what is open: /parties/ is the list, #new a new party, #<id> an existing one.
+import { listCocktails } from '../lib/api';
+import { cocktailUrl, ingredientLine } from '../lib/cards';
+import { openDialog, setupDialog } from '../lib/dialogs';
+import { $, drinkImage, h, stateBlock, toast } from '../lib/dom';
+import { THEMES, partyDates, partyIsPast, partyUrl } from '../lib/party';
+import {
+  createParty, deleteParty, getParty, listParties, saveParty, setPartyLive, type Party, type PartyBody, type PartyDrink, type PartySummary,
+} from '../lib/party-api';
+import { qrPng, qrSvg } from '../lib/qr';
+import { confirmAction, downloadObjectUrl, errCode, staffError } from '../lib/queue-ui';
+import { getSession, onSessionChange } from '../lib/session';
+import { openSignIn } from '../lib/signin';
+import type { Cocktail, PartyTheme } from '../lib/types';
+
+// Same limits as streeter-api (src/parties.ts).
+const NAME_MAX = 60;
+const TAGLINE_MAX = 140;
+const SECTION_MAX = 40;
+const BLURB_MAX = 160;
+const SLUG_MAX = 40;
+const MAX_SECTIONS = 10;
+const MAX_DRINKS = 40;
+
+const host = $('[data-pm]')!;
+const head = $('[data-pm-head]')!;
+const live = $('[data-pm-live]')!;
+const isOwner = () => getSession()?.role === 'owner';
+const on = (fn: () => void) => fn as EventListener;
+
+type DraftSection = { name: string; items: PartyDrink[] };
+interface Draft {
+  saved: Party | null; // null: not created yet
+  name: string;
+  slug: string;
+  slugTouched: boolean;
+  tagline: string;
+  theme: PartyTheme;
+  starts_on: string;
+  ends_on: string;
+  listed: boolean;
+  sections: DraftSection[];
+}
+
+let draft: Draft | null = null;
+let dirty = false;
+let ctl: AbortController | null = null;
+
+// ---------------------------------------------------------------- navigation
+
+function go(hash: string) {
+  if (location.hash.slice(1) === hash) void route();
+  else location.hash = hash;
+}
+
+let shown = '';
+async function route() {
+  const to = location.hash.slice(1);
+  if (dirty && to !== shown) {
+    const leave = await confirmAction({ title: 'Leave without saving?', body: 'Your changes to this party will be lost.', ok: 'Leave', cancel: 'Keep editing', danger: true });
+    if (!leave) {
+      history.replaceState(null, '', shown ? `#${shown}` : location.pathname);
+      return;
+    }
+  }
+  shown = to;
+  setDirty(false);
+  draft = null;
+  head.hidden = !!to;
+  ctl?.abort();
+  ctl = new AbortController();
+  if (!isOwner()) {
+    head.hidden = false;
+    host.replaceChildren(stateBlock('empty', 'Owner only', 'Sign in with the owner password.', { label: 'Sign in', onClick: () => openSignIn() }));
+    return;
+  }
+  if (to === 'new') {
+    openEditor(null);
+    return;
+  }
+  host.replaceChildren(stateBlock('loading', 'Loading...'));
+  try {
+    if (to) openEditor(await getParty(to, ctl.signal));
+    else renderList(await listParties(ctl.signal));
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') return;
+    host.replaceChildren(stateBlock('error', 'Could not load', staffError(err), { label: 'Try again', onClick: () => void route() }));
+  }
+}
+
+function setDirty(d: boolean) {
+  dirty = d;
+  const save = $<HTMLButtonElement>('[data-save]', host);
+  const state = $('[data-save-state]', host);
+  if (save) save.disabled = !d;
+  if (state) state.textContent = d ? 'Unsaved changes' : draft?.saved ? 'Saved' : '';
+}
+
+// ---------------------------------------------------------------- list
+
+const drinksLabel = (n: number) => `${n} drink${n === 1 ? '' : 's'}`;
+
+function badge(p: PartySummary) {
+  if (p.live) return h('span', { class: 'badge badge--ok' }, 'Tonight\'s menu');
+  return h('span', { class: 'badge badge--muted' }, p.listed ? 'Guests can preview' : 'Hidden');
+}
+
+function renderList(parties: PartySummary[]) {
+  const add = h('button', { class: 'btn btn--primary', type: 'button', onclick: on(() => go('new')) }, 'New party');
+  if (!parties.length) {
+    host.replaceChildren(stateBlock('empty', 'No parties yet', 'Pick a look, add drinks from the library, and switch it on when the doors open.', { label: 'New party', onClick: () => go('new') }));
+    return;
+  }
+  host.replaceChildren(
+    h('div', { class: 'pm-list__top' }, add),
+    h('ul', { class: 'pm-list' }, ...parties.map(p => h('li', { class: `pm-row theme-${p.theme}${p.live ? ' is-live' : ''}` },
+      h('div', { class: 'pm-row__main' },
+        h('h2', { class: 'pm-row__name' }, h('a', { href: `#${p.id}` }, p.name)),
+        h('p', { class: 'pm-row__meta' }, [partyDates(p), drinksLabel(p.drinks)].filter(Boolean).join(' · ')),
+        badge(p),
+        p.live && partyIsPast(p) ? h('p', { class: 'pm-warn' }, 'The date has passed, but this is still tonight\'s menu.') : null,
+      ),
+      h('div', { class: 'pm-row__actions' },
+        h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => showQr(p)) }, 'QR code'),
+        h('a', { class: 'btn btn--sm', href: `/menu/?m=${encodeURIComponent(p.slug)}` }, 'Preview'),
+        liveButton(p, 'btn--sm', renderList)),
+    ))));
+}
+
+function liveButton(p: PartySummary, cls: string, done: (parties: PartySummary[]) => void) {
+  const b: HTMLButtonElement = h('button', {
+    class: `btn ${cls}${p.live ? '' : ' btn--primary'}`, type: 'button', disabled: !p.live && !p.drinks,
+    onclick: on(async () => {
+      b.disabled = true;
+      const parties = await switchLive(p).catch(err => { toast(staffError(err), 'error'); return null; });
+      b.disabled = false;
+      if (parties) done(parties);
+    }),
+  }, p.live ? 'Switch off' : 'Switch on');
+  return b;
+}
+
+/** Asks first, naming what changes for guests. Resolves to the new list, or null if called off. */
+async function switchLive(p: PartySummary): Promise<PartySummary[] | null> {
+  if (p.live) {
+    if (!await confirmAction({ title: 'Switch it off?', body: `Bar Assistant's regular menu takes over from ${p.name}. Drinks already ordered stay in the queue.`, ok: 'Switch off' })) return null;
+  } else {
+    const [party, all] = await Promise.all([getParty(p.id), listParties()]);
+    const drinks = party.sections.flatMap(s => s.items);
+    const out = drinks.filter(i => i.in_stock === false).map(i => i.name);
+    const gone = drinks.filter(i => i.missing).map(i => i.name);
+    const other = all.find(x => x.live && x.id !== p.id);
+    const body = [
+      `Guests see and order from ${p.name} until you switch it off.`,
+      other ? `It replaces ${other.name}.` : '',
+      out.length ? `Not in stock according to Bar Assistant: ${out.join(', ')}.` : '',
+      gone.length ? `No longer in the library, so guests won't see: ${gone.join(', ')}.` : '',
+      party.stock_checked ? '' : 'Bar Assistant can\'t be reached, so stock was not checked.',
+    ].filter(Boolean).join(' ');
+    if (!await confirmAction({ title: 'Make this tonight\'s menu?', body, ok: 'Switch on' })) return null;
+  }
+  const parties = await setPartyLive(p.id, !p.live);
+  toast(p.live ? `${p.name} is off. The regular menu is back.` : `${p.name} is tonight's menu.`, 'success');
+  return parties;
+}
+
+// ---------------------------------------------------------------- QR code
+
+function showQr(p: Pick<PartySummary, 'name' | 'slug' | 'live' | 'listed'>) {
+  const dialog = $<HTMLDialogElement>('#qr-dialog')!;
+  const url = partyUrl(p.slug);
+  $('[data-qr-title]', dialog)!.textContent = p.name;
+  $('[data-qr-note]', dialog)!.textContent = p.live || p.listed
+    ? 'Opens this menu with the sign-in box up. Guests still type the party password.'
+    : 'This party is hidden, so guests who scan this now see nothing. It works once you switch the party on or let guests preview it.';
+  $('[data-qr]', dialog)!.replaceChildren(qrSvg(url, `QR code for ${url}`));
+  $('[data-qr-url]', dialog)!.textContent = url;
+  $<HTMLButtonElement>('[data-qr-copy]', dialog)!.onclick = () => {
+    navigator.clipboard.writeText(url).then(() => toast('Link copied', 'success'), () => toast('Could not copy. Select the link instead.', 'error'));
+  };
+  $<HTMLButtonElement>('[data-qr-png]', dialog)!.onclick = () => {
+    qrPng(url).then(b => downloadObjectUrl(URL.createObjectURL(b), `${p.slug}-qr.png`), () => toast('Could not draw the QR code', 'error'));
+  };
+  openDialog(dialog);
+}
+
+// ---------------------------------------------------------------- editor
+
+const slugify = (name: string) => name.normalize('NFKD').replace(/[\u0300-\u036f'\u2019]/g, '').toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').slice(0, SLUG_MAX).replace(/^-+|-+$/g, '');
+
+function openEditor(p: Party | null) {
+  draft = {
+    saved: p,
+    name: p?.name ?? '',
+    slug: p?.slug ?? '',
+    slugTouched: !!p,
+    tagline: p?.tagline ?? '',
+    theme: p?.theme ?? 'house',
+    starts_on: p?.starts_on ?? '',
+    ends_on: p?.ends_on ?? '',
+    listed: p?.listed ?? false,
+    sections: p ? p.sections.map(s => ({ name: s.name, items: [...s.items] })) : [{ name: 'On the menu', items: [] }],
+  };
+  renderEditor();
+  setDirty(false);
+}
+
+const drinkCount = () => draft!.sections.reduce((n, s) => n + s.items.length, 0);
+
+function field(id: string, label: string, input: HTMLElement, hint?: string) {
+  input.id = id;
+  if (hint) input.setAttribute('aria-describedby', `${id}-hint`);
+  return h('div', { class: 'field' }, h('label', { for: id }, label), input, hint ? h('p', { class: 'hint', id: `${id}-hint` }, hint) : null);
+}
+
+function textInput(value: string, max: number, set: (v: string) => void, attrs: Record<string, string> = {}) {
+  const i: HTMLInputElement = h('input', { class: 'input', maxlength: max, autocomplete: 'off', ...attrs, oninput: on(() => { set(i.value); setDirty(true); }) });
+  i.value = value;
+  return i;
+}
+
+function renderEditor() {
+  const d = draft!;
+  const p = d.saved;
+  const slug = textInput(d.slug, SLUG_MAX, v => { d.slug = v; d.slugTouched = true; }, { spellcheck: 'false', autocapitalize: 'none' });
+  const name = textInput(d.name, NAME_MAX, v => {
+    d.name = v;
+    if (!d.slugTouched) slug.value = d.slug = slugify(v);
+  });
+  const date = (value: string, set: (v: string) => void) => textInput(value, 10, set, { type: 'date' });
+  const listed: HTMLInputElement = h('input', { type: 'checkbox', role: 'switch', onchange: on(() => { d.listed = listed.checked; setDirty(true); }) });
+  listed.checked = d.listed;
+
+  host.replaceChildren(h('form', { class: 'pm-edit', novalidate: true, onsubmit: ((e: Event) => { e.preventDefault(); void save(); }) as EventListener },
+    h('div', { class: 'pm-edit__top' },
+      h('a', { class: 'btn btn--ghost btn--sm', href: '#' }, 'All parties'),
+      h('h1', { class: 'pm-edit__title' }, p ? p.name : 'New party'),
+      p ? badge(p) : null,
+      p ? h('div', { class: 'pm-edit__actions' },
+        h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => showQr(p)) }, 'QR code'),
+        h('a', { class: 'btn btn--sm', href: `/menu/?m=${encodeURIComponent(p.slug)}` }, 'Preview'),
+        h('button', { class: `btn btn--sm${p.live ? '' : ' btn--primary'}`, type: 'button', 'data-live-btn': true, onclick: on(() => void toggleFromEditor()) }, p.live ? 'Switch off' : 'Switch on'),
+      ) : null),
+
+    h('section', { class: 'pm-panel', 'aria-label': 'Details' },
+      h('div', { class: 'pm-fields' },
+        field('pm-name', 'Name', name),
+        field('pm-slug', 'Link', slug, p ? 'Changing this breaks QR codes you already printed.' : 'The end of the address in the QR code. Lowercase letters, numbers and hyphens.'),
+        field('pm-tagline', 'Tagline', textInput(d.tagline, TAGLINE_MAX, v => { d.tagline = v; }), 'One line under the name. Optional.'),
+        h('div', { class: 'pm-dates' },
+          field('pm-from', 'Date', date(d.starts_on, v => { d.starts_on = v; })),
+          field('pm-to', 'Last day (optional)', date(d.ends_on, v => { d.ends_on = v; }))),
+      ),
+      h('fieldset', { class: 'pm-themes' }, h('legend', { class: 'label' }, 'Look'),
+        h('div', { class: 'pm-themes__row' }, ...THEMES.map(t => {
+          const r: HTMLInputElement = h('input', { type: 'radio', name: 'theme', value: t.id, class: 'visually-hidden', onchange: on(() => { d.theme = t.id; setDirty(true); }) });
+          r.checked = d.theme === t.id;
+          return h('label', { class: `pm-theme theme-${t.id}` }, r, h('span', { class: 'pm-theme__art', 'aria-hidden': 'true' }, 'Aa'), h('span', {}, t.label));
+        }))),
+      h('label', { class: 'switch' }, listed, 'Let guests preview it before the party'),
+    ),
+
+    h('section', { class: 'pm-sections', 'aria-label': 'Menu' }),
+    h('p', { class: 'form-error', role: 'alert', 'data-edit-error': true }),
+    h('div', { class: 'pm-save' },
+      h('span', { class: 'muted', 'data-save-state': true }),
+      p ? h('button', { class: 'btn btn--danger', type: 'button', onclick: on(() => void remove()) }, 'Delete') : null,
+      h('button', { class: 'btn btn--primary', type: 'submit', 'data-save': true }, p ? 'Save' : 'Create party')),
+  ));
+  renderSections();
+}
+
+/** Redraws the sections after drinks or sections moved. `focus` is the data-k of the control to return to. */
+function renderSections(focus?: string) {
+  const d = draft!;
+  const box = $('.pm-sections', host)!;
+  const full = drinkCount() >= MAX_DRINKS;
+  box.replaceChildren(
+    h('div', { class: 'pm-sections__head' }, h('h2', {}, 'Menu'), h('span', { class: 'muted' }, `${drinkCount()} of ${MAX_DRINKS} drinks`)),
+    ...(d.saved && !d.saved.stock_checked ? [h('p', { class: 'notice notice--warn' }, 'Bar Assistant can\'t be reached, so stock isn\'t checked and new drinks can\'t be added.')] : []),
+    ...d.sections.map((s, n) => sectionBlock(s, n, full)),
+    h('button', { class: 'btn', type: 'button', disabled: d.sections.length >= MAX_SECTIONS, onclick: on(() => {
+      d.sections.push({ name: '', items: [] });
+      changed(`sn-${d.sections.length - 1}`);
+    }) }, 'Add section'),
+  );
+  if (!focus) return;
+  const target = $<HTMLButtonElement>(`[data-k="${focus}"]`, box);
+  // The top drink can't go further up: land on its "down" button instead, and the other way round.
+  const other = target?.disabled ? $<HTMLButtonElement>(`[data-k="${focus.replace(/^(up|down)/, m => (m === 'up' ? 'down' : 'up'))}"]`, box) : null;
+  (other ?? target)?.focus();
+}
+
+function changed(focus?: string, say?: string) {
+  setDirty(true);
+  renderSections(focus);
+  if (say) live.textContent = say;
+}
+
+function moveBtn(dir: 'up' | 'down', key: string, label: string, disabled: boolean, fn: () => void) {
+  return h('button', { class: 'icon-btn icon-btn--sm icon-btn--move', type: 'button', 'data-k': `${dir}${key}`, 'aria-label': label, disabled, onclick: on(fn) }, dir === 'up' ? '\u2191' : '\u2193');
+}
+
+function sectionBlock(s: DraftSection, n: number, full: boolean) {
+  const d = draft!;
+  const title = s.name || `section ${n + 1}`;
+  const move = (by: number) => {
+    d.sections.splice(n + by, 0, ...d.sections.splice(n, 1));
+    changed(`${by < 0 ? 'up' : 'down'}-s-${n + by}`, `${title} moved to position ${n + by + 1}`);
+  };
+  return h('div', { class: 'pm-section', role: 'group', 'aria-label': title },
+    h('div', { class: 'pm-section__head' },
+      textInput(s.name, SECTION_MAX, v => { s.name = v; }, { 'aria-label': `Name of section ${n + 1}`, placeholder: 'Section name', 'data-k': `sn-${n}` }),
+      moveBtn('up', `-s-${n}`, `Move ${title} up`, n === 0, () => move(-1)),
+      moveBtn('down', `-s-${n}`, `Move ${title} down`, n === d.sections.length - 1, () => move(1)),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', 'aria-label': `Remove ${title}`, onclick: on(async () => {
+        if (s.items.length && !await confirmAction({ title: `Remove ${title}?`, body: `Its ${drinksLabel(s.items.length)} come off this menu too.`, ok: 'Remove', danger: true })) return;
+        d.sections.splice(d.sections.indexOf(s), 1);
+        changed(undefined, `${title} removed`);
+      }) }, 'Remove')),
+    s.items.length
+      ? h('ol', { class: 'pm-drinks' }, ...s.items.map((i, k) => drinkRow(i, n, k)))
+      : h('p', { class: 'muted pm-empty' }, 'No drinks here yet.'),
+    h('button', { class: 'btn btn--sm', type: 'button', disabled: full, 'data-k': `add-${n}`, onclick: on(() => openPicker(s)) }, 'Add drinks'),
+  );
+}
+
+/** Up from the top of a section goes to the bottom of the one before it, and the other way round. */
+function moveDrink(n: number, k: number, by: -1 | 1) {
+  const { sections } = draft!;
+  const from = sections[n]!;
+  const inside = k + by >= 0 && k + by < from.items.length;
+  const toN = inside ? n : n + by;
+  const to = sections[toN]!;
+  const [drink] = from.items.splice(k, 1);
+  const at = inside ? k + by : by < 0 ? to.items.length : 0;
+  to.items.splice(at, 0, drink!);
+  changed(`${by < 0 ? 'up' : 'down'}-d-${toN}-${at}`, `${drink!.name} is now ${at + 1} of ${to.items.length} in ${to.name || `section ${toN + 1}`}`);
+}
+
+function drinkRow(i: PartyDrink, n: number, k: number) {
+  const { sections } = draft!;
+  const first = n === 0 && k === 0;
+  const last = n === sections.length - 1 && k === sections[n]!.items.length - 1;
+  return h('li', { class: 'pm-drink' },
+    h('div', { class: 'pm-drink__pic' }, drinkImage(i.thumb, '')),
+    h('div', { class: 'pm-drink__main' },
+      h('div', { class: 'pm-drink__name' },
+        h('a', { href: cocktailUrl(i.slug), target: '_blank', rel: 'noopener' }, i.name),
+        i.missing ? h('span', { class: 'badge badge--warn' }, 'Not in the library anymore') : null,
+        i.in_stock === false ? h('span', { class: 'badge badge--warn' }, 'Out of stock') : null),
+      textInput(i.blurb ?? '', BLURB_MAX, v => { i.blurb = v; }, { class: 'input input--sm', 'aria-label': `Blurb for ${i.name}`, placeholder: 'One line for the menu (optional)' })),
+    h('div', { class: 'pm-drink__actions' },
+      moveBtn('up', `-d-${n}-${k}`, `Move ${i.name} up`, first, () => moveDrink(n, k, -1)),
+      moveBtn('down', `-d-${n}-${k}`, `Move ${i.name} down`, last, () => moveDrink(n, k, 1)),
+      h('button', { class: 'icon-btn icon-btn--sm icon-btn--quiet', type: 'button', 'aria-label': `Remove ${i.name}`, onclick: on(() => {
+        sections[n]!.items.splice(k, 1);
+        changed(`add-${n}`, `${i.name} removed`);
+      }) }, '\u00d7')),
+  );
+}
+
+// ---------------------------------------------------------------- save, delete, switch on
+
+function editError(message: string, retry?: { label: string; onClick: () => void }) {
+  const el = $('[data-edit-error]', host);
+  if (!el) return;
+  el.replaceChildren(message, ...(retry ? [' ', h('button', { class: 'linkish', type: 'button', onclick: on(retry.onClick) }, retry.label)] : []));
+}
+
+function draftBody(d: Draft): PartyBody | string {
+  if (!d.name.trim()) return 'Give the party a name.';
+  if (d.sections.some(s => !s.name.trim())) return 'Every section needs a name.';
+  return {
+    name: d.name, theme: d.theme, listed: d.listed,
+    ...(d.slug ? { slug: d.slug } : {}),
+    tagline: d.tagline.trim() || null,
+    starts_on: d.starts_on || null,
+    ends_on: d.ends_on || null,
+    sections: d.sections.map(s => ({ name: s.name, items: s.items.map(i => ({ slug: i.slug, blurb: i.blurb?.trim() || null })) })),
+  };
+}
+
+/** Resolves to the saved party, or null with the reason shown. */
+async function save(): Promise<Party | null> {
+  const d = draft;
+  const btn = $<HTMLButtonElement>('[data-save]', host);
+  if (!d || !btn || btn.disabled) return null;
+  const body = draftBody(d);
+  if (typeof body === 'string') {
+    editError(body);
+    return null;
+  }
+  editError('');
+  // Nothing may be typed into a form that is about to be replaced by the saved version.
+  const form = $('.pm-edit', host)!;
+  form.inert = true;
+  btn.textContent = 'Saving...';
+  try {
+    const p = d.saved ? await saveParty(d.saved.id, d.saved.version, body) : await createParty(body);
+    if (draft !== d) return p;
+    shown = p.id;
+    history.replaceState(null, '', `#${p.id}`);
+    openEditor(p);
+    toast(p.live ? 'Saved. Guests see it within half a minute.' : 'Saved', 'success');
+    return p;
+  } catch (err) {
+    form.inert = false;
+    btn.textContent = d.saved ? 'Save' : 'Create party';
+    if (errCode(err) === 'stale') editError(staffError(err), { label: 'Reload (drops your changes)', onClick: () => { dirty = false; void route(); } });
+    else editError(staffError(err));
+    return null;
+  }
+}
+
+async function toggleFromEditor() {
+  let p = draft?.saved;
+  if (!p) return;
+  if (dirty) {
+    p = await save();
+    if (!p) return;
+  }
+  const btn = $<HTMLButtonElement>('[data-live-btn]', host);
+  if (btn) btn.disabled = true;
+  try {
+    if (await switchLive(p)) openEditor(await getParty(p.id));
+  } catch (err) {
+    toast(staffError(err), 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function remove() {
+  const p = draft?.saved;
+  if (!p) return;
+  if (!await confirmAction({ title: `Delete ${p.name}?`, body: 'The menu and its QR code stop working. This can\'t be undone.', ok: 'Delete', danger: true })) return;
+  try {
+    await deleteParty(p.id);
+    dirty = false;
+    toast(`${p.name} deleted`, 'success');
+    go('');
+  } catch (err) {
+    editError(staffError(err));
+  }
+}
+
+// ---------------------------------------------------------------- drink picker
+
+const picker = $<HTMLDialogElement>('#picker-dialog')!;
+const pickerQ = $<HTMLInputElement>('#picker-q')!;
+const pickerStock = $<HTMLInputElement>('#picker-stock')!;
+const pickerResults = $('[data-picker-results]')!;
+let pickerCtl: AbortController | null = null;
+let target: DraftSection | null = null;
+
+function openPicker(s: DraftSection) {
+  target = s;
+  $('#picker-title')!.textContent = `Add to ${s.name || 'this section'}`;
+  pickerQ.value = '';
+  openDialog(picker, pickerQ);
+  void searchLibrary();
+}
+
+async function searchLibrary(page = 1) {
+  pickerCtl?.abort();
+  const { signal } = (pickerCtl = new AbortController());
+  if (page === 1) pickerResults.replaceChildren(stateBlock('loading', 'Searching...'));
+  else $('[data-more]', pickerResults)?.remove();
+  try {
+    const r = await listCocktails({ q: pickerQ.value.trim(), in_stock: pickerStock.checked, sort: 'name', page }, signal);
+    if (signal.aborted) return;
+    let ul = $('ul', pickerResults);
+    if (page === 1 || !ul) {
+      if (!r.data.length) {
+        pickerResults.replaceChildren(stateBlock('empty', 'No drinks match'));
+        return;
+      }
+      ul = h('ul', { class: 'pm-pick' });
+      pickerResults.replaceChildren(ul);
+      pickerResults.scrollTop = 0;
+    }
+    ul.append(...r.data.map(pickRow));
+    if (r.meta.page < r.meta.last_page) {
+      pickerResults.append(h('button', { class: 'btn btn--ghost btn--block', type: 'button', 'data-more': true, onclick: on(() => void searchLibrary(page + 1)) }, 'Show more'));
+    }
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') return;
+    const again = stateBlock('error', 'Could not search the library', staffError(err), { label: 'Try again', onClick: () => void searchLibrary(page) });
+    if (page === 1) pickerResults.replaceChildren(again);
+    else { again.dataset.more = ''; pickerResults.append(again); }
+  }
+}
+
+function pickRow(c: Cocktail) {
+  const added = () => draft!.sections.some(s => s.items.some(i => i.slug === c.slug));
+  const btn: HTMLButtonElement = h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => {
+    if (!target || added()) return;
+    if (drinkCount() >= MAX_DRINKS) {
+      toast(`A party menu holds ${MAX_DRINKS} drinks`, 'error');
+      return;
+    }
+    target.items.push({ slug: c.slug, name: c.name, blurb: null, thumb: c.thumb, placeholder: c.placeholder, in_stock: c.in_stock, missing: false });
+    changed(undefined, `${c.name} added`);
+    mark();
+  }) });
+  const mark = () => {
+    const yes = added();
+    btn.disabled = yes;
+    btn.textContent = yes ? 'Added' : 'Add';
+    btn.setAttribute('aria-label', yes ? `${c.name} is on this menu` : `Add ${c.name}`);
+  };
+  mark();
+  return h('li', { class: 'pm-pick__row' },
+    h('div', { class: 'pm-drink__pic' }, drinkImage(c.thumb, '')),
+    h('div', { class: 'pm-drink__main' },
+      h('div', { class: 'pm-drink__name' }, c.name, c.in_stock ? null : h('span', { class: 'badge badge--warn' }, 'Out of stock')),
+      h('p', { class: 'pm-pick__ing' }, ingredientLine(c))),
+    btn);
+}
+
+let debounce: number | undefined;
+pickerQ.addEventListener('input', () => {
+  clearTimeout(debounce);
+  debounce = window.setTimeout(() => void searchLibrary(), 250);
+});
+pickerStock.addEventListener('change', () => void searchLibrary());
+$('[data-picker-form]')!.addEventListener('submit', e => {
+  e.preventDefault();
+  clearTimeout(debounce);
+  void searchLibrary();
+});
+picker.addEventListener('close', () => {
+  pickerCtl?.abort();
+  // The button that opened the picker was redrawn while drinks were added.
+  if (target && draft) $(`[data-k="add-${draft.sections.indexOf(target)}"]`, host)?.focus();
+});
+setupDialog(picker);
+
+window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+window.addEventListener('hashchange', () => void route());
+// Signing out or an expired login must not throw away unsaved work: the editor stays until it is saved or left.
+onSessionChange(() => { if (!dirty) void route(); });
+void route();

@@ -96,7 +96,7 @@ export const getBar = (signal?: AbortSignal) => api<Bar>('/bar', { signal });
 // Photo URLs must be the API's own photo paths; anything else is dropped (the glass shows instead).
 // Resolved against API_BASE so a cross-origin base (local dev) works too.
 const PHOTO_PATH = /^\/api\/v2\/photos\/[a-z0-9-]{1,120}\/\d{1,10}-[0-9a-f]{8}(\/thumb)?$/;
-function photo(url: string | null | undefined) {
+export function photo(url: string | null | undefined) {
   if (!url || !PHOTO_PATH.test(url)) return null;
   try {
     return /^https?:\/\//i.test(API_BASE) ? new URL(url, API_BASE).href : url;
@@ -108,10 +108,14 @@ function withPhotos(c: Cocktail): Cocktail {
   return { ...c, image: photo(c.image), thumb: photo(c.thumb), placeholder: c.placeholder || null };
 }
 
-export const getMenu = (signal?: AbortSignal) => api<Menu>('/menu', { signal }).then(m => ({
+const menuPhotos = (m: Menu): Menu => ({
   ...m,
   categories: m.categories.map(cat => ({ ...cat, items: cat.items.map(i => ({ ...i, cocktail: i.cocktail && withPhotos(i.cocktail) })) })),
-}));
+});
+export const getMenu = (signal?: AbortSignal) => api<Menu>('/menu', { signal }).then(menuPhotos);
+/** One party's menu, live or announced. 404 when it isn't shown to this visitor. */
+export const getPartyMenu = (slug: string, signal?: AbortSignal) =>
+  api<Menu>(`/parties/${encodeURIComponent(slug)}/menu`, { signal }).then(menuPhotos);
 
 export interface CocktailQuery {
   q?: string;

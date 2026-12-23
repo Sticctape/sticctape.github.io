@@ -1,5 +1,6 @@
 import { getMenu, friendlyError } from '../lib/api';
 import { onBar } from '../lib/bar';
+import { site } from '../content/site';
 import { cocktailCard, plainMenuCard } from '../lib/cards';
 import { $, skeletonCards, stateBlock } from '../lib/dom';
 import { barState } from '../lib/bar';
@@ -27,6 +28,8 @@ let menu: Menu | null = null;
 
 function renderPreview() {
   if (!menu) return;
+  $('#tonight-title')!.textContent = menu.party?.name ?? 'Tonight';
+  $('[data-tonight-lede]')!.textContent = menu.party?.tagline ?? site.menu.lede;
   const items = menu.categories.flatMap(c => c.items).slice(0, 4);
   if (!items.length) {
     host.replaceChildren(stateBlock('empty', 'Nothing on the menu yet', 'Tonight\'s menu has not been set. Browse the library instead.'));

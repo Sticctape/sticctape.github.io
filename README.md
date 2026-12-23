@@ -7,11 +7,12 @@ site. Every drink, tonight's menu and the open / closed status come live from th
 | Page | What it does |
 | --- | --- |
 | `/` | Hero, live open / closed status, tonight's menu preview, how ordering works, About |
-| `/menu/` | Tonight's menu by category, with Order buttons for signed-in guests while the bar is open |
+| `/menu/` | Tonight's menu by category, with Order buttons for signed-in guests while the bar is open. `?m=<party>` opens one party's menu |
 | `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
 | `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec |
 | `/orders/` | My orders (also a drawer on every page), updates every 10 s, alerts when a drink is Ready |
 | `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
+| `/parties/` | Owner only: build party menus, pick a look, switch one on, get its QR code (linked from the owner menu) |
 | `/stats/` | Owner only: nightly stats, CSV export and tab management (linked from the owner menu) |
 
 Copy you may want to change (About, hero text, sign-in hint) lives in one file: **`src/content/site.ts`**.
@@ -60,6 +61,16 @@ route `streeter.cc/api/v2/*`, so both live on one domain.
 
 `public/_headers` adds security headers and long caching for hashed files; `public/_redirects` sends the old
 `*.html` URLs to their new homes. `public/CNAME` keeps GitHub Pages working until the cutover.
+
+## Party menus
+
+Build them on `/parties/` (owner). A party has a name, date, look, sections and drinks from the library with an optional
+one-line blurb each. **Switch on** makes it tonight's menu everywhere; **Switch off** brings Bar Assistant's menu back.
+Nothing switches by date. Guests can't see a party before it is on unless "Let guests preview it" is ticked.
+
+- **QR code** on each party points at `/menu/?m=<party>&signin`. It is drawn in the browser (`src/lib/qr.ts`).
+- **Looks** are `theme-*` classes in `src/styles/party.css`. To add one: a class there, an entry in `THEMES` in
+  `src/lib/party.ts`, and its id in `THEMES` in streeter-api's `src/parties.ts`.
 
 ## Party QR codes
 
