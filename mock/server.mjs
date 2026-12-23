@@ -23,6 +23,7 @@ import { join, extname, resolve, normalize } from 'node:path';
 import { createBottles } from './bottles.mjs';
 import { createParties } from './parties.mjs';
 import { createPos } from './pos.mjs';
+import { createUnlocks } from './unlocks.mjs';
 import { createCreator } from './creator.mjs';
 
 const args = process.argv.slice(2);
@@ -43,6 +44,7 @@ const QUEUE_ROLES = ['owner', 'staff'];
 const DRINK_IMG = new URL('./photos/', import.meta.url);
 const NO_PHOTO = ['the-canon'];
 const BROKEN_PHOTO = ['corn-and-oil'];
+const DILUTION = { Shake: 25, Stir: 20 }; // Bar Assistant keeps this on the method
 const TTL = { owner: 86400, staff: 86400, friend: 7 * 86400, customer: 8 * 3600 };
 
 // Tonight's menu, by category, like a Bar Assistant menu. Out-of-stock drinks are hidden, as BA does.
@@ -88,6 +90,7 @@ seed();
 
 const bottles = createBottles();
 const parties = createParties({ cocktails: COCKTAILS, viewFor, changed: () => pos.barChanged() });
+const unlocks = createUnlocks({ cocktails: COCKTAILS, viewFor });
 const pos = createPos({
   cocktails: COCKTAILS,
   party: () => parties.live(),
@@ -130,7 +133,7 @@ function photoFields(c) {
 
 function viewFor(c, role) {
   const { category: _c, ...full } = c;
-  if (role && SPEC_ROLES.includes(role)) return { ...full, ...photoFields(c) };
+  if (role && SPEC_ROLES.includes(role)) return { ...full, dilution_percentage: DILUTION[c.method] ?? null, ...photoFields(c) };
   return {
     slug: c.slug, name: c.name, description: c.description, ...photoFields(c), tags: c.tags, in_stock: c.in_stock,
     ingredients: c.ingredients.map(i => ({ name: i.name, optional: i.optional })),
@@ -208,6 +211,9 @@ async function api(req, res, path, url) {
   }
   if (path === '/parties' || path.startsWith('/parties/')) {
     return parties.handle({ method, path, role, session, send, body: () => readJson(req), decorate: pos.menuDecorate });
+  }
+  if (path === '/unlocks' || path.startsWith('/unlocks/')) {
+    return unlocks.handle({ method, path, url, role, send, body: () => readJson(req) });
   }
   // POS v2 first: it owns tabs, rounds, items, the bar night, 86 and pause, push and stats.
   let parsedBody;
@@ -365,7 +371,7 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/__mock' && req.method === 'POST') {
     const body = (await readJson(req)) || {};
-    if (body.reset) { seed(); parties.reset(); bottles.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
+    if (body.reset) { seed(); parties.reset(); bottles.reset(); unlocks.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
     if ('down' in body) state.down = !!body.down;
     bottles.control(body);
     if ('open' in body) pos.setOpen(!!body.open);

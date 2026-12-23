@@ -27,6 +27,7 @@ export interface Cocktail {
   garnish?: string | null;
   glass?: string | null;
   method?: string | null;
+  dilution_percentage?: number | null; // water the method adds, % of volume
   abv?: number | null;
   year?: number | null;
   author?: string | null;
