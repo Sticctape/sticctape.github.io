@@ -5,11 +5,11 @@ import { batchSection } from '../lib/batch-ui';
 import { tagList } from '../lib/cards';
 import { $, drinkMedia, h, stateBlock, toast } from '../lib/dom';
 import { cartItems, onCart } from '../lib/cart';
-import { addToRound } from '../lib/cart-ui';
+import { addToRound, tweakDrink } from '../lib/cart-ui';
 import { canOrder, canSeeSpecs, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
 import { sharePreview, slugFrom } from '../lib/share-preview';
-import type { Bar, Cocktail, Ingredient } from '../lib/types';
+import type { Bar, Cocktail, Ingredient, MenuItem } from '../lib/types';
 
 const host = $('[data-detail]')!;
 const crumb = $('[data-crumb]')!;
@@ -17,7 +17,7 @@ const slug = slugFrom(new URLSearchParams(location.search));
 
 let cocktail: Cocktail | null = null;
 let batch: HTMLElement | null = null; // built once per load, so a bar status change does not reset it
-let onMenu = false;
+let onMenu: MenuItem | null = null;
 let bar: Bar | null = null;
 
 const FRACTIONS: Record<string, string> = { '0.25': '¼', '0.33': '⅓', '0.5': '½', '0.66': '⅔', '0.67': '⅔', '0.75': '¾' };
@@ -82,6 +82,8 @@ function orderArea(c: Cocktail) {
     wrap.append(h('span', { class: 'badge badge--ok' }, 'On tonight\'s menu'),
       h('span', { class: 'card__inround', 'data-inround': c.slug, hidden: !n }, `${n} in your round`),
       h('button', { class: 'btn btn--primary btn--lg', type: 'button', onclick: add as EventListener }, 'Add to round'));
+    const tweak = tweakDrink(onMenu);
+    if (tweak) wrap.append(h('button', { class: 'btn btn--ghost btn--lg', type: 'button', onclick: tweak as EventListener }, 'Make it yours'));
   }
   return wrap;
 }
@@ -145,7 +147,7 @@ async function load() {
     cocktail = c;
     batch = canSeeSpecs(getSession()?.role) ? batchSection(c) : null;
     const entry = menu?.categories.flatMap(cat => cat.items).find(i => i.slug === c.slug);
-    onMenu = !!entry;
+    onMenu = entry ?? null;
     out86 = !!entry?.eighty_six;
     setMeta(c);
     render();

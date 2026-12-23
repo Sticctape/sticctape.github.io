@@ -2,7 +2,7 @@ import { site } from '../content/site';
 import { ApiError, friendlyError, getMenu, getPartyMenu } from '../lib/api';
 import { onBar, refreshBar } from '../lib/bar';
 import { cartItems, onCart } from '../lib/cart';
-import { addToRound, startCustom } from '../lib/cart-ui';
+import { addToRound, startCustom, tweakDrink } from '../lib/cart-ui';
 import { cocktailCard, plainMenuCard, updateInRound } from '../lib/cards';
 import { $, h, skeletonCards, stateBlock } from '../lib/dom';
 import { applyTheme, partyDates, partyKey } from '../lib/party';
@@ -109,6 +109,7 @@ function render() {
             inRound: inRound.get(item.cocktail.slug) ?? 0,
             description: item.description ?? item.cocktail.description,
             onOrder: d => addToRound({ ...d, image: item.cocktail?.thumb || item.cocktail?.image }),
+            onTweak: tweakDrink(item),
           })
           : plainMenuCard(item.name, item.description),
       )),

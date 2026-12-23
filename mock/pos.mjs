@@ -127,7 +127,7 @@ export function createPos(deps) {
       }
     };
     liveRound(jordan, 40, [{ slug: 'final-ward', status: 'completed' }]);
-    liveRound(jordan, 9, [{ slug: 'final-ward', status: 'making' }, { slug: 'painkiller', for_name: 'Casey', status: 'received' }]);
+    liveRound(jordan, 9, [{ slug: 'final-ward', status: 'making', options: { sweet: 'less', strength: 'stronger', base: { name: 'Del Maguey Vida Mezcal', from: 'Rittenhouse Rye Whiskey' } } }, { slug: 'painkiller', for_name: 'Casey', status: 'received' }]);
     liveRound(sam, 6, [{ slug: 'london-fog', notes: 'One without egg white please' }, { custom: { base: 'gin', vibes: ['herbal', 'fizzy'], strength: 'light', avoid: 'Peanuts (allergy)', description: 'Something refreshing, not too sweet', bartenders_choice: false, no_alcohol: false } }]);
     liveRound(alex, 12, [{ slug: 'wedding-old-fashioned', status: 'ready' }]);
     liveRound(morgan, 3, [{ custom: { base: 'surprise', vibes: [], strength: null, avoid: '', description: '', bartenders_choice: true, no_alcohol: false }, status: 'needs_reply', messages: [{ from: 'bar', body: 'Stirred or shaken kind of night?', at: at(2 * min) }] }]);
@@ -152,7 +152,7 @@ export function createPos(deps) {
     const c = it.slug ? deps.cocktails.find(x => x.slug === it.slug) : null;
     return {
       id: hex(5), round_id: round.id, type: custom ? 'custom' : 'menu',
-      cocktail_slug: c ? c.slug : null, cocktail_name: c ? c.name : 'Custom request', custom,
+      cocktail_slug: c ? c.slug : null, cocktail_name: c ? c.name : 'Custom request', custom, options: it.options ?? null,
       made_slug: null, made_name: null, for_name: it.for_name || null, notes: it.notes ?? '',
       status: 'received', status_reason: null, version: 1, rating: 0, messages: [], ba_cocktail_id: null,
       created_at: created, updated_at: created, ready_at: null, completed_at: null,
@@ -574,7 +574,7 @@ export function createPos(deps) {
         if (typeof it.for_name === 'string' && it.for_name.length > 40) return err(400, '"For" names are 40 characters max', 'bad_request'), true;
         if (typeof it.notes === 'string' && it.notes.length > 120) return err(400, 'Notes are 120 characters max', 'bad_request'), true;
         const common = { for_name: clean(it.for_name, 40) || null, notes: clean(it.notes, 120) };
-        if (it.type === 'menu' && typeof it.cocktail === 'string') parsed.push({ ...common, slug: it.cocktail });
+        if (it.type === 'menu' && typeof it.cocktail === 'string') parsed.push({ ...common, slug: it.cocktail, asked: it.options });
         else if (it.type === 'custom') {
           const spec = parseCustom(it.custom);
           if (!spec) return err(400, 'Tell the bartender a little about the custom drink', 'bad_request'), true;
@@ -590,6 +590,11 @@ export function createPos(deps) {
       if (bad.length) {
         const names = bad.map(i => deps.cocktails.find(c => c.slug === parsed[i].slug)?.name ?? parsed[i].slug);
         return err(409, `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} not available right now`, 'unavailable', { items: bad, names }), true;
+      }
+      const refused = parsed.map((p, i) => (p.slug && (p.options = deps.resolveOptions(p.slug, p.asked)) === undefined ? i : -1)).filter(i => i >= 0);
+      if (refused.length) {
+        const names = refused.map(i => deps.cocktails.find(c => c.slug === parsed[i].slug).name);
+        return err(409, "One of your changes isn't available anymore", 'option_unavailable', { items: refused, names }), true;
       }
       const night = currentNight();
       const openItems = s.items.filter(it => OPEN.includes(it.status) && roundOf(it)?.tab_id === t.id);
