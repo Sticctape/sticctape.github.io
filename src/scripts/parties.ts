@@ -124,6 +124,7 @@ function renderList(parties: PartySummary[]) {
       h('div', { class: 'pm-row__actions' },
         h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => showQr(p)) }, 'QR code'),
         h('a', { class: 'btn btn--sm', href: `/menu/?m=${encodeURIComponent(p.slug)}` }, 'Preview'),
+        h('a', { class: 'btn btn--sm', href: `/print/?m=${encodeURIComponent(p.slug)}` }, 'Print'),
         liveButton(p, 'btn--sm', renderList)),
     ))));
 }
@@ -241,6 +242,7 @@ function renderEditor() {
       p ? h('div', { class: 'pm-edit__actions' },
         h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => showQr(p)) }, 'QR code'),
         h('a', { class: 'btn btn--sm', href: `/menu/?m=${encodeURIComponent(p.slug)}` }, 'Preview'),
+        h('a', { class: 'btn btn--sm', href: `/print/?m=${encodeURIComponent(p.slug)}` }, 'Print'),
         h('button', { class: `btn btn--sm${p.live ? '' : ' btn--primary'}`, type: 'button', 'data-live-btn': true, onclick: on(() => void toggleFromEditor()) }, p.live ? 'Switch off' : 'Switch on'),
       ) : null),
 

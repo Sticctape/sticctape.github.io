@@ -13,6 +13,7 @@ site. Every drink, tonight's menu and the open / closed status come live from th
 | `/orders/` | My orders (also a drawer on every page), updates every 10 s, alerts when a drink is Ready |
 | `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
 | `/parties/` | Owner only: build party menus, pick a look, switch one on, get its QR code (linked from the owner menu) |
+| `/print/` | Bar staff: printable menu card, table tent and QR cards for a party or tonight's menu, plus a prep sheet for the owner. `?m=<party>` picks the party |
 | `/stats/` | Owner only: nightly stats, CSV export and tab management (linked from the owner menu) |
 
 Copy you may want to change (About, hero text, sign-in hint) lives in one file: **`src/content/site.ts`**.
@@ -74,6 +75,21 @@ Nothing switches by date. Guests can't see a party before it is on unless "Let g
 - **QR code** on each party points at `/menu/?m=<party>&signin`. It is drawn in the browser (`src/lib/qr.ts`).
 - **Looks** are `theme-*` classes in `src/styles/party.css`. To add one: a class there, an entry in `THEMES` in
   `src/lib/party.ts`, and its id in `THEMES` in streeter-api's `src/parties.ts`.
+
+## Print pack
+
+`/print/` lays each sheet out at its real size (letter, portrait) and scales it down for the preview, so the preview is the
+page that prints. No API of its own: it reads `/menu` or `/parties/<slug>/menu`.
+
+- **Size of the type** is measured (`fitList` in `src/scripts/print.ts`): the biggest that fits one page, in up to two or
+  three columns. A menu that would need unreadable type goes onto a second page and the page says so.
+- **Guest cards** are built from `menuParts` (`src/lib/print-text.ts`), which only keeps names and ingredient names. The
+  owner's copy of a menu has amounts in it, so never render a guest card from the menu itself.
+- **The guest password** is typed in on the page and lives in a variable. Don't store it, send it or put it in a URL.
+- **Looks on paper** are the `pk-<theme>` classes in `src/styles/print.css` and the line art in `src/lib/print-art.ts`. A
+  new party look needs an entry in both. Art is SVG because printers drop CSS backgrounds.
+- **Prep math** is in `src/lib/prep.ts`, on top of `planBatch`: ounces are added across drinks before rounding to bottles.
+- Everything sits in the top 10.6 inches of the page, so a browser that adds its own margins still prints one page.
 
 ## Party QR codes
 
