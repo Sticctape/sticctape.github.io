@@ -6,7 +6,7 @@ import { setupCustomDialog } from '../lib/custom-dialog';
 import { rebindPush } from '../lib/push';
 import { onTab, setupTab } from '../lib/tab';
 import { setupTabDialog } from '../lib/tab-dialog';
-import { ROLE_LABEL, canOrder, canRunQueue, getSession, onSessionChange, type Session } from '../lib/session';
+import { ROLE_LABEL, canOrder, canRunQueue, canSeeSpecs, getSession, onSessionChange, type Session } from '../lib/session';
 import { signOut } from '../lib/signout';
 import { openSignIn, setupSignIn } from '../lib/signin';
 
@@ -28,6 +28,11 @@ function renderAccount(s: Session | null) {
   for (const el of $$('[data-role-queue]')) el.hidden = !canRunQueue(s.role);
   for (const el of $$('[data-role-review]')) el.hidden = s.role !== 'owner';
   for (const el of $$('[data-role-owner]')) el.hidden = s.role !== 'owner';
+  const bottle = $('[data-nextbottle-link]');
+  if (bottle) {
+    bottle.hidden = !canSeeSpecs(s.role);
+    bottle.textContent = s.role === 'owner' ? 'Best next bottle' : 'What to bring';
+  }
   document.documentElement.dataset.role = s.role;
 }
 

@@ -52,6 +52,8 @@ const UNIT_ML = new Map<string, number>(Object.entries({
   tsp: 5, teaspoon: 5, barspoon: 5, 'bar spoon': 5, bsp: 5, tbsp: 15, tablespoon: 15,
   cup: 240, shot: 45, jigger: 45, splash: 5, dash: 0.9, drop: 0.05,
 }));
+// Bar Assistant units are free text. These say how to add something, not how much, so "1 Topped" has no count.
+const HOW_UNITS = /^(top(ped)?( ?(up|off))?|to top|rinsed?|rim|spritz|mist|float)$/;
 const VOLUME_UNITS = new Set(['ml', 'cl', 'dl', 'l', 'liter', 'litre', 'oz', 'ounce', 'fl oz']);
 
 function unitKey(units: string | null | undefined) {
@@ -74,14 +76,14 @@ export function toMl(amount: number | null | undefined, units: string | null | u
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and');
 
 const SPIRIT = /\b(whiske?y|bourbon|rye|scotch|gin|rum|rhum|vodka|tequila|mezcal|cognac|armagnac|brandy|pisco|cachaca|absinthe|aquavit|liqueur|schnapps|amaro|vermouth|sherry|port|triple sec|curacao)\b/;
-const MADE = /\b(syrup|bitters|shrub|cordial|vinegar|tincture|grenadine|orgeat|gomme|oleo|saline|foam)\b/;
+const MADE = /\b(syrup|bitters|shrub|cordial|vinegar|tincture|grenadine|orgeat|gomme|oleo|saline|foam|extract|cream of coconut)\b/;
 const EGG = /\b(eggs?|aquafaba)\b/;
 const NOG = /\b(egg ?nog)\b/;
 const WINE = /\b(champagne|prosecco|cava|cremant|sekt|lambrusco|asti|brut|sparkling (?:\w+ )?(?:wine|rose))\b/;
-const FIZZ = /\b(sparkling|soda|seltzer|tonic|(?:ginger |root )?beer|(?:ginger )?ale|lager|stout|pilsner|ipa|hard cider|cola|coke|sprite)\b/;
+const FIZZ = /\b(sparkling|soda|seltzer|tonic|(?:ginger |root )?beer|(?:ginger )?ale|lager|stout|pilsner|ipa|hard cider|cola(?!.*\btea\b)|coke|sprite)\b/;
 const DAIRY = /\b(milk|buttermilk|cream|half and half|yogh?urt|egg ?nog)\b/;
 const CITRUS = /\b(lemon|lime|orange|grapefruit|yuzu|tangerine|mandarin|clementine|pomelo|calamansi)\b/;
-const JUICE = /\b(juice|puree|cider|sour mix)\b/;
+const JUICE = /\b(juice|verdita|sangrita|puree|cider|sour mix)\b/;
 const KITCHEN = /\b(honey|agave|nectar|water|tea|coffee|espresso|cold brew|brine|sugar|simple|demerara|coconut|jam|preserves|marmalade|maple|salt)\b/;
 const AT_GLASS = /\b(float|rinse|spritz|mist|garnish|to top|top (?:up|off|with))\b/;
 
@@ -142,7 +144,7 @@ function lineFor(i: Ingredient, servings: number): BatchLine {
     kind,
     stage: atGlass ? 'glass' : kind === 'citrus' || kind === 'juice' || kind === 'dairy' ? 'same-day' : 'ahead',
     ml,
-    count: perDrink != null && !VOLUME_UNITS.has(unitKey(i.units)) ? { amount: perDrink * servings, units: i.units?.trim() || null } : null,
+    count: perDrink != null && !VOLUME_UNITS.has(unitKey(i.units)) && !HOW_UNITS.test(unitKey(i.units)) ? { amount: perDrink * servings, units: i.units?.trim() || null } : null,
     bottles: ml != null && (kind === 'bottle' || (kind === 'sparkling' && WINE.test(name))) ? bottlesFor(ml) : null,
     fruit: ml != null && kind === 'citrus' ? fruitFor(i.name, ml) : null,
   };
