@@ -1,6 +1,6 @@
 // Thin client for https://streeter.cc/api/v2 (configurable with PUBLIC_API_BASE at build time).
 import { getSession, sessionExpired } from './session';
-import type { Bar, Cocktail, CocktailPage, Menu, Order, OrderStatus, QueueSnapshot, Role } from './types';
+import type { Bar, Cocktail, CocktailPage, Menu, Role } from './types';
 
 export const API_BASE = (import.meta.env.PUBLIC_API_BASE || 'https://streeter.cc/api/v2').replace(/\/+$/, '');
 
@@ -141,17 +141,7 @@ export function listCocktails(query: CocktailQuery, signal?: AbortSignal) {
 export const getCocktail = (slug: string, signal?: AbortSignal) =>
   api<Cocktail>(`/cocktails/${encodeURIComponent(slug)}`, { signal }).then(withPhotos);
 
-export const placeOrder = (body: { name: string; cocktail: string; qty: number; notes: string }) =>
-  api<Order>('/orders', { method: 'POST', body });
-
-export const myOrders = (signal?: AbortSignal) => api<{ orders: Order[] }>('/orders/mine', { signal });
-export const cancelOrder = (id: string) => api<Order>(`/orders/${encodeURIComponent(id)}`, { method: 'DELETE' });
-
 // Staff / owner
-export const getQueue = (signal?: AbortSignal) => api<QueueSnapshot>('/queue', { signal });
 /** One-time, 30 s ticket for the live queue WebSocket (browsers can't send Authorization on an upgrade). */
 export const getQueueTicket = () => api<{ ticket: string; expires_in: number }>('/queue/ticket', { method: 'POST' });
-export const setOrderStatus = (id: string, status: Exclude<OrderStatus, 'Cancelled'>, reason?: string) =>
-  api<Order>(`/orders/${encodeURIComponent(id)}/status`, { method: 'POST', body: { status, reason } });
 export const openBar = () => api<{ open: true }>('/bar/open', { method: 'POST' });
-export const closeBar = () => api<{ open: false }>('/bar/close', { method: 'POST' });

@@ -59,8 +59,8 @@ route `streeter.cc/api/v2/*`, so both live on one domain.
    the domain moves, that copy talks to the API at `https://streeter.cc/api/v2`, so add the workers.dev origin to
    the API's `ALLOWED_ORIGINS` to sign in or order there. Check home, menu, library, a cocktail, sign in, the queue.
 4. Cutover: uncomment the `routes` block in `wrangler.toml` and run `npm run deploy` again. Requests to
-   `streeter.cc/*` now go to this Worker, while the more specific `streeter.cc/api/*` (streeter-pos) and
-   `streeter.cc/api/v2/*` (streeter-api) routes keep winning for the API. No DNS record changes: the existing
+   `streeter.cc/*` now go to this Worker, while the more specific `streeter.cc/api/v2/*` (streeter-api) route keeps
+   winning for the API. No DNS record changes: the existing
    proxied records stay, and GitHub Pages simply stops being reached.
 5. Rollback: comment the route back out and `npm run deploy` (GitHub Pages serves again, as long as `main` still has
    the old site), or `npx wrangler rollback` to go back to an earlier version of this Worker.
