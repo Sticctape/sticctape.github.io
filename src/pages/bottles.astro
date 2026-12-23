@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/party.css';
+import '../styles/bottles.css';
+---
+
+<Base title="Bottles" description="Owner tools: the bottles behind the bar and how full they are." noindex>
+  <div class="container">
+    <header class="page-head" data-bt-head>
+      <p class="eyebrow">Owner</p>
+      <h1>Bottles</h1>
+      <p class="lede">Tap how full each bottle is. Bar Assistant only changes when you say yes.</p>
+    </header>
+    <div data-bt></div>
+    <p class="visually-hidden" aria-live="polite" data-bt-live></p>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/bottles';
+</script>

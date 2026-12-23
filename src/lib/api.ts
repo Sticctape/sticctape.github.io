@@ -30,6 +30,7 @@ const FRIENDLY: Record<ApiErrorKind, string> = {
 
 interface Options {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  /** Sent as JSON; a Blob (a photo) is sent as it is. */
   body?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
@@ -40,14 +41,15 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
   const session = opts.auth === false ? null : getSession();
   if (session) headers.Authorization = `Bearer ${session.token}`;
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  const blob = opts.body instanceof Blob ? opts.body : null;
+  if (opts.body !== undefined) headers['Content-Type'] = blob?.type || 'application/json';
 
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
       method: opts.method ?? 'GET',
       headers,
-      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+      body: blob ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
       signal: opts.signal,
       credentials: 'omit',
       cache: 'no-store',
@@ -95,7 +97,7 @@ export const getBar = (signal?: AbortSignal) => api<Bar>('/bar', { signal });
 
 // Photo URLs must be the API's own photo paths; anything else is dropped (the glass shows instead).
 // Resolved against API_BASE so a cross-origin base (local dev) works too.
-const PHOTO_PATH = /^\/api\/v2\/photos\/[a-z0-9-]{1,120}\/\d{1,10}-[0-9a-f]{8}(\/thumb)?$/;
+const PHOTO_PATH = /^\/api\/v2\/(photos\/[a-z0-9-]{1,120}\/\d{1,10}-[0-9a-f]{8}(\/thumb)?|bottle-photos\/[A-F0-9]{10}-[A-F0-9]{8})$/;
 export function photo(url: string | null | undefined) {
   if (!url || !PHOTO_PATH.test(url)) return null;
   try {

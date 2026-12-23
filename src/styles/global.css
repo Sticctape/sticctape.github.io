@@ -197,7 +197,8 @@ main { flex: 1; }
 @media (max-width: 759px) {
   .site-header__row { flex-wrap: wrap; gap: 0 var(--sp-3); }
   .brand img { height: 28px; }
-  .main-nav { order: 3; flex-basis: 100%; margin-inline: calc(-1 * var(--sp-2)); }
+  .main-nav { order: 3; flex-basis: 100%; min-width: 0; margin-inline: calc(-1 * var(--sp-2)); }
+  .main-nav a { padding: 0 var(--sp-2); }
   .main-nav ul { overflow-x: auto; scrollbar-width: none; padding-bottom: var(--sp-2); }
   .header-actions .status-pill { display: none; }
 }
