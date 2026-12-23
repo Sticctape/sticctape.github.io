@@ -1,5 +1,6 @@
 // The guest's round in progress. Lives in localStorage so it survives reloads, a dead login and a new tab,
 // and syncs across browser tabs. Nothing here talks to the API.
+import { saneOptions, toOrder, type DrinkOptions } from './options';
 import type { CustomSpec, NewItem } from './pos-types';
 
 export const MAX_ROUND = 6;
@@ -11,6 +12,7 @@ export interface CartMenuItem {
   slug: string;
   name: string;
   image: string | null;
+  options?: DrinkOptions | null;
   for_name: string;
   notes: string;
 }
@@ -68,7 +70,7 @@ function read(): CartState {
     if (!raw || !Array.isArray(raw.items)) return { items: [], idem: null };
     const u = raw.unsure;
     const unsure = u && typeof u.key === 'string' && typeof u.at === 'number' && Array.isArray(u.keys) && Array.isArray(u.drinks) && (u.known === null || Array.isArray(u.known)) ? u : null;
-    return { items: raw.items.filter(sane).slice(0, MAX_ROUND * 2), idem: typeof raw.idem === 'string' ? raw.idem : null, unsure };
+    return { items: raw.items.filter(sane).map(i => (i.type === 'menu' ? { ...i, options: saneOptions(i.options) } : i)).slice(0, MAX_ROUND * 2), idem: typeof raw.idem === 'string' ? raw.idem : null, unsure };
   } catch {
     return { items: [], idem: null };
   }
@@ -98,9 +100,9 @@ export function onCart(fn: Listener) {
 }
 
 /** Adds an item. Returns false when the round is already full. */
-export function addMenuItem(d: { slug: string; name: string; image?: string | null }, extra: { for_name?: string; notes?: string } = {}) {
+export function addMenuItem(d: { slug: string; name: string; image?: string | null }, extra: { for_name?: string; notes?: string; options?: DrinkOptions | null } = {}) {
   if (state.items.length >= MAX_ROUND) return false;
-  state.items = [...state.items, { key: uuid(), type: 'menu', slug: d.slug, name: d.name, image: d.image ?? null, for_name: extra.for_name ?? '', notes: extra.notes ?? '' }];
+  state.items = [...state.items, { key: uuid(), type: 'menu', slug: d.slug, name: d.name, image: d.image ?? null, options: extra.options ?? null, for_name: extra.for_name ?? '', notes: extra.notes ?? '' }];
   write(true);
   return true;
 }
@@ -114,6 +116,11 @@ export function addCustomItem(custom: CustomSpec, extra: { for_name?: string; no
 
 export function replaceCustom(key: string, custom: CustomSpec) {
   state.items = state.items.map(i => (i.key === key && i.type === 'custom' ? { ...i, custom } : i));
+  write(true);
+}
+
+export function replaceOptions(key: string, options: DrinkOptions | null) {
+  state.items = state.items.map(i => (i.key === key && i.type === 'menu' ? { ...i, options } : i));
   write(true);
 }
 
@@ -174,7 +181,7 @@ export function keepIdempotencyKey(key: string) {
 export function toNewItems(items: CartItem[] = state.items): NewItem[] {
   return items.map(i => {
     const base = { ...(i.for_name.trim() ? { for_name: i.for_name.trim().slice(0, 40) } : {}), ...(i.notes.trim() ? { notes: i.notes.trim().slice(0, 120) } : {}) };
-    return i.type === 'menu' ? { type: 'menu', cocktail: i.slug, ...base } : { type: 'custom', custom: i.custom, ...base };
+    return i.type === 'menu' ? { type: 'menu', cocktail: i.slug, ...(i.options ? { options: toOrder(i.options) } : {}), ...base } : { type: 'custom', custom: i.custom, ...base };
   });
 }
 

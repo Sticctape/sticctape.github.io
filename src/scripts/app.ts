@@ -3,6 +3,7 @@ import { onBar, startBarPolling } from '../lib/bar';
 import { $, $$ } from '../lib/dom';
 import { setupCart } from '../lib/cart-ui';
 import { setupCustomDialog } from '../lib/custom-dialog';
+import { setupOptionsDialog } from '../lib/options-dialog';
 import { rebindPush } from '../lib/push';
 import { onTab, setupTab } from '../lib/tab';
 import { setupTabDialog } from '../lib/tab-dialog';
@@ -77,6 +78,7 @@ function init() {
   setupAccountMenu();
   setupTabDialog();
   setupCustomDialog();
+  setupOptionsDialog();
   setupCart();
   setupTab();
   let tabId: string | null = null;

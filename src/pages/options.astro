@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/party.css';
+import '../styles/options.css';
+---
+
+<Base title="Drink options" description="Owner tools: which drinks guests may change." noindex>
+  <div class="container container--narrow">
+    <header class="page-head">
+      <p class="eyebrow">Owner</p>
+      <h1>Drink options</h1>
+      <p class="lede">Guests can ask for a drink less sweet, stronger or lighter, or with another spirit you have in stock. Switch it off for the ones that shouldn't change.</p>
+    </header>
+    <div class="opt" data-options-page></div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/options';
+</script>

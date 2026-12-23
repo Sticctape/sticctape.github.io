@@ -12,6 +12,7 @@ import {
   BAR_LABEL, CUSTOM_BASE_LABEL, NEXT, OPEN, ageLevel, applyEvent, applyItem, canReopen, counts, drinkName, findItem, fromSnapshot,
   isOpen, lowText, placeRound, shortAge, tabCount, undoTarget, type QueueState,
 } from '../lib/queue-model';
+import { optionLines } from '../lib/options';
 import { clock, confirmAction, errCode, staffError } from '../lib/queue-ui';
 import { canRunQueue, getSession, onSessionChange } from '../lib/session';
 import { signOut } from '../lib/signout';
@@ -410,6 +411,7 @@ function itemRow(i: Item) {
         isCustom ? h('span', { class: 'q-flag q-flag--custom' }, 'Custom') : null,
         out ? h('span', { class: 'q-flag q-flag--86' }, '86 tonight') : null,
       ) : null,
+      i.options ? h('ul', { class: 'q-item__options' }, ...optionLines(i.options).map(t => h('li', {}, h('strong', {}, t)))) : null,
       i.notes ? h('p', { class: 'q-item__notes' }, i.notes) : null,
       customBlock(i),
       thread(i),

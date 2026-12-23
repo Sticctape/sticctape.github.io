@@ -4,7 +4,7 @@ import { site } from '../content/site';
 import { cocktailCard, plainMenuCard } from '../lib/cards';
 import { $, skeletonCards, stateBlock } from '../lib/dom';
 import { barState } from '../lib/bar';
-import { addToRound } from '../lib/cart-ui';
+import { addToRound, tweakDrink } from '../lib/cart-ui';
 import { getFeatured, type Featured } from '../lib/featured';
 import { renderFeatured } from '../lib/featured-ui';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
@@ -31,6 +31,7 @@ function renderPreview() {
         orderable,
         out: barState()?.eighty_six ? barState()!.eighty_six!.includes(item.cocktail.slug) : !!item.eighty_six,
         onOrder: d => addToRound({ ...d, image: item.cocktail?.thumb || item.cocktail?.image }),
+        onTweak: tweakDrink(item),
       })
       : plainMenuCard(item.name, item.description),
   ));

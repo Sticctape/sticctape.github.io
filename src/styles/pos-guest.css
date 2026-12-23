@@ -121,6 +121,9 @@ html.has-cartbar .site-footer { padding-bottom: calc(var(--sp-6) + 5rem + env(sa
 .cart-item__info { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
 .cart-item__name { font-family: var(--font-display); font-weight: 400; font-size: var(--step-1); line-height: 1.1; overflow-wrap: anywhere; }
 .cart-item__sub { color: var(--c-text-muted); font-size: var(--step--1); overflow-wrap: anywhere; }
+.cart-item__options, .cart__sent-options { color: var(--c-accent-strong); font-size: var(--step--1); font-weight: 600; overflow-wrap: anywhere; }
+.cart__sent-options { display: block; }
+.options-groups { display: grid; gap: var(--sp-5); }
 .cart-item__quote { font-style: italic; }
 .cart-item__avoid, .tab-item__avoid { color: var(--c-danger); font-size: var(--step--1); font-weight: 600; overflow-wrap: anywhere; }
 .cart-item__actions { display: flex; gap: var(--sp-1); flex-shrink: 0; }

@@ -1,10 +1,12 @@
 // The round (cart) drawer, the header / sticky cart buttons, and sending a round to the bar.
-import { ApiError, friendlyError } from './api';
+import { ApiError, friendlyError, getMenu } from './api';
 import { barState, onBar, refreshBar } from './bar';
-import { addCustomItem, addMenuItem, cartItems, clearCart, duplicateItem, hasCustomInCart, idempotencyKey, keepIdempotencyKey, MAX_ROUND, onCart, patchItem, removeItems, replaceCustom, setUnsureSend, toNewItems, unsureSend, type CartItem, type UnsureSend } from './cart';
+import { addCustomItem, addMenuItem, cartItems, clearCart, duplicateItem, hasCustomInCart, idempotencyKey, keepIdempotencyKey, MAX_ROUND, onCart, patchItem, removeItems, replaceCustom, replaceOptions, setUnsureSend, toNewItems, unsureSend, type CartItem, type UnsureSend } from './cart';
 import { openCustomDialog } from './custom-dialog';
 import { $, $$, h, PLACEHOLDER_IMG, toast } from './dom';
 import { openDialog, setupDialog } from './dialogs';
+import { keepOffered, optionLines, type DrinkOptions, type Offer } from './options';
+import { openOptionsDialog } from './options-dialog';
 import { getTabKey, myRounds, placeRound } from './pos-api';
 import { customSummary, tabCode } from './pos-ui';
 import type { CustomSpec, Round } from './pos-types';
@@ -12,7 +14,7 @@ import { canOrder, getSession, onSessionChange } from './session';
 import { openSignIn } from './signin';
 import { addRound, hasOpenCustom, onTab, tabMissing, tabState } from './tab';
 import { openTabDialog } from './tab-dialog';
-import type { Bar } from './types';
+import type { Bar, MenuItem } from './types';
 
 const MISSING_TAB = 'We could not find your tab on this phone. Start a new one, or open your old tab with its code and PIN. Your round is saved.';
 
@@ -36,7 +38,7 @@ function needSignIn(message: string, then: () => void) {
 }
 
 /** "Add" on a menu card, the cocktail page or "Order again". */
-export function addToRound(d: { slug: string; name: string; image?: string | null }, extra: { for_name?: string } = {}) {
+export function addToRound(d: { slug: string; name: string; image?: string | null }, extra: { for_name?: string; options?: DrinkOptions | null } = {}) {
   if (needSignIn('Sign in to order. The password is on the card at the bar.', () => addToRound(d, extra))) return;
   const bar = barState();
   if (bar && !bar.open) return toast('The bar is closed right now. Ordering opens when the light comes on.', 'error');
@@ -48,6 +50,27 @@ export function addToRound(d: { slug: string; name: string; image?: string | nul
   const n = cartItems().length;
   toast(`${d.name} added. ${n} in your round.`, 'success');
   bump();
+}
+
+/** What the "Make it yours" button of a menu drink does. Undefined when nothing about the drink can be changed. */
+export function tweakDrink(item: MenuItem | null) {
+  const c = item?.cocktail;
+  const offer = item?.options;
+  if (!c || !offer) return undefined;
+  return () => openOptionsDialog({
+    name: c.name, offer, then: options => addToRound({ slug: c.slug, name: c.name, image: c.thumb || c.image }, { options }),
+  });
+}
+
+/** What each drink on tonight's menu offers right now, for changing one that is already in the round. */
+let offers = new Map<string, Offer>();
+async function loadOffers() {
+  try {
+    const m = await getMenu();
+    offers = new Map(m.categories.flatMap(c => c.items).flatMap(i => (i.slug && i.options ? [[i.slug, i.options]] : [])));
+  } catch {
+    // The bar checks every option when the round is sent, so an older list does no harm.
+  }
 }
 
 /** Opens the custom builder (optionally pre-filled) and adds the result to the round. */
@@ -84,6 +107,7 @@ export function openCart() {
   openDialog(d, cartItems().length ? null : $('[data-cart-custom]', d));
   renderBadges();
   void refreshBar();
+  if (cartItems().some(i => i.type === 'menu')) void loadOffers().then(() => { if (d.open) render(); });
 }
 
 function bump() {
@@ -134,6 +158,7 @@ function row(item: CartItem, index: number) {
   const info = h('div', { class: 'cart-item__info' },
     h('strong', { class: 'cart-item__name', id }, title),
     item.type === 'custom' ? h('span', { class: 'cart-item__sub' }, customSummary(item.custom)) : null,
+    item.type === 'menu' && item.options ? h('span', { class: 'cart-item__options' }, optionLines(item.options).join(', ')) : null,
     item.type === 'custom' && item.custom.description ? h('span', { class: 'cart-item__sub cart-item__quote' }, `"${item.custom.description}"`) : null,
     item.type === 'custom' && item.custom.avoid ? h('span', { class: 'cart-item__avoid' }, `Avoid: ${item.custom.avoid}`) : null,
     out ? h('span', { class: 'badge badge--out' }, flagged.has(item.key) && !isOut((item as { slug: string }).slug) ? 'Not available' : 'Out tonight') : null,
@@ -157,7 +182,7 @@ function row(item: CartItem, index: number) {
     placeholder: 'Me', value: item.for_name, 'aria-describedby': id,
   });
   forInput.addEventListener('input', () => patchItem(item.key, { for_name: forInput.value }));
-  const note = h('textarea', { class: 'textarea textarea--sm', id: `${id}-note`, maxlength: 120, rows: 2, placeholder: item.type === 'custom' ? 'Anything else for the bartender' : 'Less sweet, no egg white, extra garnish...' });
+  const note = h('textarea', { class: 'textarea textarea--sm', id: `${id}-note`, maxlength: 120, rows: 2, placeholder: item.type === 'custom' ? 'Anything else for the bartender' : 'No egg white, extra garnish...' });
   note.value = item.notes;
   note.addEventListener('input', () => patchItem(item.key, { notes: note.value }));
   const noteWrap = h('div', { class: 'field field--tight' }, h('label', { for: `${id}-note` }, 'Note'), note);
@@ -170,10 +195,17 @@ function row(item: CartItem, index: number) {
     note.focus();
   });
 
+  const offer = item.type === 'menu' ? offers.get(item.slug) : undefined;
+  const tweak = item.type === 'menu' && offer ? h('button', {
+    class: 'linkish', type: 'button', 'aria-label': `${item.options ? 'Change it' : 'Make it yours'}: ${item.name}`,
+    onclick: (() => openOptionsDialog({ name: item.name, offer, chosen: item.options, editing: true, then: o => replaceOptions(item.key, o) })) as EventListener,
+  }, item.options ? 'Change it' : 'Make it yours') : null;
+
   li.append(
     h('div', { class: 'cart-item__top' }, media, info, actions),
     h('div', { class: 'cart-item__fields' },
       h('div', { class: 'field field--tight field--inline' }, h('label', { for: `${id}-for` }, 'For'), forInput),
+      tweak ?? '',
       noteBtn,
     ),
     noteWrap,
@@ -420,6 +452,15 @@ async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unkno
   return 'sent';
 }
 
+/** The drinks a refusal is about: their cart keys and names. */
+function refusedDrinks(err: ApiError, items: CartItem[]) {
+  const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+  return {
+    keys: list(err.data.items).flatMap(n => (typeof n === 'number' && items[n] ? [items[n].key] : [])),
+    names: list(err.data.names).filter((n): n is string => typeof n === 'string'),
+  };
+}
+
 function handleSendError(err: unknown, items: CartItem[]) {
   if (!(err instanceof ApiError)) return problem(friendlyError(err), [{ label: 'Try again', onClick: () => void sendRound(), primary: true }]);
   const code = err.code;
@@ -443,9 +484,7 @@ function handleSendError(err: unknown, items: CartItem[]) {
       return problem(`Orders are paused${msg ? `: ${msg}` : ' for a moment'}. Your round is saved - try again in a few minutes.`, [{ label: 'Try again', onClick: () => void sendRound() }]);
     }
     case 'unavailable': {
-      const idx = Array.isArray(err.data.items) ? (err.data.items as unknown[]).filter((n): n is number => typeof n === 'number') : [];
-      const names = Array.isArray(err.data.names) ? (err.data.names as unknown[]).filter((n): n is string => typeof n === 'string') : [];
-      const keys = idx.map(i => items[i]?.key).filter((k): k is string => !!k);
+      const { keys, names } = refusedDrinks(err, items);
       for (const k of keys) flagged.add(k);
       void refreshBar();
       render();
@@ -454,6 +493,24 @@ function handleSendError(err: unknown, items: CartItem[]) {
       return problem(`${what} just ran out or came off the menu.`, rest > 0
         ? [{ label: `Remove ${keys.length === 1 ? 'it' : 'them'} and send the rest`, primary: true, onClick: () => { removeItems(keys); void sendRound(); } }]
         : [{ label: `Remove ${keys.length === 1 ? 'it' : 'them'}`, onClick: () => removeItems(keys) }]);
+    }
+    case 'option_unavailable': {
+      const { keys, names } = refusedDrinks(err, items);
+      const fresh = loadOffers();
+      const drop = async () => {
+        await fresh;
+        for (const i of cartItems()) {
+          if (i.type !== 'menu' || !i.options || !keys.includes(i.key)) continue;
+          const kept = keepOffered(i.options, offers.get(i.slug));
+          // The menu can lag a few seconds behind: when it still shows everything, let go of all of it.
+          replaceOptions(i.key, optionLines(kept).join() === optionLines(i.options).join() ? null : kept);
+        }
+        void sendRound();
+      };
+      const what = [...new Set(names)].join(', ') || 'One of your drinks';
+      return problem(`${what} can't be changed like that anymore. The bar may have just run out of something.`, [
+        { label: 'Drop that change and send', primary: true, onClick: () => void drop() },
+      ]);
     }
     case 'custom_limit': {
       const custom = items.filter(i => i.type === 'custom').map(i => i.key);
@@ -492,7 +549,8 @@ function showSent(round: Round) {
     h('h3', { class: 'cart__sent-title' }, n === 1 ? 'Your drink is in the queue' : `Your round of ${n} is in the queue`),
     h('ul', { class: 'cart__sent-list' }, ...round.items.map(i => h('li', {},
       h('span', {}, i.type === 'custom' ? 'Custom request' : i.cocktail_name),
-      i.for_name ? h('span', { class: 'muted' }, ` for ${i.for_name}`) : null))),
+      i.for_name ? h('span', { class: 'muted' }, ` for ${i.for_name}`) : null,
+      i.options ? h('span', { class: 'cart__sent-options' }, optionLines(i.options).join(', ')) : null))),
     h('p', { class: 'muted' }, 'We will buzz this phone when it is ready. Keep My tab open to watch it move.'),
     h('div', { class: 'cart__sent-actions' },
       h('a', { class: 'btn btn--primary btn--block', href: '/orders/' }, 'Follow it on My tab'),

@@ -1,0 +1,17 @@
+---
+// Changes to a menu drink. The chips come from the menu (src/lib/options-dialog.ts).
+---
+
+<dialog class="modal modal--tall" id="options-dialog" aria-labelledby="options-title">
+  <form class="modal__panel custom-form" data-options-form novalidate>
+    <button class="icon-btn modal__close" type="button" data-close aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+    <div>
+      <p class="eyebrow">Make it yours</p>
+      <h2 class="modal__title" id="options-title" data-options-title></h2>
+    </div>
+    <div class="options-groups" data-options-groups></div>
+    <button class="btn btn--primary btn--lg btn--block" type="submit" data-options-submit>Add to my round</button>
+  </form>
+</dialog>

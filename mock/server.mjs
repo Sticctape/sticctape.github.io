@@ -22,6 +22,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { join, extname, resolve, normalize } from 'node:path';
 import { createFeatured } from './featured.mjs';
 import { createBottles } from './bottles.mjs';
+import { createOptions } from './options.mjs';
 import { createParties } from './parties.mjs';
 import { createPos } from './pos.mjs';
 import { createShopping } from './shopping.mjs';
@@ -94,10 +95,12 @@ const featured = createFeatured({ cocktails: COCKTAILS, viewFor });
 const bottles = createBottles();
 const shopping = createShopping({ bottles });
 const parties = createParties({ cocktails: COCKTAILS, viewFor, changed: () => pos.barChanged() });
+const options = createOptions({ cocktails: COCKTAILS, onMenu: () => menu('owner') });
 const unlocks = createUnlocks({ cocktails: COCKTAILS, viewFor });
 const pos = createPos({
   cocktails: COCKTAILS,
   party: () => parties.live(),
+  resolveOptions: (slug, o) => options.resolve(slug, o),
   menuSlugs: () => menu('owner').categories.flatMap(c => c.items.map(i => i.slug)),
   priceOf: () => null, // the fixture menu has no prices; receipts fall back to a name hash
   onOpenChange: (open, at) => {
@@ -217,11 +220,12 @@ async function api(req, res, path, url) {
     return shopping.handle({ method, path, role, send, body: () => readJson(req) });
   }
   if (path === '/parties' || path.startsWith('/parties/')) {
-    return parties.handle({ method, path, role, session, send, body: () => readJson(req), decorate: pos.menuDecorate });
+    return parties.handle({ method, path, role, session, send, body: () => readJson(req), decorate: m => options.decorate(pos.menuDecorate(m)) });
   }
   if (path === '/featured' || path.startsWith('/featured/')) {
     return featured.handle({ method, path, role, session, send, body: () => readJson(req) });
   }
+  if (path === '/options') return options.handle({ method, role, session, send, body: () => readJson(req) });
   if (path === '/unlocks' || path.startsWith('/unlocks/')) {
     return unlocks.handle({ method, path, url, role, send, body: () => readJson(req) });
   }
@@ -243,7 +247,7 @@ async function api(req, res, path, url) {
       ...pos.barFields(),
     });
   }
-  if (method === 'GET' && path === '/menu') return send(200, pos.menuDecorate(menu(role)));
+  if (method === 'GET' && path === '/menu') return send(200, options.decorate(pos.menuDecorate(menu(role))));
   if (method === 'GET' && path === '/cocktails') {
     const q = (url.searchParams.get('q') || '').toLowerCase();
     const ing = (url.searchParams.get('ingredient') || '').toLowerCase();
@@ -381,7 +385,7 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/__mock' && req.method === 'POST') {
     const body = (await readJson(req)) || {};
-    if (body.reset) { seed(); parties.reset(); bottles.reset(); shopping.reset(); featured.reset(); unlocks.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
+    if (body.reset) { seed(); parties.reset(); bottles.reset(); shopping.reset(); featured.reset(); options.reset(); unlocks.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
     if ('down' in body) state.down = !!body.down;
     bottles.control(body);
     if ('open' in body) pos.setOpen(!!body.open);

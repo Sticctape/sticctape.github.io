@@ -1,5 +1,7 @@
 // Shapes returned by the streeter-api Worker (see InventoryAPI/src/views.ts and orders.ts).
 
+import type { Offer } from './options';
+
 export type Role = 'owner' | 'staff' | 'friend' | 'customer';
 
 export interface Ingredient {
@@ -71,6 +73,8 @@ export interface MenuItem {
   cocktail: Cocktail | null;
   /** POS v2: out of stock tonight. Still listed, greyed "Out tonight", cannot be ordered. */
   eighty_six?: boolean;
+  /** What guests may change about it. Null: nothing. Undefined with an older API. */
+  options?: Offer | null;
 }
 
 export interface Menu {
