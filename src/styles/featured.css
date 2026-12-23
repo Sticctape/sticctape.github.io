@@ -1,0 +1,31 @@
+/* Drink of the week: the spot on the home page, and the owner page /featured/. */
+.featured { padding-bottom: 0; }
+.featured__card { display: grid; border-radius: var(--r-xl); border: 1px solid var(--c-line-strong); background: linear-gradient(180deg, rgb(36 28 22 / 0.88), rgb(22 17 13 / 0.92)); box-shadow: var(--inset-hi), var(--shadow-lg); overflow: hidden; }
+.featured__media { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: radial-gradient(60% 55% at 50% 45%, rgb(217 168 91 / 0.18), transparent 70%), linear-gradient(180deg, #211913, #120d0a); }
+.featured__body { display: grid; align-content: center; justify-items: start; gap: var(--sp-4); padding: var(--sp-5); min-width: 0; }
+.featured__name { font-family: var(--font-display); font-weight: 400; font-size: var(--step-4); letter-spacing: 0.01em; line-height: 1; overflow-wrap: anywhere; }
+.featured__blurb { font-size: var(--step-1); line-height: 1.5; max-width: 42ch; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; overflow: hidden; }
+.featured__ingredients { color: var(--c-text-muted); font-size: var(--step--1); max-width: 60ch; }
+.featured__actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+@media (min-width: 760px) {
+  .featured__card { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  .featured__media { aspect-ratio: auto; min-height: 24rem; }
+  .featured__media .drink-img { position: absolute; inset: 0; }
+  .featured__body { padding: var(--sp-7); }
+}
+
+.fw { display: grid; gap: var(--sp-6); align-items: start; padding-bottom: var(--sp-8); }
+@media (min-width: 900px) { .fw { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } .fw > .state { grid-column: 1 / -1; } }
+.fw h2 { font-family: var(--font-display); font-weight: 400; font-size: var(--step-2); }
+.fw-form { scroll-margin-top: calc(var(--header-h) + var(--sp-4)); }
+.fw-fields { display: grid; gap: var(--sp-5); min-width: 0; }
+.fw-date .input { max-width: 14rem; }
+.fw-fields .form-error:empty { display: none; }
+.fw-chosen { display: flex; align-items: center; gap: var(--sp-3); }
+.fw-results { max-height: 22rem; overflow-y: auto; }
+.fw-actions { display: flex; gap: var(--sp-3); }
+.fw-lists { display: grid; gap: var(--sp-6); min-width: 0; }
+.fw-row { align-items: flex-start; }
+.fw-row__dates { font-size: var(--step--1); color: var(--c-accent-strong); }
+.fw-row__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-1); }
+@media (max-width: 559px) { .fw-row__actions { flex-direction: column; align-items: stretch; } }

@@ -19,7 +19,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       // Staff-only and per-visitor pages stay out of search results.
-      filter: page => !/\/(queue|orders|cocktail|stats|parties)\/?$/.test(page) && !page.includes('/tab/'),
+      filter: page => !/\/(queue|orders|cocktail|stats|parties|featured)\/?$/.test(page) && !page.includes('/tab/'),
     }),
   ],
   security: {

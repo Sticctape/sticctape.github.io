@@ -44,6 +44,11 @@ export const site = {
     empty: 'Tonight\'s menu has not been set yet. Check back soon.',
   },
 
+  featured: {
+    eyebrow: 'Drink of the week',
+    cta: 'See the drink',
+  },
+
   library: {
     title: 'The library',
     lede: 'Every drink we know how to make. Search by name or ingredient.',

@@ -6,13 +6,14 @@ site. Every drink, tonight's menu and the open / closed status come live from th
 
 | Page | What it does |
 | --- | --- |
-| `/` | Hero, live open / closed status, tonight's menu preview, how ordering works, About |
+| `/` | Hero, live open / closed status, the drink of the week when one is running, tonight's menu preview, how ordering works, About |
 | `/menu/` | Tonight's menu by category, with Order buttons for signed-in guests while the bar is open. `?m=<party>` opens one party's menu |
 | `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
 | `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec and a "Make a batch" calculator |
 | `/orders/` | My orders (also a drawer on every page), updates every 10 s, alerts when a drink is Ready |
 | `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
 | `/parties/` | Owner only: build party menus, pick a look, switch one on, get its QR code (linked from the owner menu) |
+| `/featured/` | Owner only: queue the drink of the week by start date, with a line or two about each (linked from the owner menu). Each runs seven days or until the next one starts |
 | `/stats/` | Owner only: nightly stats, CSV export and tab management (linked from the owner menu) |
 
 Copy you may want to change (About, hero text, sign-in hint) lives in one file: **`src/content/site.ts`**.
