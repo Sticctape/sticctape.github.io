@@ -14,6 +14,7 @@ import {
 } from '../lib/queue-model';
 import { clock, confirmAction, errCode, staffError } from '../lib/queue-ui';
 import { canRunQueue, getSession, onSessionChange } from '../lib/session';
+import { setupSong } from '../lib/song';
 import { signOut } from '../lib/signout';
 import { openSignIn } from '../lib/signin';
 
@@ -1232,5 +1233,6 @@ onSessionChange(s => {
   render();
 });
 
+setupSong($('[data-song]')!, { pollMs: 20000 });
 render();
 if (canRunQueue(role())) startFeed();
