@@ -48,6 +48,16 @@ export interface Bar {
   eighty_six?: string[];
   /** The party whose menu is tonight's menu. Undefined with an older API. */
   party?: PartyInfo | null;
+  /** The song on the owner's Spotify. Null while the bar is closed or nothing is playing; undefined with an older API. */
+  now_playing?: Song | null;
+}
+
+export interface Song {
+  title: string;
+  artists: string;
+  album: string;
+  art: string | null;
+  url: string;
 }
 
 export type PartyTheme = 'house' | 'nye' | 'tiki' | 'spooky' | 'winter';
