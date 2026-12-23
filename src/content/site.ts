@@ -49,6 +49,12 @@ export const site = {
     lede: 'Every drink we know how to make. Search by name or ingredient.',
   },
 
+  shelf: {
+    title: 'The shelf',
+    lede: 'What is standing behind the bar. Spot a favorite? Ask for it by name.',
+    empty: 'The shelf has not been filled in yet. Check back soon.',
+  },
+
   signIn: {
     title: 'Sign in',
     lede: 'Use the password on the card at the bar, or the one Cody gave you.',
