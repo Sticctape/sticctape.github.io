@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/print.css';
+---
+
+<Base title="Print pack" description="Bar tools: print menu cards, QR table cards and a prep sheet." noindex>
+  <div class="container pk">
+    <header class="page-head" data-pk-head>
+      <p class="eyebrow">Behind the bar</p>
+      <h1>Print pack</h1>
+      <p class="lede">Menu cards, QR cards for the tables, and a prep sheet, for any party or tonight's menu.</p>
+    </header>
+    <div data-pk></div>
+    <p class="visually-hidden" aria-live="polite" data-pk-live></p>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/print';
+</script>

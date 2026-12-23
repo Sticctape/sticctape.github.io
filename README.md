@@ -10,10 +10,13 @@ site. Every drink, tonight's menu and the open / closed status come live from th
 | `/menu/` | Tonight's menu by category, with Order buttons for signed-in guests while the bar is open. `?m=<party>` opens one party's menu |
 | `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
 | `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec and a "Make a batch" calculator |
+| `/shelf/` | The bottles behind the bar, with photos, grouped by spirit. Public; no prices, levels or notes |
 | `/orders/` | My orders (also a drawer on every page), updates every 10 s, alerts when a drink is Ready |
 | `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
 | `/parties/` | Owner only: build party menus, pick a look, switch one on, get its QR code (linked from the owner menu) |
 | `/featured/` | Owner only: queue the drink of the week by start date, with a line or two about each (linked from the owner menu). Each runs seven days or until the next one starts |
+| `/print/` | Bar staff: printable menu card, table tent and QR cards for a party or tonight's menu, plus a prep sheet for the owner. `?m=<party>` picks the party |
+| `/bottles/` | Owner only: every bottle, how full it is, its photo and its Bar Assistant ingredient (linked from the owner menu) |
 | `/next-bottle/` | Owner: which bottle (or pair, or next three) adds the most cocktails, from our recipes or the bar books, plus a "what if" box. Friends and staff get a five-bottle "What to bring" list. Guests get nothing |
 | `/stats/` | Owner only: nightly stats, CSV export and tab management (linked from the owner menu) |
 
@@ -76,6 +79,29 @@ Nothing switches by date. Guests can't see a party before it is on unless "Let g
 - **QR code** on each party points at `/menu/?m=<party>&signin`. It is drawn in the browser (`src/lib/qr.ts`).
 - **Looks** are `theme-*` classes in `src/styles/party.css`. To add one: a class there, an entry in `THEMES` in
   `src/lib/party.ts`, and its id in `THEMES` in streeter-api's `src/parties.ts`.
+
+## Print pack
+
+`/print/` lays each sheet out at its real size (letter, portrait) and scales it down for the preview, so the preview is the
+page that prints. No API of its own: it reads `/menu` or `/parties/<slug>/menu`.
+
+- **Size of the type** is measured (`fitList` in `src/scripts/print.ts`): the biggest that fits one page, in up to two or
+  three columns. A menu that would need unreadable type goes onto a second page and the page says so.
+- **Guest cards** are built from `menuParts` (`src/lib/print-text.ts`), which only keeps names and ingredient names. The
+  owner's copy of a menu has amounts in it, so never render a guest card from the menu itself.
+- **The guest password** is typed in on the page and lives in a variable. Don't store it, send it or put it in a URL.
+- **Looks on paper** are the `pk-<theme>` classes in `src/styles/print.css` and the line art in `src/lib/print-art.ts`. A
+  new party look needs an entry in both. Art is SVG because printers drop CSS backgrounds.
+- **Prep math** is in `src/lib/prep.ts`, on top of `planBatch`: ounces are added across drinks before rounding to bottles.
+- Everything sits in the top 10.6 inches of the page, so a browser that adds its own margins still prints one page.
+
+## Bottles and the shelf
+
+Keep them on `/bottles/` (owner). Tap Empty, 1/4, 1/2, 3/4 or Full on a bottle; **Needs a look** shows the ones that are
+not counted, not linked, or disagree with Bar Assistant. Bar Assistant still decides what is in stock: finishing a bottle
+only asks whether to mark its ingredient out. `/shelf/` leaves out finished bottles and any with "Show it on the public
+shelf page" off. Photos are shrunk to 1000 px in the browser before they are sent, and sit on a warm light with
+`mix-blend-mode: multiply`, so a white background disappears.
 
 ## Party QR codes
 

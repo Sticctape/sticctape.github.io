@@ -1,0 +1,75 @@
+/* The shelf (/shelf/) and the owner's bottles (/bottles/). */
+
+/* ---------------------------------------------------------------- backlit shelf
+   Photos come cut out, on white, or straight from a phone. Multiplied onto the warm light, a white background
+   disappears and all three sit on the same shelf. */
+.shelf { container-type: inline-size; padding-top: var(--sp-5); }
+.shelf > .state { width: 100%; }
+/* One long shelf: kinds stand side by side and wrap, on a grid of equal niches. */
+.shelf-row { display: flex; flex-wrap: wrap; gap: var(--sp-6) 3px; align-items: flex-start; }
+.shelf-kind { max-width: 100%; scroll-margin-top: calc(var(--header-h) + 4.5rem); }
+.shelf-kind h2 { font-family: var(--font-display); font-weight: 400; font-size: var(--step-1); padding: 0 var(--sp-2) var(--sp-2); white-space: nowrap; }
+.niches { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-5) 3px; }
+.niche { --n: 6; display: flex; flex-direction: column; width: calc((100cqi - (var(--n) - 1) * 3px) / var(--n) - 0.1px); }
+.niche__light {
+  isolation: isolate;
+  display: grid;
+  height: 17rem;
+  padding: var(--sp-4) var(--sp-3) 0;
+  background: radial-gradient(75% 62% at 50% 46%, #fff6e2, #f3d9a6 52%, #b98343 100%);
+  box-shadow: inset 0 14px 22px -14px rgb(40 20 4 / 0.75);
+  overflow: hidden;
+}
+.bottle-img { width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: center bottom; mix-blend-mode: multiply; }
+.niche__label { position: relative; flex: 1; padding: calc(var(--sp-3) + 10px) var(--sp-3) 0; }
+/* The board the bottles stand on. */
+.niche__label::before { content: ''; position: absolute; inset: 0 0 auto; height: 10px; background: linear-gradient(180deg, #8a5a2c, #4a2c13 35%, #2b190b); box-shadow: 0 8px 14px -6px rgb(0 0 0 / 0.8); }
+.niche__brand { font-size: var(--step--2); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--c-accent); overflow-wrap: anywhere; }
+.niche__name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.niche__meta { color: var(--c-text-muted); font-size: var(--step--1); }
+@container (max-width: 999px) { .niche { --n: 4; } }
+@container (max-width: 699px) { .niche { --n: 3; } }
+@container (max-width: 519px) { .niche { --n: 2; } .niche__light { height: 14rem; } }
+
+/* ---------------------------------------------------------------- owner list */
+.bt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); }
+.bt-tools .input { flex: 1 1 14rem; width: auto; }
+.bt-count { margin-block: var(--sp-3); color: var(--c-text-muted); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.bt-kind { padding-block: var(--sp-5) var(--sp-2); }
+.bt-list { list-style: none; padding: 0; }
+.bt-row { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-4); align-items: center; padding-block: var(--sp-3); border-bottom: 1px solid var(--c-line); }
+.bt-row[aria-busy='true'] .bt-level { opacity: 0.6; }
+.bt-row__pic { isolation: isolate; display: block; height: 4.5rem; padding: 0.3rem 0.3rem 0; border-radius: var(--r-sm); background: radial-gradient(75% 62% at 50% 46%, #fff6e2, #f3d9a6 60%, #c99655); overflow: hidden; }
+.bt-row__main { display: grid; gap: 0.2rem; min-width: 0; }
+.bt-row__name { font-size: var(--step-0); line-height: 1.3; overflow-wrap: anywhere; }
+.bt-row__name a { color: var(--c-text); text-decoration: none; }
+.bt-row__name a:hover { text-decoration: underline; }
+.bt-row__meta { color: var(--c-text-muted); font-size: var(--step--1); line-height: 1.45; }
+
+.bt-level { display: grid; grid-template-columns: 4rem repeat(4, 3.25rem); border: 1px solid var(--c-line-strong); border-radius: var(--r-md); overflow: hidden; }
+.bt-level__b { min-height: 2.75rem; padding: 0; border: 0; border-left: 1px solid var(--c-line); background: rgb(0 0 0 / 0.35); color: var(--c-text-muted); font-size: var(--step--1); font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.bt-level__b:first-child { border-left: 0; }
+.bt-level__b.is-filled { background: var(--c-accent-soft); color: var(--c-accent-strong); }
+.bt-level__b[aria-pressed='true'] { background: var(--c-accent); color: var(--c-accent-ink); }
+.bt-level__b[aria-pressed='true']:first-child { background: var(--c-danger-soft); color: var(--c-danger); }
+.bt-level__b:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .bt-level__b:not([aria-pressed='true']):hover { color: var(--c-text); background: var(--c-surface-3); } }
+
+.bt-ask { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); border: 1px solid rgb(240 192 96 / 0.35); background: var(--c-warn-soft); font-size: var(--step--1); }
+.bt-ask p { flex: 1 1 16rem; }
+.bt-ask__do { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+@media (max-width: 759px) {
+  .bt-row { grid-template-columns: 3.5rem minmax(0, 1fr); }
+  .bt-level { grid-column: 1 / -1; grid-template-columns: 1.3fr repeat(4, 1fr); }
+  .bt-ask { grid-column: 1 / -1; }
+}
+
+/* ---------------------------------------------------------------- owner editor */
+.bt-photo { display: grid; gap: var(--sp-2); align-content: start; justify-items: center; }
+.bt-photo__pic { width: 11rem; height: 15rem; border-radius: var(--r-md); }
+.bt-photo input:focus-visible + .btn { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+.bt-delete { margin-right: auto; }
+.bt-private { font-size: var(--step-0); }
+@media (min-width: 760px) { .bt-edit { grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-6); } }
+/* The display font has no digits, and bottles are full of them (12 Year, No. 3). */
+.bt-title { font-family: var(--font-body); font-weight: 700; font-size: var(--step-2); }

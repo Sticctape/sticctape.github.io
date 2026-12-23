@@ -1,0 +1,172 @@
+/* Print pack (/print/): the page around the preview, the sheets themselves, and what happens on paper.
+   Sheets use inches and points on purpose. They are the printed page, drawn at its real size. */
+
+/* ---------------------------------------------------------------- page */
+.pk { padding-bottom: var(--sp-8); }
+.pk-layout { display: grid; gap: var(--sp-6); align-items: start; }
+@media (min-width: 900px) { .pk-layout { grid-template-columns: 21rem minmax(0, 1fr); } }
+.pk-side { display: grid; gap: var(--sp-5); min-width: 0; }
+.pk-side fieldset { border: 0; padding: 0; min-width: 0; }
+.pk-side legend { padding: 0; margin-bottom: var(--sp-2); font-size: var(--step--1); font-weight: 600; }
+.pk-side .select { appearance: none; padding-right: 2.5rem; cursor: pointer; background: linear-gradient(45deg, transparent 50%, var(--c-text-muted) 50%) calc(100% - 1.15rem) 55% / 0.35rem 0.35rem no-repeat, linear-gradient(135deg, var(--c-text-muted) 50%, transparent 50%) calc(100% - 0.8rem) 55% / 0.35rem 0.35rem no-repeat, rgb(0 0 0 / 0.35); }
+.pk-side .select option { background: var(--c-surface-solid); }
+.pk-side .hint { font-size: var(--step--1); color: var(--c-text-muted); }
+.pk-tabs { display: grid; gap: var(--sp-2); }
+.pk-tab { display: grid; gap: 0.1rem; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); cursor: pointer; }
+.pk-tab span { font-size: var(--step--1); color: var(--c-text-muted); line-height: 1.4; }
+.pk-tab:hover { background: var(--c-surface-2); }
+.pk-tab:has(:checked) { border-color: var(--c-accent); background: var(--c-accent-soft), var(--c-surface-solid); }
+.pk-tab:has(:focus-visible) { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+.pk-options { display: grid; gap: var(--sp-3); }
+.pk-radio { display: flex; align-items: center; gap: var(--sp-3); min-height: 2.75rem; font-size: var(--step--1); cursor: pointer; }
+.pk-radio input { width: 1.2rem; height: 1.2rem; accent-color: var(--c-accent); }
+.pk-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.pk-pair .input { min-width: 0; }
+.pk-adjust summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; font-size: var(--step--1); font-weight: 600; color: var(--c-accent-strong); }
+.pk-split { list-style: none; padding: 0; margin-block: var(--sp-3); display: grid; }
+.pk-split li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-block: var(--sp-1); border-bottom: 1px solid var(--c-line); font-size: var(--step--1); }
+.pk-split span { overflow-wrap: anywhere; }
+.pk-split .is-set span { font-weight: 700; }
+.pk-split .input { width: 5.5rem; flex: none; }
+.pk-notes { display: grid; gap: var(--sp-2); }
+.pk-notes:empty { display: none; }
+.pk-notes .notice { margin: 0; }
+
+.pk-preview { min-width: 0; overflow: hidden; display: grid; gap: var(--sp-5); justify-items: start; align-content: start; }
+
+/* ---------------------------------------------------------------- paper
+   Dark ink on white in each look's colors. White paper prints anywhere and doesn't empty the ink. */
+.pk-sheet {
+  --ink: #1f1611; --ink-soft: #55483d; --mark: #8a5a1c;
+  position: relative;
+  width: 8.5in; height: 11in;
+  overflow: hidden;
+  background: #fff; color: var(--ink);
+  font-family: var(--font-body); font-size: 11pt; line-height: 1.35;
+  font-feature-settings: normal; /* the site's 'ss01' turns the display font's L into something like a pound sign */
+  transform: scale(var(--scale, 1)); transform-origin: 0 0;
+  margin-bottom: calc(11in * (var(--scale, 1) - 1));
+  margin-right: calc(8.5in * (var(--scale, 1) - 1));
+}
+.pk-nye { --ink: #11172b; --ink-soft: #474e66; --mark: #94701d; }
+.pk-tiki { --ink: #0c2a25; --ink-soft: #3f5a53; --mark: #b14e1b; }
+.pk-spooky { --ink: #231433; --ink-soft: #574a66; --mark: #b3540c; }
+.pk-winter { --ink: #12302a; --ink-soft: #475f58; --mark: #a02f39; }
+
+.pk-sheet :is(h1, h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
+.pk-frame { position: absolute; inset: 0.07in; border: 2pt solid var(--mark); pointer-events: none; }
+.pk-frame::after { content: ''; position: absolute; inset: 3pt; border: 0.6pt solid var(--mark); }
+.pk-corner { position: absolute; width: 0.36in; height: 0.36in; color: var(--mark); }
+.pk-corner--tl { top: -0.07in; left: -0.07in; }
+.pk-corner--tr { top: -0.07in; right: -0.07in; }
+.pk-corner--bl { bottom: -0.07in; left: -0.07in; }
+.pk-corner--br { bottom: -0.07in; right: -0.07in; }
+
+.pk-art { width: 3in; height: auto; color: var(--mark); margin-inline: auto; }
+.pk-logo { width: auto; height: 0.42in; }
+.pk-title { font-family: var(--font-display); font-weight: 400; font-size: var(--fs, 30pt); line-height: 1.1; color: var(--ink); }
+.pk-date { font-size: 8.5pt; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mark); }
+.pk-tagline { font-size: 11pt; color: var(--ink-soft); text-wrap: balance; }
+
+/* The room is what is left on the page; the list is set to the biggest type that fits in it. */
+.pk-body { display: flex; flex-direction: column; min-width: 0; }
+.pk-room { flex: 1 1 0; min-height: 0; }
+.pk-list { display: flex; align-items: flex-start; gap: 2.2em; font-size: var(--fs, 11pt); text-align: center; }
+.pk-col { flex: 1 1 0; min-width: 0; }
+.pk-unit { display: flow-root; } /* keeps margins inside, so heights add up */
+.pk-unit h2 { padding-top: 0.55em; }
+.pk-unit:first-child h2 { padding-top: 0; }
+.pk-drink h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.55em; line-height: 1.2; color: var(--mark); padding-bottom: 0.35em; }
+.pk-drink { padding-bottom: 0.7em; }
+.pk-drink h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.28em; line-height: 1.15; }
+.pk-desc { font-size: 0.84em; line-height: 1.35; margin-top: 0.15em; text-wrap: balance; }
+.pk-ing { font-size: 0.76em; line-height: 1.35; color: var(--ink-soft); margin-top: 0.15em; text-wrap: balance; }
+
+/* Menu card */
+.pk-menu .pk-frame { inset: 0.47in 0.47in auto; height: 10.06in; }
+.pk-menu .pk-corner { top: 0.33in; }
+.pk-menu :is(.pk-corner--tl, .pk-corner--bl) { left: 0.33in; }
+.pk-menu :is(.pk-corner--tr, .pk-corner--br) { right: 0.33in; }
+.pk-menu :is(.pk-corner--bl, .pk-corner--br) { top: 10.31in; bottom: auto; }
+.pk-menu .pk-body { position: absolute; inset: 0.4in 0.4in auto; height: 10.2in; padding: 0.32in 0.55in 0.28in; gap: 0.16in; }
+.pk-top { display: grid; gap: 0.06in; justify-items: center; text-align: center; }
+.pk-top .pk-title { width: 100%; }
+.pk-foot { display: grid; justify-items: center; }
+
+/* Table tent: two panels either side of the fold, the top one upside down so both read right way up when it stands. */
+.pk-panel { position: absolute; left: 0.4in; right: 0.4in; top: 5.75in; height: 4.85in; }
+.pk-panel--back { top: 0.4in; transform: rotate(180deg); }
+.pk-panel .pk-body { height: 100%; padding: 0.32in 0.45in 0.24in; gap: 0.1in; }
+.pk-crease::before, .pk-crease::after { content: ''; position: absolute; top: 5.5in; width: 0.3in; border-top: 0.75pt dashed #999; }
+.pk-crease::before { left: 0.2in; }
+.pk-crease::after { right: 0.2in; }
+.pk-cover { height: 100%; padding: 0.3in 0.4in; display: grid; grid-template-columns: minmax(0, 1fr) 2.7in; gap: 0.3in; align-items: center; }
+.pk-cover__name { display: grid; gap: 0.09in; justify-items: center; text-align: center; min-width: 0; }
+.pk-cover__name .pk-title { width: 100%; }
+.pk-cover__name .pk-art { width: 2.6in; }
+.pk-cover__name .pk-logo { margin-top: 0.12in; }
+
+/* QR block */
+.pk-scan { display: grid; gap: 0.04in; justify-items: center; text-align: center; min-width: 0; }
+.pk-qr { width: 2.45in; }
+.pk-qr svg { width: 100%; height: auto; }
+.pk-scan__do { font-family: var(--font-display); font-size: 15pt; line-height: 1.15; }
+.pk-scan__pass { font-size: 10.5pt; color: var(--ink-soft); }
+.pk-scan__pass strong { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.25em; color: var(--ink); overflow-wrap: anywhere; }
+.pk-scan__url { font-size: 8pt; color: var(--ink-soft); }
+
+/* Four cards, the page cut once each way */
+.pk-cards, .pk-sign { padding: 0.4in; display: grid; align-content: start; }
+.pk-cards { grid-template: 5in 5in / 3.75in 3.75in; gap: 0.2in; }
+.pk-sign { grid-template: 10.2in / 7.7in; }
+.pk-card { position: relative; min-width: 0; }
+.pk-card__in { height: 100%; padding: 0.24in 0.26in; display: grid; gap: 0.05in; justify-items: center; align-content: center; text-align: center; }
+.pk-card__in .pk-title { width: 100%; }
+.pk-card__in .pk-date { font-size: 7pt; margin-top: 0.05in; }
+.pk-sign .pk-card__in { gap: 0.16in; }
+.pk-sign .pk-logo { height: 0.8in; }
+.pk-sign .pk-date { font-size: 12pt; }
+.pk-sign .pk-scan { gap: 0.1in; }
+.pk-sign .pk-qr { width: 5in; }
+.pk-sign .pk-scan__do { font-size: 30pt; }
+.pk-sign .pk-scan__pass { font-size: 19pt; }
+.pk-sign .pk-scan__url { font-size: 12pt; }
+
+/* Prep sheet: a checklist, so plain type and no ornament */
+.pk-prep .pk-body { position: absolute; inset: 0.45in 0.5in auto; height: 10.1in; gap: 0.14in; }
+.pk-prep__top { display: flex; justify-content: space-between; align-items: center; gap: 0.3in; border-bottom: 1.5pt solid var(--ink); padding-bottom: 0.1in; }
+.pk-prep__top h1 { font-family: var(--font-body); font-size: 17pt; font-weight: 700; }
+.pk-prep__top p { font-size: 9.5pt; color: var(--ink-soft); }
+.pk-stats { display: flex; flex-wrap: wrap; gap: 0.04in 0.32in; }
+.pk-stats div { display: flex; align-items: baseline; gap: 0.06in; font-size: 9.5pt; }
+.pk-stats strong { font-size: 17pt; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pk-list--prep { text-align: left; gap: 0.35in; }
+.pk-list--prep h2 { font-size: 0.86em; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mark); padding-bottom: 0.2em; }
+.pk-list--prep .pk-unit:not(:first-child) h2 { padding-top: 1.1em; }
+.pk-line { display: flex; align-items: baseline; gap: 0.6em; padding-block: 0.24em; border-top: 0.5pt solid #bbb; line-height: 1.3; }
+.pk-box { flex: none; width: 0.8em; height: 0.8em; border: 0.8pt solid var(--ink); align-self: center; }
+.pk-line__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pk-line__name em { font-style: normal; color: var(--ink-soft); font-size: 0.86em; }
+.pk-line__amt { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.pk-line__buy { flex: 0 0 5.6em; white-space: nowrap; text-align: right; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.pk-line__n { flex: none; min-width: 1.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.pk-prep__foot { font-size: 8pt; line-height: 1.35; color: var(--ink-soft); }
+
+/* ---------------------------------------------------------------- printing
+   No page margin: the sheets bring their own, and it keeps Chrome and Safari from adding the date and address.
+   The sheet is a little shorter than the paper so nothing spills onto a blank second page. */
+@page { size: letter portrait; margin: 0; }
+@media print {
+  :root { color-scheme: light; }
+  html, body { background: #fff !important; color: #000; overflow: visible !important; min-height: 0; }
+  body { display: block; }
+  /* Everything that isn't on the way to the preview goes. */
+  body > :not(main), .pk > :not([data-pk]), .pk-side { display: none !important; }
+  main, .pk, .pk-layout, .pk-preview, [data-pk] { display: block !important; width: auto; max-width: none; margin: 0; padding: 0; overflow: visible; }
+  .pk-sheet {
+    height: 10.6in; margin: 0; transform: none;
+    break-inside: avoid; break-after: page;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .pk-sheet:last-child { break-after: auto; }
+}

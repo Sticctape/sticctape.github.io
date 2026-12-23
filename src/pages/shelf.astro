@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../content/site';
+import '../styles/bottles.css';
+---
+
+<Base title={site.shelf.title} description={site.shelf.lede} current="shelf">
+  <div class="container">
+    <header class="page-head">
+      <p class="eyebrow">Behind the bar</p>
+      <h1>{site.shelf.title}</h1>
+      <p class="lede">{site.shelf.lede}</p>
+    </header>
+    <nav class="chips" aria-label="Kinds of bottle" data-shelf-chips hidden></nav>
+    <div class="shelf" data-shelf aria-busy="true"></div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/shelf';
+</script>
