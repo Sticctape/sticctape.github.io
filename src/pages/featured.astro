@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/party.css';
+import '../styles/featured.css';
+---
+
+<Base title="Drink of the week" description="Owner tools: queue the home page's featured drink." noindex>
+  <div class="container">
+    <header class="page-head">
+      <p class="eyebrow">Owner</p>
+      <h1>Drink of the week</h1>
+      <p class="lede">Each drink gets the featured spot on the <a href="/">home page</a> for seven days. Queue as many weeks ahead as you like. When nothing is queued, the spot disappears.</p>
+    </header>
+    <div class="fw" data-fw></div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/featured';
+</script>

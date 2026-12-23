@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { site } from '../content/site';
+import '../styles/featured.css';
 ---
 
 <Base current="home">
@@ -27,6 +28,8 @@ import { site } from '../content/site';
       </div>
     </div>
   </section>
+
+  <section class="section featured" aria-labelledby="featured-title" data-featured hidden></section>
 
   <section class="section" aria-labelledby="tonight-title">
     <div class="container">
