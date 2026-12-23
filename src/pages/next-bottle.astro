@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/next-bottle.css';
+---
+
+<Base title="Best next bottle" description="Which bottle adds the most cocktails to the bar." noindex>
+  <div class="container container--narrow nb">
+    <header class="page-head">
+      <p class="eyebrow" data-nb-eyebrow>The shelf</p>
+      <h1 data-nb-title>Best next bottle</h1>
+      <p class="lede" data-nb-lede>Which bottle adds the most cocktails, given what is already on the shelf.</p>
+    </header>
+
+    <div data-nb-gate></div>
+
+    <div data-nb-owner hidden>
+      <form class="nb-whatif" data-nb-whatif>
+        <label for="nb-bottle">Eyeing a bottle at the store?</label>
+        <div class="nb-whatif__row">
+          <input class="input" id="nb-bottle" type="search" list="nb-bottles" maxlength="80" autocomplete="off" placeholder="Green Chartreuse" />
+          <button class="btn btn--primary" type="submit" data-nb-check>Check it</button>
+        </div>
+        <datalist id="nb-bottles"></datalist>
+        <div data-nb-answer aria-live="polite"></div>
+      </form>
+
+      <div class="nb-controls">
+        <fieldset class="chip-group">
+          <legend>Count drinks from</legend>
+          <div class="chip-row">
+            <label class="chip-input"><input type="radio" name="nb-source" value="ours" checked /><span>Our recipes</span></label>
+            <label class="chip-input"><input type="radio" name="nb-source" value="books" /><span>The bar books</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="chip-group">
+          <legend>Suggest</legend>
+          <div class="chip-row">
+            <label class="chip-input"><input type="radio" name="nb-types" value="spirit,liqueur,wine,bitters" checked /><span>Any bottle</span></label>
+            <label class="chip-input"><input type="radio" name="nb-types" value="spirit" /><span>Spirits</span></label>
+            <label class="chip-input"><input type="radio" name="nb-types" value="liqueur" /><span>Liqueurs</span></label>
+            <label class="chip-input"><input type="radio" name="nb-types" value="wine,bitters" /><span>Vermouth, wine, bitters</span></label>
+            <label class="chip-input"><input type="radio" name="nb-types" value="other" /><span>Other</span></label>
+          </div>
+        </fieldset>
+        <label class="switch"><input type="checkbox" role="switch" data-nb-groceries /> Also count drinks that need a grocery run</label>
+      </div>
+
+      <div class="segmented nb-views" role="tablist" aria-label="Ways to buy">
+        <button type="button" role="tab" id="nb-t-singles" aria-controls="nb-list" aria-selected="true" data-nb-view="singles">Best bottle</button>
+        <button type="button" role="tab" id="nb-t-pairs" aria-controls="nb-list" aria-selected="false" tabindex="-1" data-nb-view="pairs">Best pair</button>
+        <button type="button" role="tab" id="nb-t-three" aria-controls="nb-list" aria-selected="false" tabindex="-1" data-nb-view="three">Next three</button>
+      </div>
+
+      <section id="nb-list" role="tabpanel" aria-labelledby="nb-t-singles" data-nb-list></section>
+      <div data-nb-hidden></div>
+    </div>
+
+    <div data-nb-friend hidden></div>
+    <p class="visually-hidden" aria-live="polite" data-nb-live></p>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/next-bottle';
+</script>
