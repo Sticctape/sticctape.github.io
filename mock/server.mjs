@@ -21,6 +21,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { join, extname, resolve, normalize } from 'node:path';
 import { createParties } from './parties.mjs';
 import { createPos } from './pos.mjs';
+import { createUnlocks } from './unlocks.mjs';
 import { createCreator } from './creator.mjs';
 
 const args = process.argv.slice(2);
@@ -85,6 +86,7 @@ function seed() {
 seed();
 
 const parties = createParties({ cocktails: COCKTAILS, viewFor, changed: () => pos.barChanged() });
+const unlocks = createUnlocks({ cocktails: COCKTAILS, viewFor });
 const pos = createPos({
   cocktails: COCKTAILS,
   party: () => parties.live(),
@@ -201,6 +203,9 @@ async function api(req, res, path, url) {
   }
   if (path === '/parties' || path.startsWith('/parties/')) {
     return parties.handle({ method, path, role, session, send, body: () => readJson(req), decorate: pos.menuDecorate });
+  }
+  if (path === '/unlocks' || path.startsWith('/unlocks/')) {
+    return unlocks.handle({ method, path, url, role, send, body: () => readJson(req) });
   }
   // POS v2 first: it owns tabs, rounds, items, the bar night, 86 and pause, push and stats.
   let parsedBody;
@@ -358,7 +363,7 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/__mock' && req.method === 'POST') {
     const body = (await readJson(req)) || {};
-    if (body.reset) { seed(); parties.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
+    if (body.reset) { seed(); parties.reset(); unlocks.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
     if ('down' in body) state.down = !!body.down;
     if ('open' in body) pos.setOpen(!!body.open);
     if (Object.keys(body).some(k => k.startsWith('pos_'))) {
