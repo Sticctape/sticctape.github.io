@@ -1,7 +1,7 @@
 # streeter.cc
 
-The public site for **Streeters**, a home cocktail bar. Built with [Astro](https://astro.build) as a fully static
-site. Every drink, tonight's menu and the open / closed status come live from the `streeter-api` Worker
+The public site for **Streeters**, a home cocktail bar. Built with [Astro](https://astro.build) as a static
+site, plus one small Worker for link previews. Every drink, tonight's menu and the open / closed status come live from the `streeter-api` Worker
 (`https://streeter.cc/api/v2`), which reads Bar Assistant. Nothing about drinks is hard-coded here.
 
 | Page | What it does |
@@ -44,9 +44,10 @@ Mock controls for testing: `curl -X POST localhost:8787/__mock -d '{"down":true}
 ## Build and check
 
 1. `npm run check` (types and Astro diagnostics, should report 0 errors).
-2. `npm test` (unit tests in `test/`, run in Node by Vitest; put new ones there as `<name>.test.ts`).
-3. `npm run build` (output in `dist/`). The API base defaults to `https://streeter.cc/api/v2`; set
+2. `npm run build` (output in `dist/`). The API base defaults to `https://streeter.cc/api/v2`; set
    `PUBLIC_API_BASE` to point somewhere else, e.g. `PUBLIC_API_BASE=https://staging.example/api/v2 npm run build`.
+3. `npm test` (tests in `test/`, run in Node by Vitest; put new ones there as `<name>.test.ts`). The link preview test
+   runs the Worker on the built site, so it is skipped until you have built once.
 
 GitHub runs all three on every pull request (`.github/workflows/ci.yml`).
 
@@ -67,9 +68,24 @@ route `streeter.cc/api/v2/*`, so both live on one domain.
 5. Rollback: comment the route back out and `npm run deploy` (GitHub Pages serves again, as long as `main` still has
    the old site), or `npx wrangler rollback` to go back to an earlier version of this Worker.
 6. Once it has been stable for a while, turn off GitHub Pages in the repo settings.
+7. `npm run smoke` checks the live link previews. It only reads.
 
 `public/_headers` adds security headers and long caching for hashed files; `public/_redirects` sends the old
 `*.html` URLs to their new homes. `public/CNAME` keeps GitHub Pages working until the cutover.
+
+## Link previews
+
+A link to a drink shows its own name and photo in iMessage, Discord and the like. Chat apps don't run scripts, so
+`worker/index.ts` fills in the preview tags on `/cocktail/?s=<slug>` before the page is sent. It is the only address
+that runs the Worker (`run_worker_first` in `wrangler.toml`); the rest of the site is still plain files.
+
+- **What it says** comes from `src/lib/share-preview.ts`: name, description or ingredient names, and the photo. Never add
+  amounts, method or garnish there, because chat apps keep their own copy.
+- **It asks streeter-api** through the `API` service binding, without a login, and remembers the answer for 10 minutes.
+- **If anything goes wrong** (unknown drink, API down, no answer in 2 seconds) the page is served exactly as it was built,
+  with the generic picture.
+- **Chat apps remember previews** too. To see a change right away, add something to the address, like `&v=2`.
+- **To switch it off,** delete `run_worker_first` and deploy.
 
 ## Party menus
 
