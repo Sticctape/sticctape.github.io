@@ -3,6 +3,7 @@ import { ApiError, friendlyError } from '../lib/api';
 import { cocktailUrl } from '../lib/cards';
 import { $, $$, drinkMedia, h, stateBlock, timeAgo, toast } from '../lib/dom';
 import { canSeeSpecs, getSession, onSessionChange } from '../lib/session';
+import { addLine, getShopping, type SectionId } from '../lib/shopping';
 import { openSignIn } from '../lib/signin';
 import {
   getBringList, getUnlocks, setHidden, whatIf, type Bottle, type BottleType, type Source, type Unlocks, type UnlockedDrink, type WhatIfSide,
@@ -62,10 +63,32 @@ const similarNote = (b: Bottle) => (b.similar
   ? h('p', { class: 'nb-similar' }, `You already have ${b.similar}. If that is the same thing, use one name for both in Salt Rim and these drinks open up without buying anything.`)
   : null);
 
+// What is on the shopping list, by name and by ingredient, so a suggestion can say so.
+const listed = new Set<string>();
+const SECTION: Partial<Record<BottleType, SectionId>> = { spirit: 'spirits', liqueur: 'liqueurs', wine: 'wine', bitters: 'bitters' };
+const names = (from: Source, b: Bottle) => [b.label.toLowerCase(), ...(from === 'ours' ? [`#${b.key}`] : [])];
+
+function listButton(from: Source, b: Bottle, gain: number, along: Bottle[] = []) {
+  const note = `${along.length ? `With ${andList(along.map(x => x.label))}: ` : ''}+${drinksWord(gain)}`;
+  const there = () => h('a', { class: 'btn btn--ghost btn--sm', href: '/shopping/' }, `${b.label} is on the shopping list`);
+  if (names(from, b).some(n => listed.has(n))) return there();
+  const el: HTMLButtonElement = h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => {
+    el.disabled = true;
+    addLine({ label: b.label.slice(0, 60), note: gain ? note : undefined, section: b.type ? SECTION[b.type] : undefined, ingredient_id: from === 'ours' ? Number(b.key) : undefined }).then(() => {
+      for (const n of names(from, b)) listed.add(n);
+      const link = there();
+      el.replaceWith(link);
+      link.focus({ preventScroll: true });
+      live.textContent = link.textContent;
+    }, err => { el.disabled = false; toast(friendlyError(err), 'error'); });
+  }) }, `Add ${b.label} to the shopping list`);
+  return el;
+}
+
 const hideButton = (b: Bottle) => h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onclick: on(() => void hide(b, true)) }, `Stop suggesting ${b.label}`);
 
 /** One expandable suggestion. The first one starts open, so the page never looks like a bare list of numbers. */
-function row(o: { rank: number; title: string; sub: string; gain: number; note?: string; drinks: UnlockedDrink[]; bottles: Bottle[] }) {
+function row(o: { source: Source; rank: number; title: string; sub: string; gain: number; note?: string; drinks: UnlockedDrink[]; bottles: Bottle[] }) {
   const el = h('details', { class: 'nb-row' },
     h('summary', {},
       h('span', { class: 'nb-row__rank' }, o.rank),
@@ -77,7 +100,9 @@ function row(o: { rank: number; title: string; sub: string; gain: number; note?:
       ...o.bottles.map(similarNote),
       o.note ? h('p', { class: 'muted' }, o.note) : null,
       o.drinks.length ? drinkList(o.drinks) : null,
-      h('div', { class: 'nb-row__actions' }, ...o.bottles.map(hideButton))));
+      h('div', { class: 'nb-row__actions' },
+        ...o.bottles.map(b => listButton(o.source, b, o.gain, o.bottles.filter(x => x !== b))),
+        ...o.bottles.map(hideButton))));
   };
   // Built when opened: a book bottle can list 50 drinks, times 25 bottles.
   el.addEventListener('toggle', () => { if (el.open) fill(); });
@@ -90,17 +115,17 @@ const typeLabel = (b: Bottle) => (b.type ? TYPE[b.type] : '');
 function rows(d: Unlocks): Node[] {
   if (view === 'pairs') {
     return d.pairs.map((p, i) => row({
-      rank: i + 1, title: p.bottles.map(b => b.label).join(' + '), sub: p.only_together ? `${drinksWord(p.only_together)} only with both` : 'Each adds its own drinks',
+      source: d.source, rank: i + 1, title: p.bottles.map(b => b.label).join(' + '), sub: p.only_together ? `${drinksWord(p.only_together)} only with both` : 'Each adds its own drinks',
       gain: p.unlocks, drinks: p.drinks, bottles: p.bottles,
     }));
   }
   if (view === 'three') {
     return d.next_three.map((s, i) => row({
-      rank: i + 1, title: s.label, sub: `${d.makeable_now + s.running_total} drinks in total after this one`,
+      source: d.source, rank: i + 1, title: s.label, sub: `${d.makeable_now + s.running_total} drinks in total after this one`,
       gain: s.unlocks, note: s.unlocks ? undefined : 'Adds nothing yet. It sets up the next one.', drinks: s.drinks, bottles: [s],
     }));
   }
-  return d.singles.map((b, i) => row({ rank: i + 1, title: b.label, sub: typeLabel(b), gain: b.unlocks, drinks: b.drinks, bottles: [b] }));
+  return d.singles.map((b, i) => row({ source: d.source, rank: i + 1, title: b.label, sub: typeLabel(b), gain: b.unlocks, drinks: b.drinks, bottles: [b] }));
 }
 
 function headline(d: Unlocks) {
@@ -146,7 +171,7 @@ async function load(quiet = false) {
   if (!quiet) list.replaceChildren(stateBlock('loading', source() === 'books' ? 'Going through the books...' : 'Checking the shelf...'));
   list.setAttribute('aria-busy', 'true');
   try {
-    const d = await getUnlocks({ source: source(), types: picked('nb-types').split(',') as BottleType[], groceries: groceries.checked }, mine.signal);
+    const [d] = await Promise.all([getUnlocks({ source: source(), types: picked('nb-types').split(',') as BottleType[], groceries: groceries.checked }, mine.signal), loadListed()]);
     if (mine.signal.aborted) return;
     data = d;
     if (d.bottles.length) $('#nb-bottles')!.replaceChildren(...d.bottles.map(b => h('option', { value: b })));
@@ -164,6 +189,13 @@ async function load(quiet = false) {
   }
 }
 
+/** Only for the buttons' wording, so a failure doesn't matter: adding something twice does nothing. */
+async function loadListed() {
+  const lines = await getShopping().then(s => s.lines, () => []);
+  listed.clear();
+  for (const l of lines) { listed.add(l.label.toLowerCase()); if (l.ingredient_id) listed.add(`#${l.ingredient_id}`); }
+}
+
 async function hide(b: { key: string; label: string }, hidden: boolean) {
   try {
     await setHidden(source(), b, hidden);
@@ -176,12 +208,13 @@ async function hide(b: { key: string; label: string }, hidden: boolean) {
   }
 }
 
-function answerSide(title: string, side: WhatIfSide | null, missing: string) {
+function answerSide(from: Source, title: string, side: WhatIfSide | null, missing: string) {
   const body = !side ? h('p', { class: 'muted' }, missing)
     : side.on_shelf ? h('p', {}, `${side.label} is already on the shelf.`)
       : !side.unlocks ? h('p', {}, `${side.label} doesn't add a drink by itself.`)
         : h('details', { class: 'nb-side' }, h('summary', {}, h('b', {}, `+${drinksWord(side.unlocks)}`), ` with ${side.label}`), drinkList(side.drinks));
-  return h('div', { class: 'nb-answer__side' }, h('h3', { class: 'cr-label' }, title), side && !side.on_shelf ? similarNote(side) : null, body);
+  return h('div', { class: 'nb-answer__side' }, h('h3', { class: 'cr-label' }, title), side && !side.on_shelf ? similarNote(side) : null, body,
+    side && !side.on_shelf ? h('div', {}, listButton(from, side, side.unlocks)) : null);
 }
 
 async function ask() {
@@ -195,8 +228,8 @@ async function ask() {
     const r = await whatIf(bottle, groceries.checked, mine.signal);
     if (mine.signal.aborted) return;
     answer.replaceChildren(h('div', { class: 'nb-answer' },
-      answerSide('Our recipes', r.ours, `Bar Assistant has no ingredient called "${r.asked}", so none of our recipes ask for it.`),
-      answerSide('The bar books', r.books, r.books_offline ? "The books can't be reached right now." : `No book recipe asks for "${r.asked}".`)));
+      answerSide('ours', 'Our recipes', r.ours, `Bar Assistant has no ingredient called "${r.asked}", so none of our recipes ask for it.`),
+      answerSide('books', 'The bar books', r.books, r.books_offline ? "The books can't be reached right now." : `No book recipe asks for "${r.asked}".`)));
   } catch (err) {
     if (!mine.signal.aborted) answer.replaceChildren(h('p', { class: 'form-error' }, friendlyError(err)));
   } finally {

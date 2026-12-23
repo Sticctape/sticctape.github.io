@@ -171,7 +171,7 @@ function row(b: Bottle) {
     h('div', { class: 'bt-row__main' },
       h('h3', { class: 'bt-row__name' }, h('a', { href: `#${b.id}` }, title(b))),
       h('p', { class: 'bt-row__meta' }, [
-        size(b.size_ml), b.style, b.spares ? `${b.spares} spare${b.spares === 1 ? '' : 's'}` : null,
+        size(b.size_ml), b.style, b.spares ? `${b.spares} spare${b.spares === 1 ? '' : 's'}` : null, b.target ? `keep ${b.target}` : null,
         b.ingredient && !b.ingredient.missing ? `pours as ${b.ingredient.name}${b.ingredient.in_stock === false ? ' (out in Bar Assistant)' : ''}` : null,
         b.listed ? null : 'not on the public shelf',
       ].filter(Boolean).join(' · ')),
@@ -246,6 +246,7 @@ function renderEditor(b: Bottle | null) {
     abv: input(b?.abv, { inputmode: 'decimal', maxlength: 5 }),
     level: h('select', { class: 'select', onchange: touched }, ...[...LEVELS].reverse().map(l => h('option', { value: l.n }, l.n === 0 ? 'Empty' : l.say.charAt(0).toUpperCase() + l.say.slice(1)))),
     spares: input(b?.spares ?? 0, { inputmode: 'numeric', maxlength: 2 }),
+    target: input(b?.target, { inputmode: 'numeric', maxlength: 2 }),
     ingredient: input(b?.ingredient?.missing ? '' : b?.ingredient?.name, { list: 'bt-ingredients', maxlength: 120 }),
     price: input(b?.price_cents == null ? '' : (b.price_cents / 100).toFixed(2), { inputmode: 'decimal', maxlength: 9 }),
     bought: input(b?.bought_on, { type: 'date' }),
@@ -311,6 +312,7 @@ function renderEditor(b: Bottle | null) {
     const abv = num(f.abv.value);
     const ml = num(f.size.value);
     const spares = num(f.spares.value) ?? 0;
+    const target = num(f.target.value) || null;
     const price = num(f.price.value);
     if (!f.brand.value.trim()) return 'Who makes it? Fill in the brand.';
     if (!f.name.value.trim()) return 'Give the bottle a name.';
@@ -318,6 +320,7 @@ function renderEditor(b: Bottle | null) {
     if (!ml || !Number.isInteger(ml) || ml < 1) return 'Size is a whole number of milliliters, like 750.';
     if (abv !== null && !(abv >= 0 && abv <= 100)) return 'ABV is a number from 0 to 100.';
     if (!Number.isInteger(spares) || spares < 0) return 'Spares is a whole number.';
+    if (target !== null && !(Number.isInteger(target) && target > 0 && target <= 24)) return 'Keep on hand is a whole number up to 24.';
     if (price !== null && !(price >= 0)) return 'Price is a number, like 22.99.';
     const upc = f.upc.value.replace(/\s/g, '');
     if (upc && !/^\d{6,14}$/.test(upc)) return 'A barcode is 6 to 14 digits.';
@@ -327,6 +330,7 @@ function renderEditor(b: Bottle | null) {
       bought_on: f.bought.value || null, upc: upc || null, notes: f.notes.value.trim() || null,
     };
     if (!b) out.level = Number(f.level.value);
+    if (target !== (b?.target || null)) out.target = target;
     if (ingredients) {
       const want = f.ingredient.value.trim().toLowerCase();
       const hit = ingredients.find(i => i.name.toLowerCase() === want);
@@ -383,6 +387,7 @@ function renderEditor(b: Bottle | null) {
         field('bt-size', 'Size in ml', f.size), field('bt-abv', 'ABV % (optional)', f.abv),
         b ? null : field('bt-level', 'How full is it?', f.level),
         field('bt-spares', 'Unopened spares', f.spares),
+        field('bt-target', 'Keep on hand', f.target, 'Fewer than this puts it on the shopping list. Leave empty if you don\'t need it watched.'),
         h('div', { class: 'field' }, h('label', { for: 'bt-link' }, 'Pours as'), f.ingredient, linkHint))),
     h('section', { class: 'pm-panel', 'aria-label': 'Only you see this' },
       h('h2', { class: 'bt-private' }, 'Only you see this'),
