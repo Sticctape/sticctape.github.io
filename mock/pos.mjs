@@ -673,7 +673,7 @@ export function createPos(deps) {
       const open = rounds.filter(roundOpen).sort((a, b) => (b.priority - a.priority) || a.created_at.localeCompare(b.created_at)).map(roundView);
       const lastUpdate = r => s.items.filter(i => i.round_id === r.id).reduce((a, i) => (i.updated_at > a ? i.updated_at : a), r.created_at);
       const done = rounds.filter(r => !roundOpen(r)).sort((a, b) => lastUpdate(b).localeCompare(lastUpdate(a))).slice(0, 30).map(roundView);
-      return send(200, { bar: barState(), open, done }), true;
+      return send(200, { bar: barState(), open, done, low: n ? [{ name: 'Campari', empty: false }] : [] }), true;
     }
     if (method === 'POST' && (m = /^\/items\/([A-F0-9]{10})\/(status|ask|made|save-to-ba)$/.exec(path))) {
       const action = m[2];

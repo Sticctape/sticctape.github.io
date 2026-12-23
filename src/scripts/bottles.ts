@@ -1,8 +1,8 @@
 // /bottles/ (owner): every bottle, how full it is, and what it is linked to in Bar Assistant.
-// The address says what is open: /bottles/ is the list, #new a new bottle, #<id> an existing one.
+// The address says what is open: /bottles/ is the list, #recount the recount page, #new a new bottle, #<id> an existing one.
 import {
-  KINDS, byKind, createBottle, deleteBottle, listBottles, listIngredients, markStock, openSpare, quarters, removePhoto, saveBottle, setLevel, shrinkPhoto,
-  uploadPhoto, type Bottle, type BottleBody, type BottleKind, type OwnerShelf,
+  KINDS, byKind, confirmLevel, createBottle, deleteBottle, leftText, listBottles, listIngredients, markStock, openSpare, quarters, removePhoto, saveBottle,
+  setLevel, shrinkPhoto, toRecount, uploadPhoto, type Bottle, type BottleBody, type BottleKind, type OwnerShelf,
 } from '../lib/bottles';
 import { bottleImage } from '../lib/bottle-ui';
 import { $, h, stateBlock, toast } from '../lib/dom';
@@ -26,6 +26,7 @@ const isOwner = () => getSession()?.role === 'owner';
 const on = (fn: () => void) => fn as EventListener;
 /** "Campari" and "Campari" is one Campari. */
 const title = (b: { brand: string; name: string }) => (b.name.toLowerCase().includes(b.brand.toLowerCase()) ? b.name : `${b.brand} ${b.name}`);
+const drinks = (n: number) => `${n} drink${n === 1 ? '' : 's'}`;
 const size = (ml: number) => (ml >= 1000 ? `${ml / 1000} L` : `${ml} ml`);
 
 let shelf: OwnerShelf | null = null;
@@ -71,7 +72,11 @@ async function route() {
     shelf = fresh;
     if (!to) {
       renderList();
-      if (from && from !== 'new') document.getElementById(`b-${from}`)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      if (from && from !== 'new' && from !== 'recount') document.getElementById(`b-${from}`)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return;
+    }
+    if (to === 'recount') {
+      renderRecount();
       return;
     }
     const b = shelf.bottles.find(x => x.id === to) ?? null;
@@ -101,6 +106,7 @@ function renderList() {
     h('div', { class: 'bt-tools' },
       h('label', { class: 'visually-hidden', for: 'bt-q' }, 'Find a bottle by name'), q,
       h('label', { class: 'switch' }, only, 'Needs a look'),
+      h('a', { class: 'btn', href: '#recount' }, 'Recount'),
       h('button', { class: 'btn btn--primary', type: 'button', onclick: on(() => go('new')) }, 'Add a bottle')),
     h('p', { class: 'bt-count', 'data-count': true }),
     ...(shelf!.stock_checked ? [] : [h('p', { class: 'notice notice--warn' }, 'Bar Assistant can\'t be reached. Levels still save, but stock isn\'t checked.')]),
@@ -132,13 +138,14 @@ function renderRows() {
 
 /** Puts the saved bottle back in its row. Rows stay put while tapping, whatever the filters say. */
 function replace(b: Bottle, focus?: string) {
-  if (!shelf || shown) return;
+  if (!shelf || (shown && shown !== 'recount')) return;
   shelf.bottles = shelf.bottles.map(x => (x.id === b.id ? b : x));
   const old = document.getElementById(`b-${b.id}`);
-  const next = row(b);
+  const next = shown ? recountRow(b) : row(b);
   old?.replaceWith(next);
   if (focus) ($<HTMLButtonElement>(`[data-k="${focus}"]`, next) ?? $('a', next))?.focus({ preventScroll: true });
-  renderCount();
+  if (shown) renderProgress();
+  else renderCount();
 }
 
 /** Runs one change to a bottle. A second tap on the same bottle waits for the first to finish. */
@@ -165,24 +172,74 @@ async function change(b: Bottle, run: () => Promise<Bottle>, say: (b: Bottle) =>
 }
 
 function row(b: Bottle) {
-  const now = quarters(b);
   return h('li', { class: 'bt-row', id: `b-${b.id}` },
     h('a', { class: 'bt-row__pic', href: `#${b.id}`, tabindex: '-1', 'aria-hidden': 'true' }, bottleImage(b.photo)),
     h('div', { class: 'bt-row__main' },
       h('h3', { class: 'bt-row__name' }, h('a', { href: `#${b.id}` }, title(b))),
       h('p', { class: 'bt-row__meta' }, [
-        size(b.size_ml), b.style, b.spares ? `${b.spares} spare${b.spares === 1 ? '' : 's'}` : null,
+        size(b.size_ml), b.pours ? `${leftText(b)} after ${drinks(b.pours)}` : null, b.style, b.spares ? `${b.spares} spare${b.spares === 1 ? '' : 's'}` : null,
         b.ingredient && !b.ingredient.missing ? `pours as ${b.ingredient.name}${b.ingredient.in_stock === false ? ' (out in Bar Assistant)' : ''}` : null,
         b.listed ? null : 'not on the public shelf',
       ].filter(Boolean).join(' · ')),
-      now === null ? h('span', { class: 'badge badge--warn' }, 'Not counted yet') : null),
-    h('div', { class: 'bt-level', role: 'group', 'aria-label': `How full is ${title(b)}?` }, ...LEVELS.map(l =>
-      h('button', {
-        type: 'button', class: `bt-level__b${now !== null && l.n <= now && l.n > 0 ? ' is-filled' : ''}`, 'data-k': `l${l.n}`,
-        'aria-label': l.say, 'aria-pressed': String(now === l.n),
-        onclick: on(() => void change(b, () => setLevel(b.id, l.n), n => `${title(n)} is ${l.say}`, `l${l.n}`)),
-      }, l.short))),
+      b.level_ml === null ? h('span', { class: 'badge badge--warn' }, 'Not counted yet') : null),
+    levelButtons(b),
     ask(b),
+  );
+}
+
+function levelButtons(b: Bottle) {
+  const now = quarters(b);
+  return h('div', { class: 'bt-level', role: 'group', 'aria-label': `How full is ${title(b)}?` }, ...LEVELS.map(l =>
+    h('button', {
+      type: 'button', class: `bt-level__b${now !== null && l.n <= now && l.n > 0 ? ' is-filled' : ''}`, 'data-k': `l${l.n}`,
+      'aria-label': l.say, 'aria-pressed': String(now === l.n),
+      onclick: on(() => void change(b, () => setLevel(b.id, l.n), n => `${title(n)} is ${l.say}`, `l${l.n}`)),
+    }, l.short)));
+}
+
+// ---------------------------------------------------------------- recount
+
+let recounting: string[] = []; // the bottles on the page, in the order they were when it opened
+const checked = (b: Bottle) => b.level_ml !== null && b.pours === 0;
+
+/** After a busy night: the countdown's guess next to every bottle it touched, one tap each. */
+function renderRecount() {
+  const todo = toRecount(shelf!.bottles);
+  recounting = todo.map(b => b.id);
+  const back = h('a', { class: 'btn btn--ghost btn--sm', href: '#' }, 'All bottles');
+  if (!todo.length) {
+    host.replaceChildren(h('div', { class: 'pm-edit__top' }, back, h('h1', { class: 'pm-edit__title bt-title' }, 'Recount')),
+      stateBlock('empty', 'Nothing to recount', 'No drinks were poured since you last checked.'));
+    return;
+  }
+  host.replaceChildren(
+    h('div', { class: 'pm-edit__top' }, back, h('h1', { class: 'pm-edit__title bt-title' }, 'Recount')),
+    h('p', { class: 'bt-recount__lede' }, 'Free pours drift from the recipe. Hold each bottle up: tap Looks right if the guess is close, or tap how full it really is.'),
+    h('p', { class: 'bt-count', 'data-progress': true, role: 'status' }),
+    h('ul', { class: 'bt-list' }, ...todo.map(recountRow)));
+  renderProgress();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function renderProgress() {
+  const left = shelf!.bottles.filter(b => recounting.includes(b.id) && !checked(b)).length;
+  $('[data-progress]', host)!.textContent = left ? `${recounting.length - left} of ${recounting.length} checked` : 'All checked. The countdown starts over from here.';
+}
+
+function recountRow(b: Bottle) {
+  return h('li', { class: `bt-row${checked(b) ? ' is-checked' : ''}`, id: `b-${b.id}` },
+    h('span', { class: 'bt-row__pic', 'aria-hidden': 'true' }, bottleImage(b.photo)),
+    h('div', { class: 'bt-row__main' },
+      h('h2', { class: 'bt-row__name' }, title(b)),
+      h('p', { class: 'bt-row__meta' }, b.level_ml === null
+        ? 'Never counted, so drinks don\'t come off it yet'
+        : `${leftText(b).replace(/^./, c => c.toUpperCase())}${b.pours ? ` after ${drinks(b.pours)}` : ''}${b.spares ? `, plus ${b.spares} unopened` : ''}`),
+      checked(b) ? h('span', { class: 'badge badge--ok' }, 'Checked') : null),
+    levelButtons(b),
+    b.pours && b.level_ml !== null ? h('div', { class: 'bt-right' }, h('button', {
+      class: 'btn btn--sm btn--primary', type: 'button', 'data-k': 'right', 'aria-label': `${title(b)} looks right`,
+      onclick: on(() => void change(b, () => confirmLevel(b.id), n => `${title(n)} checked`, `l${quarters(b)}`)),
+    }, 'Looks right')) : null,
   );
 }
 
@@ -208,7 +265,7 @@ function ask(b: Bottle) {
         ? h('a', { class: 'btn btn--sm', href: `${shelf!.ba_url}/ingredients/${ing.id}`, target: '_blank', rel: 'noopener' }, 'Change it in Bar Assistant')
         : null;
     return line(out
-      ? `That was the last of the ${ing.name}. ${shelf!.can_mark ? 'Mark it out in Bar Assistant? ' : 'Bar Assistant still has it in stock. '}Drinks that need it will show as out of stock.`
+      ? `${b.pours ? 'Going by the drinks served, that' : 'That'} was the last of the ${ing.name}. ${shelf!.can_mark ? 'Mark it out in Bar Assistant? ' : 'Bar Assistant still has it in stock. '}Drinks that need it will show as out of stock.`
       : `You have a bottle of this, but Bar Assistant says ${ing.name} is out.`, yes, later);
   }
   if (ing?.missing) return line(`${ing.name || 'Its ingredient'} is no longer in Bar Assistant.`, h('a', { class: 'btn btn--sm', href: `#${b.id}` }, 'Pick another'));

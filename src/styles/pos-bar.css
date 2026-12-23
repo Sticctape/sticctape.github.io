@@ -52,6 +52,7 @@ body:has(.q) .btn:active:not(:disabled), body:has(.own) .btn:active:not(:disable
 .q-banner__text { flex: 1 1 14rem; }
 .q-banner--net { background: #3a2a12; color: var(--c-warn); }
 .q-banner--pause { background: #3a2a14; color: var(--c-text); border-bottom: 2px solid var(--c-accent); }
+.q-banner--low { background: var(--c-surface-2); color: var(--c-warn); }
 .q-banner--pause strong { color: var(--c-accent-strong); text-transform: uppercase; letter-spacing: 0.06em; }
 
 /* status shapes, so state reads without colour: hollow ring = new, half = making, diamond = asked, tick = ready */
