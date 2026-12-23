@@ -102,6 +102,12 @@ describe('specs with gaps', () => {
     expect(line(p, 'Overproof Rum').stage).toBe('glass');
     expect(line(p, 'Red Wine').stage).toBe('glass');
   });
+  it('does not count units that say how, not how much', () => {
+    const p = planBatch(drink(20, ing('Gin', 2), ing('Dry Champagne', 1, 'Topped'), ing('Absinthe', 1, 'Rinse'), ing('Tajin', 1, 'Rim'), ing('Lemon', 1, 'wheel')), { servings: 8, water: true });
+    for (const name of ['Dry Champagne', 'Absinthe', 'Tajin']) expect(line(p, name)).toMatchObject({ stage: 'glass', ml: null, count: null });
+    expect(line(p, 'Lemon').count).toEqual({ amount: 8, units: 'wheel' });
+    expect(codes(p)).toEqual(['sparkling']);
+  });
   it('uses the low end of a range and says so', () => {
     const p = planBatch(drink(20, ing('Bourbon', 2, 'oz', { amount_max: 2.5 })), { servings: 1, water: false });
     expect(p.batchMl).toBe(60);
@@ -135,9 +141,9 @@ describe('units', () => {
 describe('kindOf', () => {
   const cases: Record<string, string[]> = {
     bottle: ['New Holland Beer Barrel Bourbon', 'Gin', 'Lillet Blanc', 'Campari', 'Mr. Black Coffee Liqueur', 'Tempus Fugit Dark Crème de Cacao', 'Velvet Falernum', 'Fine Champagne Cognac', 'Orange Liqueur', 'Ginger Liqueur', 'Irish Cream Liqueur'],
-    mixer: ['Simple Syrup', 'Honey Syrup', 'Orange Bitters', 'Grenadine', 'Campfire Shrub (Peach & Habanero Puree)', 'Lime Cordial', 'Champagne Vinegar', 'Ginger Beer Syrup', 'Cold Brew Coffee', 'Cream of Coconut Syrup'],
+    mixer: ['Simple Syrup', 'Honey Syrup', 'Orange Bitters', 'Grenadine', 'Campfire Shrub (Peach & Habanero Puree)', 'Lime Cordial', 'Champagne Vinegar', 'Ginger Beer Syrup', 'Cold Brew Coffee', 'Cream of Coconut Syrup', 'Cream of Coconut', 'Vanilla Extract', 'Cola Spice Tea'],
     citrus: ['Lemon Juice', 'Fresh Lime Juice', 'Ruby Red Grapefruit Juice', 'Lemon'],
-    juice: ['Pineapple Juice', 'Blackberry Puree', 'Apple Cider'],
+    juice: ['Pineapple Juice', 'Blackberry Puree', 'Apple Cider', 'Verdita'],
     dairy: ['Heavy Cream', 'Whole Milk', 'Coconut Cream'],
     sparkling: ['Champagne', 'Prosecco', 'Crémant', 'Sparkling Wine', 'Club Soda', 'Ginger Beer', 'Ginger Ale', 'Tonic Water', 'Coca-Cola', 'Hard Cider', 'Milk Stout'],
     egg: ['Egg', 'Egg White', 'Whole Eggs', 'Aquafaba'],
