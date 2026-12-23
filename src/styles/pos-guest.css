@@ -56,7 +56,7 @@
 .card__actions { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
 .card__inround { font-size: var(--step--2); color: var(--c-accent-strong); font-weight: 600; }
 .card--custom { border-style: dashed; border-color: rgb(217 168 91 / 0.4); background: radial-gradient(80% 120% at 0% 0%, rgb(217 168 91 / 0.12), transparent 60%), linear-gradient(180deg, rgb(36 28 22 / 0.88), rgb(22 17 13 / 0.92)); }
-.grid--menu .card--custom { flex-direction: column; }
+.grid--menu .card.card--custom { flex-direction: column; }
 .card--custom .card__actions { margin-top: 0; }
 
 /* ---------------------------------------------------------------- sticky round bar */

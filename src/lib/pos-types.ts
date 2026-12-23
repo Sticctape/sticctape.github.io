@@ -1,4 +1,6 @@
 // POS v2 types. Mirrors /mnt/project-files/pos/pos-api-contract.md (keep in sync with streeter-api).
+import type { PartyInfo } from './types';
+
 export type ItemStatus = 'received' | 'making' | 'needs_reply' | 'ready' | 'completed' | 'declined' | 'cancelled';
 export const OPEN_ITEM_STATUSES: ItemStatus[] = ['received', 'needs_reply', 'making', 'ready'];
 
@@ -73,6 +75,7 @@ export interface BarState {
   paused: boolean;
   pause_message: string | null;
   eighty_six: string[];
+  party?: PartyInfo | null;
 }
 
 export type NewItem =

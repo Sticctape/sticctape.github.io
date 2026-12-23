@@ -44,6 +44,21 @@ export interface Bar {
   paused?: boolean;
   pause_message?: string | null;
   eighty_six?: string[];
+  /** The party whose menu is tonight's menu. Undefined with an older API. */
+  party?: PartyInfo | null;
+}
+
+export type PartyTheme = 'house' | 'nye' | 'tiki' | 'spooky' | 'winter';
+
+export interface PartyInfo {
+  slug: string;
+  name: string;
+  tagline: string | null;
+  theme: PartyTheme;
+  starts_on: string | null; // YYYY-MM-DD
+  ends_on: string | null;
+  live: boolean;
+  version: number;
 }
 
 export interface MenuItem {
@@ -60,6 +75,8 @@ export interface MenuItem {
 
 export interface Menu {
   updated_at: string | null;
+  /** Set when this is a party menu. */
+  party?: PartyInfo | null;
   categories: { name: string; items: MenuItem[] }[];
 }
 

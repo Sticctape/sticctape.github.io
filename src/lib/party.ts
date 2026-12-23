@@ -1,0 +1,47 @@
+// Party menus: what the guest page, the owner page and the QR code share.
+import { site } from '../content/site';
+import type { PartyInfo, PartyTheme } from './types';
+
+/** The looks. Each has a `theme-<id>` class in src/styles/party.css; the ids are fixed by the API (THEMES in parties.ts). */
+export const THEMES: { id: PartyTheme; label: string }[] = [
+  { id: 'house', label: 'House' },
+  { id: 'nye', label: "New Year's Eve" },
+  { id: 'tiki', label: 'Tiki' },
+  { id: 'spooky', label: 'Halloween' },
+  { id: 'winter', label: 'Winter' },
+];
+
+/** Puts the page in a party's look (null: the normal look). */
+export function applyTheme(theme: string | null | undefined) {
+  const root = document.documentElement;
+  for (const t of THEMES) root.classList.toggle(`theme-${t.id}`, t.id === theme);
+}
+
+/** Changes when a different party goes live or the live menu is edited. */
+export const partyKey = (p: PartyInfo | null | undefined) => (p ? `${p.slug}@${p.version}` : '');
+
+/** What the QR code points at: the party's menu with the sign-in box open. Never carries a password. */
+export const partyUrl = (slug: string) => `${site.url}/menu/?m=${encodeURIComponent(slug)}&signin`;
+
+const day = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  return new Date(y, m - 1, d);
+};
+
+/** "Thursday, December 31" or "Dec 31 - Jan 1". */
+export function partyDates(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>): string {
+  if (!p.starts_on) return '';
+  const from = day(p.starts_on);
+  if (!p.ends_on || p.ends_on === p.starts_on) return from.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const short = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `${short(from)} - ${short(day(p.ends_on))}`;
+}
+
+/** True once the last day of the party is over. */
+export function partyIsPast(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>, now = new Date()): boolean {
+  const last = p.ends_on ?? p.starts_on;
+  if (!last) return false;
+  const end = day(last);
+  end.setDate(end.getDate() + 1);
+  return now >= end;
+}
