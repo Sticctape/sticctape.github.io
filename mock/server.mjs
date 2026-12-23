@@ -21,6 +21,7 @@ import { readFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import { join, extname, resolve, normalize } from 'node:path';
 import { createFeatured } from './featured.mjs';
+import { createSpotify } from './spotify.mjs';
 import { createBottles } from './bottles.mjs';
 import { createParties } from './parties.mjs';
 import { createPos } from './pos.mjs';
@@ -92,6 +93,7 @@ seed();
 
 const featured = createFeatured({ cocktails: COCKTAILS, viewFor });
 const bottles = createBottles();
+const spotify = createSpotify();
 const shopping = createShopping({ bottles });
 const parties = createParties({ cocktails: COCKTAILS, viewFor, changed: () => pos.barChanged() });
 const unlocks = createUnlocks({ cocktails: COCKTAILS, viewFor });
@@ -222,6 +224,13 @@ async function api(req, res, path, url) {
   if (path === '/featured' || path.startsWith('/featured/')) {
     return featured.handle({ method, path, role, session, send, body: () => readJson(req) });
   }
+  if (method === 'GET' && path === spotify.art) {
+    res.writeHead(200, { 'Content-Type': 'image/webp' });
+    return createReadStream(new URL('../public/img/glass-placeholder.webp', import.meta.url)).pipe(res);
+  }
+  if (path === '/spotify' || path.startsWith('/spotify/')) {
+    return spotify.handle({ method, path, role, session, send, body: () => readJson(req) });
+  }
   if (path === '/unlocks' || path.startsWith('/unlocks/')) {
     return unlocks.handle({ method, path, url, role, send, body: () => readJson(req) });
   }
@@ -240,7 +249,7 @@ async function api(req, res, path, url) {
   if (method === 'GET' && path === '/bar') {
     return send(200, {
       name: 'Streeters Distillery', subtitle: 'Home bar', description: 'A home cocktail bar.',
-      ...pos.barFields(),
+      ...pos.barFields(), now_playing: spotify.playing(pos.isOpen()),
     });
   }
   if (method === 'GET' && path === '/menu') return send(200, pos.menuDecorate(menu(role)));
@@ -381,9 +390,10 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/__mock' && req.method === 'POST') {
     const body = (await readJson(req)) || {};
-    if (body.reset) { seed(); parties.reset(); bottles.reset(); shopping.reset(); featured.reset(); unlocks.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
+    if (body.reset) { seed(); parties.reset(); bottles.reset(); shopping.reset(); featured.reset(); spotify.reset(); unlocks.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
     if ('down' in body) state.down = !!body.down;
     bottles.control(body);
+    spotify.control(body);
     if ('open' in body) pos.setOpen(!!body.open);
     if (Object.keys(body).some(k => k.startsWith('pos_'))) {
       const out = pos.control(body);

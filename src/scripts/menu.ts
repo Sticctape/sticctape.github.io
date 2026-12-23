@@ -8,6 +8,7 @@ import { $, h, skeletonCards, stateBlock } from '../lib/dom';
 import { applyTheme, partyDates, partyKey } from '../lib/party';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
+import { setupSong } from '../lib/song';
 import type { Bar, Menu } from '../lib/types';
 
 const host = $('[data-menu]')!;
@@ -158,6 +159,7 @@ onBar(b => {
   if (changed) render();
   if (menuIsStale(b)) void load(true);
 });
+setupSong($('[data-song]')!);
 onCart(() => updateInRound(counts(), host));
 onSessionChange(() => load());
 // Tonight's 86 list and pause change during the night: check more often than the header does.

@@ -97,7 +97,7 @@ export const getBar = (signal?: AbortSignal) => api<Bar>('/bar', { signal });
 
 // Photo URLs must be the API's own photo paths; anything else is dropped (the glass shows instead).
 // Resolved against API_BASE so a cross-origin base (local dev) works too.
-const PHOTO_PATH = /^\/api\/v2\/(photos\/[a-z0-9-]{1,120}\/\d{1,10}-[0-9a-f]{8}(\/thumb)?|bottle-photos\/[A-F0-9]{10}-[A-F0-9]{8})$/;
+const PHOTO_PATH = /^\/api\/v2\/(photos\/[a-z0-9-]{1,120}\/\d{1,10}-[0-9a-f]{8}(\/thumb)?|bottle-photos\/[A-F0-9]{10}-[A-F0-9]{8}|song-art\/[0-9a-f]{40})$/;
 export function photo(url: string | null | undefined) {
   if (!url || !PHOTO_PATH.test(url)) return null;
   try {

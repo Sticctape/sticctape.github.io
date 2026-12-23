@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { site } from '../content/site';
 import '../styles/party.css';
+import '../styles/song.css';
 ---
 
 <Base title={site.menu.title} description={site.menu.lede} current="menu">
@@ -12,6 +13,7 @@ import '../styles/party.css';
       <p class="lede" data-menu-lede>{site.menu.lede}</p>
     </header>
 
+    <section class="song song--menu" aria-label="Now playing" data-song hidden></section>
     <div class="menu-banner" data-menu-banner hidden></div>
     <nav class="chips" aria-label="Menu sections" data-menu-chips hidden></nav>
     <div class="menu-sections" data-menu aria-busy="true"></div>
