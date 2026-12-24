@@ -49,6 +49,7 @@ function change(run: () => Promise<Shopping>, say?: string, failed?: (err: unkno
   waiting++;
   ctl?.abort(); // a refresh that started before this would bring back the old list
   queue = queue.then(async () => {
+    let lost = false;
     try {
       const next = await run();
       if (isOwner()) data = next;
@@ -56,13 +57,15 @@ function change(run: () => Promise<Shopping>, say?: string, failed?: (err: unkno
     } catch (err) {
       toast(staffError(err), 'error');
       failed?.(err);
-      // The line is gone, or the bar may have saved this and only its answer got lost: show what it has now.
-      if (errCode(err) === 'gone' || (err instanceof ApiError && err.kind === 'network')) await getShopping().then(d => { if (isOwner()) data = d; }, () => {});
+      lost = err instanceof ApiError && err.kind === 'network';
+      if (errCode(err) === 'gone') await getShopping().then(d => { if (isOwner()) data = d; }, () => {});
     } finally {
       waiting--;
       if (!waiting) {
         asked.clear();
         render();
+        // The bar may have saved it and only the answer got lost. In the background: on a dead line the next tap must not wait for this.
+        if (lost) void load(true);
       }
     }
   });
