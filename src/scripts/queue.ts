@@ -207,28 +207,40 @@ $('[data-low-hide]')!.addEventListener('click', () => { lowSeen = st ? lowText(s
 
 // ---------------------------------------------------------------- undo stack
 
-interface UndoEntry { id: number; key: string; label: string; run: () => Promise<void>; timer: number; el: HTMLElement }
+interface UndoEntry { id: number; key: string; label: string; run: () => Promise<void>; timer: number; el: HTMLElement; btn: HTMLButtonElement }
 const undos: UndoEntry[] = [];
 let undoSeq = 0;
+let undoHold: number | undefined;
 const UNDO_MS = 10000;
+
+/** The bars came up or moved: hold their buttons for a moment, so a tap already on its way cannot undo something. */
+function holdUndos() {
+  clearTimeout(undoHold);
+  for (const u of undos) u.btn.disabled = true;
+  undoHold = window.setTimeout(() => {
+    for (const u of undos) { u.btn.disabled = false; u.el.classList.remove('is-new'); }
+  }, COOL_MS);
+}
 
 /** One undo per thing: a newer change to the same drink replaces its older undo (that one could no longer apply). */
 function pushUndo(label: string, run: () => Promise<void>, key = label) {
   for (const u of undos.filter(x => x.key === key)) dropUndo(u.id);
   const id = ++undoSeq;
   const btn = h('button', { class: 'btn btn--sm q-undo__btn', type: 'button' }, 'Undo');
-  const el = h('div', { class: 'q-undo__item', role: 'status' },
+  const el = h('div', { class: 'q-undo__item is-new', role: 'status' }, // is-new: taps still go to the ticket underneath
     h('span', { class: 'q-undo__text' }, label),
     btn,
     h('span', { class: 'q-undo__bar', 'aria-hidden': 'true' }));
-  const entry: UndoEntry = { id, key, label, run, el, timer: window.setTimeout(() => dropUndo(id), UNDO_MS) };
+  const entry: UndoEntry = { id, key, label, run, el, btn, timer: window.setTimeout(() => dropUndo(id), UNDO_MS) };
   btn.addEventListener('click', () => {
     dropUndo(id);
+    holdUndos(); // the bar above drops into this one's place
     void run();
   });
   undos.push(entry);
   undoHost.append(el);
   while (undos.length > 3) dropUndo(undos[0]!.id);
+  holdUndos();
 }
 function dropUndo(id: number) {
   const i = undos.findIndex(u => u.id === id);
