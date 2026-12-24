@@ -1,4 +1,5 @@
 // /shopping/ (owner): what to buy, made for a phone in a store aisle.
+import { ApiError } from '../lib/api';
 import { bottleImage } from '../lib/bottle-ui';
 import { byKind, listBottles, type OwnerShelf } from '../lib/bottles';
 import { $, h, stateBlock, toast } from '../lib/dom';
@@ -55,7 +56,8 @@ function change(run: () => Promise<Shopping>, say?: string, failed?: (err: unkno
     } catch (err) {
       toast(staffError(err), 'error');
       failed?.(err);
-      if (errCode(err) === 'gone') await getShopping().then(d => { if (isOwner()) data = d; }, () => {});
+      // The line is gone, or the bar may have saved this and only its answer got lost: show what it has now.
+      if (errCode(err) === 'gone' || (err instanceof ApiError && err.kind === 'network')) await getShopping().then(d => { if (isOwner()) data = d; }, () => {});
     } finally {
       waiting--;
       if (!waiting) {
