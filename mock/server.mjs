@@ -253,7 +253,7 @@ async function api(req, res, path, url) {
   if (method === 'GET' && path === '/bar') {
     return send(200, {
       name: 'Streeters Distillery', subtitle: 'Home bar', description: 'A home cocktail bar.',
-      ...pos.barFields(), now_playing: spotify.playing(pos.isOpen()),
+      ...pos.barFields(), ...(session && { now_playing: spotify.playing(pos.isOpen()) }),
     });
   }
   if (method === 'GET' && path === '/menu') return send(200, options.decorate(pos.menuDecorate(menu(role))));

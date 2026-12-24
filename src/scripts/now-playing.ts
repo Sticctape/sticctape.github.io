@@ -65,7 +65,7 @@ function panel(s: Status): (Node | null)[] {
     h('h2', {}, 'Connected'),
     problem,
     s.song ? h('div', { class: 'song' }, ...songCard(s.song)) : h('p', {}, 'No song right now. Play one on Spotify and it shows up here in a few seconds.'),
-    h('p', { class: 'muted' }, 'You see it here even when the bar is closed. Guests only see it while the bar is open.'),
+    h('p', { class: 'muted' }, 'You see it here even when the bar is closed. Guests see it while the bar is open and they are signed in.'),
     s.ends_at ? h('p', { class: 'muted' }, `Spotify's approval ends ${longDate(s.ends_at)}. Renew it any time before then.`) : null,
     h('div', { class: 'np-actions' },
       h('button', { class: 'btn', type: 'button', onclick: on(() => void start()) }, 'Renew'),
@@ -97,7 +97,18 @@ const disconnect = () => act(async () => {
   show(await api<Status>('/spotify', { method: 'DELETE' }));
 });
 
+// Anyone can open this address, so what the page is for is only said to the owner.
+function heading(owner: boolean) {
+  const title = owner ? 'Now playing' : 'Owner tools';
+  $('[data-np-title]')!.textContent = title;
+  document.title = document.title.replace(/^(Now playing|Owner tools)/, title);
+  const lede = $('[data-np-lede]')!;
+  lede.hidden = !owner;
+  lede.textContent = owner ? 'While the bar is open, the menu and the bar queue show the song on your Spotify to everyone who is signed in.' : '';
+}
+
 async function load(quiet = false) {
+  heading(isOwner());
   if (!isOwner()) {
     shown = '';
     host.replaceChildren(stateBlock('empty', 'Owner only', 'Sign in with the owner password.', { label: 'Sign in', onClick: () => openSignIn() }));
