@@ -57,11 +57,15 @@
 
 .bt-ask { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); border: 1px solid rgb(240 192 96 / 0.35); background: var(--c-warn-soft); font-size: var(--step--1); }
 .bt-ask p { flex: 1 1 16rem; }
+.bt-right { grid-column: 2 / -1; justify-self: end; }
+.bt-recount__lede { max-width: 38rem; margin-top: var(--sp-3); color: var(--c-text-muted); }
+.bt-row.is-checked .bt-row__pic { opacity: 0.55; }
 .bt-ask__do { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 @media (max-width: 759px) {
   .bt-row { grid-template-columns: 3.5rem minmax(0, 1fr); }
   .bt-level { grid-column: 1 / -1; grid-template-columns: 1.3fr repeat(4, 1fr); }
-  .bt-ask { grid-column: 1 / -1; }
+  .bt-ask, .bt-right { grid-column: 1 / -1; }
+  .bt-right, .bt-right .btn { width: 100%; }
 }
 
 /* ---------------------------------------------------------------- owner editor */

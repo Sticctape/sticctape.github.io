@@ -14,16 +14,19 @@
 // POS v2 (tabs, rounds, items, 86, pause, stats) lives in mock/pos.mjs; its /__mock controls are documented there
 // (pos_advance, pos_ask, pos_86, pos_pause, ...). GET /__mock/pos dumps its state. Demo tabs: code PRYA, PIN 1234
 // (or header X-Tab-Key: demo-priya). Party menus live in mock/parties.mjs (seeded with a New Year's Eve menu, off).
-// Bottles live in mock/bottles.mjs (made-up bottles and pictures; its /__mock controls are bottles_*).
+// Bottles live in mock/bottles.mjs (made-up bottles and pictures; its /__mock controls are bottles_*), the shopping list in mock/shopping.mjs.
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { join, extname, resolve, normalize } from 'node:path';
 import { createFeatured } from './featured.mjs';
+import { createSpotify } from './spotify.mjs';
 import { createBottles } from './bottles.mjs';
+import { createOptions } from './options.mjs';
 import { createParties } from './parties.mjs';
 import { createPos } from './pos.mjs';
+import { createShopping } from './shopping.mjs';
 import { createUnlocks } from './unlocks.mjs';
 import { createCreator } from './creator.mjs';
 
@@ -70,11 +73,15 @@ seed();
 
 const featured = createFeatured({ cocktails: COCKTAILS, viewFor });
 const bottles = createBottles();
+const spotify = createSpotify();
+const shopping = createShopping({ bottles });
 const parties = createParties({ cocktails: COCKTAILS, viewFor, changed: () => pos.barChanged() });
+const options = createOptions({ cocktails: COCKTAILS, onMenu: () => menu('owner') });
 const unlocks = createUnlocks({ cocktails: COCKTAILS, viewFor });
 const pos = createPos({
   cocktails: COCKTAILS,
   party: () => parties.live(),
+  resolveOptions: (slug, o) => options.resolve(slug, o),
   menuSlugs: () => menu('owner').categories.flatMap(c => c.items.map(i => i.slug)),
   priceOf: () => null, // the fixture menu has no prices; receipts fall back to a name hash
   onOpenChange: open => { state.open = open; },
@@ -184,11 +191,22 @@ async function api(req, res, path, url) {
   if (path === '/bottles' || path.startsWith('/bottles/')) {
     return bottles.handle({ method, path, role, session, req, body: () => readJson(req), send });
   }
+  if (path === '/shopping' || path.startsWith('/shopping/')) {
+    return shopping.handle({ method, path, role, send, body: () => readJson(req) });
+  }
   if (path === '/parties' || path.startsWith('/parties/')) {
-    return parties.handle({ method, path, role, session, send, body: () => readJson(req), decorate: pos.menuDecorate });
+    return parties.handle({ method, path, role, session, send, body: () => readJson(req), decorate: m => options.decorate(pos.menuDecorate(m)) });
   }
   if (path === '/featured' || path.startsWith('/featured/')) {
     return featured.handle({ method, path, role, session, send, body: () => readJson(req) });
+  }
+  if (path === '/options') return options.handle({ method, role, session, send, body: () => readJson(req) });
+  if (method === 'GET' && path === spotify.art) {
+    res.writeHead(200, { 'Content-Type': 'image/webp' });
+    return createReadStream(new URL('../public/img/glass-placeholder.webp', import.meta.url)).pipe(res);
+  }
+  if (path === '/spotify' || path.startsWith('/spotify/')) {
+    return spotify.handle({ method, path, role, session, send, body: () => readJson(req) });
   }
   if (path === '/unlocks' || path.startsWith('/unlocks/')) {
     return unlocks.handle({ method, path, url, role, send, body: () => readJson(req) });
@@ -208,10 +226,10 @@ async function api(req, res, path, url) {
   if (method === 'GET' && path === '/bar') {
     return send(200, {
       name: 'Streeters Distillery', subtitle: 'Home bar', description: 'A home cocktail bar.',
-      ...pos.barFields(),
+      ...pos.barFields(), ...(session && { now_playing: spotify.playing(pos.isOpen()) }),
     });
   }
-  if (method === 'GET' && path === '/menu') return send(200, pos.menuDecorate(menu(role)));
+  if (method === 'GET' && path === '/menu') return send(200, options.decorate(pos.menuDecorate(menu(role))));
   if (method === 'GET' && path === '/cocktails') {
     const q = (url.searchParams.get('q') || '').toLowerCase();
     const ing = (url.searchParams.get('ingredient') || '').toLowerCase();
@@ -289,9 +307,10 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/__mock' && req.method === 'POST') {
     const body = (await readJson(req)) || {};
-    if (body.reset) { seed(); parties.reset(); bottles.reset(); featured.reset(); unlocks.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
+    if (body.reset) { seed(); parties.reset(); bottles.reset(); shopping.reset(); featured.reset(); spotify.reset(); options.reset(); unlocks.reset(); pos.reset({ empty: flag('empty-queue'), closed: flag('closed') }); }
     if ('down' in body) state.down = !!body.down;
     bottles.control(body);
+    spotify.control(body);
     if ('open' in body) pos.setOpen(!!body.open);
     if (Object.keys(body).some(k => k.startsWith('pos_'))) {
       const out = pos.control(body);

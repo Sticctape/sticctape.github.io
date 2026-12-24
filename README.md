@@ -1,7 +1,7 @@
 # streeter.cc
 
-The public site for **Streeters**, a home cocktail bar. Built with [Astro](https://astro.build) as a fully static
-site. Every drink, tonight's menu and the open / closed status come live from the `streeter-api` Worker
+The public site for **Streeters**, a home cocktail bar. Built with [Astro](https://astro.build) as a static
+site, plus one small Worker for link previews. Every drink, tonight's menu and the open / closed status come live from the `streeter-api` Worker
 (`https://streeter.cc/api/v2`), which reads Bar Assistant. Nothing about drinks is hard-coded here.
 
 | Page | What it does |
@@ -15,8 +15,11 @@ site. Every drink, tonight's menu and the open / closed status come live from th
 | `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
 | `/parties/` | Owner only: build party menus, pick a look, switch one on, get its QR code (linked from the owner menu) |
 | `/featured/` | Owner only: queue the drink of the week by start date, with a line or two about each (linked from the owner menu). Each runs seven days or until the next one starts |
+| `/options/` | Owner only: which drinks on tonight's menu guests may change (less sweet, stronger or lighter, another spirit), with one switch for all of them (linked from the owner menu) |
+| `/now-playing/` | Owner only: connect Spotify so the menu and the bar queue show signed-in people the current song while the bar is open. Signed out, nothing on the site mentions it. Spotify needs a new approval every 180 days (linked from the owner menu) |
 | `/print/` | Bar staff: printable menu card, table tent and QR cards for a party or tonight's menu, plus a prep sheet for the owner. `?m=<party>` picks the party |
 | `/bottles/` | Owner only: every bottle, how full it is, its photo and its Bar Assistant ingredient (linked from the owner menu) |
+| `/shopping/` | Owner only: what to buy, by store section. Bottles below what you want on hand land on it by themselves; Got it puts them on the shelf |
 | `/next-bottle/` | Owner: which bottle (or pair, or next three) adds the most cocktails, from our recipes or the bar books, plus a "what if" box. Friends and staff get a five-bottle "What to bring" list. Guests get nothing |
 | `/stats/` | Owner only: nightly stats, CSV export and tab management (linked from the owner menu) |
 
@@ -43,9 +46,10 @@ Mock controls for testing: `curl -X POST localhost:8787/__mock -d '{"down":true}
 ## Build and check
 
 1. `npm run check` (types and Astro diagnostics, should report 0 errors).
-2. `npm test` (unit tests in `test/`, run in Node by Vitest; put new ones there as `<name>.test.ts`).
-3. `npm run build` (output in `dist/`). The API base defaults to `https://streeter.cc/api/v2`; set
+2. `npm run build` (output in `dist/`). The API base defaults to `https://streeter.cc/api/v2`; set
    `PUBLIC_API_BASE` to point somewhere else, e.g. `PUBLIC_API_BASE=https://staging.example/api/v2 npm run build`.
+3. `npm test` (tests in `test/`, run in Node by Vitest; put new ones there as `<name>.test.ts`). The link preview test
+   runs the Worker on the built site, so it is skipped until you have built once.
 
 GitHub runs all three on every pull request (`.github/workflows/ci.yml`).
 
@@ -66,9 +70,24 @@ route `streeter.cc/api/v2/*`, so both live on one domain.
 5. Rollback: comment the route back out and `npm run deploy` (GitHub Pages serves again, as long as `main` still has
    the old site), or `npx wrangler rollback` to go back to an earlier version of this Worker.
 6. Once it has been stable for a while, turn off GitHub Pages in the repo settings.
+7. `npm run smoke` checks the live link previews. It only reads.
 
 `public/_headers` adds security headers and long caching for hashed files; `public/_redirects` sends the old
 `*.html` URLs to their new homes. `public/CNAME` keeps GitHub Pages working until the cutover.
+
+## Link previews
+
+A link to a drink shows its own name and photo in iMessage, Discord and the like. Chat apps don't run scripts, so
+`worker/index.ts` fills in the preview tags on `/cocktail/?s=<slug>` before the page is sent. It is the only address
+that runs the Worker (`run_worker_first` in `wrangler.toml`); the rest of the site is still plain files.
+
+- **What it says** comes from `src/lib/share-preview.ts`: name, description or ingredient names, and the photo. Never add
+  amounts, method or garnish there, because chat apps keep their own copy.
+- **It asks streeter-api** through the `API` service binding, without a login, and remembers the answer for 10 minutes.
+- **If anything goes wrong** (unknown drink, API down, no answer in 2 seconds) the page is served exactly as it was built,
+  with the generic picture.
+- **Chat apps remember previews** too. To see a change right away, add something to the address, like `&v=2`.
+- **To switch it off,** delete `run_worker_first` and deploy.
 
 ## Party menus
 
@@ -102,6 +121,16 @@ not counted, not linked, or disagree with Bar Assistant. Bar Assistant still dec
 only asks whether to mark its ingredient out. `/shelf/` leaves out finished bottles and any with "Show it on the public
 shelf page" off. Photos are shrunk to 1000 px in the browser before they are sent, and sit on a warm light with
 `mix-blend-mode: multiply`, so a white background disappears.
+
+## Shopping list
+
+`/shopping/` (owner) is made for a phone at the store. Set **What to keep on hand** at the bottom (or on a bottle's own page) and a
+bottle goes on the list when it drops below that; the open one counts until it is down to a quarter. **Got it** adds it to the
+shelf and clears the line, and **Undo** takes that back for a day. A spirit, liqueur, wine or bitters we had no record of becomes a
+new bottle, hidden from `/shelf/` until its brand and size are filled in. Best next bottle has an Add button on every suggestion.
+
+A tap sends an id that is reused when it has to be sent again (`taps` in `src/scripts/shopping.ts`), so bad store wifi can't buy
+a bottle twice. Section names are `SECTIONS` in `src/lib/shopping.ts`; the ids are in streeter-api's `src/shopping.ts`.
 
 ## Party QR codes
 

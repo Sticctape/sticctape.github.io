@@ -1,7 +1,7 @@
 // Pure queue logic for the bartender screen (POS v2): transitions, undo, ordering, merging live events.
 // No DOM here, so it stays easy to reason about. Contract: /mnt/project-files/pos/pos-api-contract.md
 import { api } from './api';
-import type { BarState, Item, ItemStatus, QueueEventV2, QueueV2, Round } from './pos-types';
+import type { BarState, Item, ItemStatus, LowStock, QueueEventV2, QueueV2, Round } from './pos-types';
 
 /** GET /queue only returns the v2 shape with ?v=2 (the legacy shape otherwise). */
 export const fetchQueueV2 = (signal?: AbortSignal) => api<QueueV2>('/queue?v=2', { signal });
@@ -96,12 +96,13 @@ export interface QueueState {
   bar: BarState;
   open: Round[];
   done: Round[];
+  low: LowStock[];
 }
 
 const DONE_CAP = 30;
 
 export function fromSnapshot(s: QueueV2): QueueState {
-  return { bar: s.bar, open: sortOpen(s.open), done: sortDone(s.done).slice(0, DONE_CAP) };
+  return { bar: s.bar, open: sortOpen(s.open), done: sortDone(s.done).slice(0, DONE_CAP), low: s.low ?? [] };
 }
 
 /** Put a round in the right list after a change. */
@@ -169,6 +170,10 @@ export function applyEvent(st: QueueState, ev: QueueEventV2 | { type?: string; [
       if (!bar || typeof bar.open !== 'boolean') return { state: st, refetch: true };
       return { state: { ...st, bar }, refetch: bar.night_id !== st.bar.night_id };
     }
+    case 'stock.updated': {
+      const low = (ev as { low?: LowStock[] }).low;
+      return Array.isArray(low) ? { state: { ...st, low }, refetch: false } : { state: st, refetch: true };
+    }
     case 'pong':
     case 'ping':
     case 'hello':
@@ -182,6 +187,14 @@ export function counts(st: QueueState) {
   const c: Record<ItemStatus, number> = { received: 0, needs_reply: 0, making: 0, ready: 0, completed: 0, declined: 0, cancelled: 0 };
   for (const r of st.open) for (const i of r.items) c[i.status]++;
   return c;
+}
+
+const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+/** "Last pour of Campari. Rye should be empty." or '' when nothing is running low. */
+export function lowText(low: LowStock[]) {
+  const last = low.filter(l => !l.empty).map(l => l.name);
+  const empty = low.filter(l => l.empty).map(l => l.name);
+  return [last.length ? `Last pour of ${list(last)}.` : '', empty.length ? `${list(empty)} should be empty.` : ''].filter(Boolean).join(' ');
 }
 
 export const CUSTOM_BASE_LABEL: Record<string, string> = {

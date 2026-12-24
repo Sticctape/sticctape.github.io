@@ -1,4 +1,5 @@
 // POS v2 types. Mirrors /mnt/project-files/pos/pos-api-contract.md (keep in sync with streeter-api).
+import type { DrinkOptions, toOrder } from './options';
 import type { PartyInfo } from './types';
 
 export type ItemStatus = 'received' | 'making' | 'needs_reply' | 'ready' | 'completed' | 'declined' | 'cancelled';
@@ -49,6 +50,8 @@ export interface Item {
   cocktail_slug: string | null;
   cocktail_name: string;
   custom: CustomSpec | null;
+  /** Undefined with an older API. */
+  options?: DrinkOptions | null;
   made_slug: string | null;
   made_name: string | null;
   for_name: string | null;
@@ -79,7 +82,7 @@ export interface BarState {
 }
 
 export type NewItem =
-  | { type: 'menu'; cocktail: string; for_name?: string; notes?: string }
+  | { type: 'menu'; cocktail: string; options?: ReturnType<typeof toOrder>; for_name?: string; notes?: string }
   | { type: 'custom'; custom: CustomSpec; for_name?: string; notes?: string };
 
 export interface MyRounds {
@@ -101,7 +104,9 @@ export interface Receipt {
   footer: string[];
 }
 
-export interface QueueV2 { bar: BarState; open: Round[]; done: Round[] }
+/** An ingredient poured tonight with one pour or less left, by the countdown. Staff only. */
+export interface LowStock { name: string; empty: boolean }
+export interface QueueV2 { bar: BarState; open: Round[]; done: Round[]; low?: LowStock[] }
 
 export interface NightSummary { id: string; opened_at: string; closed_at: string | null; items_completed: number; tabs: number }
 export interface NightStats {
@@ -118,4 +123,5 @@ export type QueueEventV2 =
   | { type: 'round.created'; round: Round }
   | { type: 'round.updated'; round: Round }
   | { type: 'item.updated'; item: Item; round_id: string }
-  | { type: 'bar.updated'; bar: BarState };
+  | { type: 'bar.updated'; bar: BarState }
+  | { type: 'stock.updated'; low: LowStock[] };

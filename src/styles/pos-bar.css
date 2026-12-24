@@ -52,6 +52,7 @@ body:has(.q) .btn:active:not(:disabled), body:has(.own) .btn:active:not(:disable
 .q-banner__text { flex: 1 1 14rem; }
 .q-banner--net { background: #3a2a12; color: var(--c-warn); }
 .q-banner--pause { background: #3a2a14; color: var(--c-text); border-bottom: 2px solid var(--c-accent); }
+.q-banner--low { background: var(--c-surface-2); color: var(--c-warn); }
 .q-banner--pause strong { color: var(--c-accent-strong); text-transform: uppercase; letter-spacing: 0.06em; }
 
 /* status shapes, so state reads without colour: hollow ring = new, half = making, diamond = asked, tick = ready */
@@ -135,6 +136,8 @@ body:has(.q) .btn:active:not(:disabled), body:has(.own) .btn:active:not(:disable
 .q-flag { font-size: var(--step--1); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 800; padding: 0.15rem 0.55rem; border-radius: var(--r-sm); }
 .q-flag--custom { background: var(--c-accent); color: var(--c-accent-ink); }
 .q-flag--86 { background: var(--c-danger-soft); color: var(--c-danger); border: 1px solid rgb(240 144 126 / 0.5); }
+.q-item__options { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); font-size: var(--step-1); line-height: 1.2; }
+.q-item__options li { padding: var(--sp-1) var(--sp-3); border-radius: var(--r-md); background: var(--c-accent); color: var(--c-accent-ink); overflow-wrap: anywhere; min-width: 0; }
 .q-item__notes { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--c-warn-soft); border: 1px solid rgb(240 192 96 / 0.35); overflow-wrap: anywhere; font-size: var(--step-0); font-weight: 500; }
 .q-item__wait { color: var(--c-accent-strong); font-weight: 700; font-size: var(--step-0); }
 .q-item__hint { color: var(--c-text-muted); font-size: var(--step--1); }

@@ -4,6 +4,7 @@ import { barState, onBar } from '../lib/bar';
 import { addToRound, startCustom } from '../lib/cart-ui';
 import { $, $$, h, stateBlock, toast } from '../lib/dom';
 import { cancelItem, getTabKey, rateItem, replyToItem, updateMyTab } from '../lib/pos-api';
+import { keepOffered, optionLines } from '../lib/options';
 import { clockTime, customSummary, itemName, nightLabel, statusPill, stepper, tabCode } from '../lib/pos-ui';
 import { OPEN_ITEM_STATUSES, type Item, type Round } from '../lib/pos-types';
 import { enablePush, pushConfigured, pushEnabled, pushSupport } from '../lib/push';
@@ -228,6 +229,7 @@ function cancelButton(i: Item) {
 
 function itemDetails(i: Item) {
   return [
+    i.options ? h('p', { class: 'tab-item__sub' }, optionLines(i.options).join(', ')) : null,
     i.type === 'custom' && i.custom ? h('p', { class: 'tab-item__sub' }, i.made_name ? `Custom request: ${customSummary(i.custom)}` : customSummary(i.custom)) : null,
     i.type === 'custom' && i.custom?.description ? h('p', { class: 'tab-item__note' }, `"${i.custom.description}"`) : null,
     i.type === 'custom' && i.custom?.avoid ? h('p', { class: 'tab-item__avoid' }, `Avoid: ${i.custom.avoid}`) : null,
@@ -326,13 +328,14 @@ function roundCard(r: Round) {
 
 // ---------------------------------------------------------------- History
 
+/** The drink on tonight's menu, when it can be ordered right now. */
 function onTonightsMenu(slug: string | null) {
-  if (!slug || !menu) return false;
+  if (!slug || !menu) return null;
   const bar = barState();
-  if (!bar?.open) return false;
+  if (!bar?.open) return null;
   const item = menu.categories.flatMap(c => c.items).find(x => x.slug === slug);
-  if (!item?.cocktail) return false;
-  return !(bar.eighty_six ? bar.eighty_six.includes(slug) : item.eighty_six);
+  if (!item?.cocktail) return null;
+  return (bar.eighty_six ? bar.eighty_six.includes(slug) : item.eighty_six) ? null : item;
 }
 
 function thumbs(i: Item) {
@@ -371,10 +374,11 @@ function thumbs(i: Item) {
 function historyItem(i: Item) {
   const done = i.status === 'completed';
   const slug = i.made_slug || i.cocktail_slug;
-  const again = done && onTonightsMenu(slug);
+  const again = done ? onTonightsMenu(slug) : null;
   const li = h('li', { class: `hist-item${done ? '' : ' is-muted'}` },
     h('div', { class: 'hist-item__main' },
       h('p', { class: 'hist-item__name' }, itemName(i), i.for_name ? h('span', { class: 'muted' }, ` for ${i.for_name}`) : null),
+      i.options ? h('p', { class: 'hist-item__sub' }, optionLines(i.options).join(', ')) : null,
       i.type === 'custom' && i.custom ? h('p', { class: 'hist-item__sub' }, i.made_name ? `What the bartender made for your request: ${customSummary(i.custom)}` : customSummary(i.custom)) : null,
       !done ? h('p', { class: 'hist-item__sub' }, `${i.status === 'declined' ? 'Declined' : 'Cancelled'}${i.status_reason && !/guest/i.test(i.status_reason) ? ` - ${i.status_reason}` : ''}`) : null,
       done && i.status_reason === 'auto' ? h('p', { class: 'hist-item__sub' }, 'Marked enjoyed after 30 minutes at the bar') : null,
@@ -385,7 +389,9 @@ function historyItem(i: Item) {
     if (again && slug) {
       actions.append(h('button', {
         class: 'btn btn--sm', type: 'button',
-        onclick: (() => addToRound({ slug, name: i.made_slug ? (i.made_name ?? i.cocktail_name) : i.cocktail_name }, { for_name: i.for_name ?? '' })) as EventListener,
+        onclick: (() => addToRound({ slug, name: i.made_slug ? (i.made_name ?? i.cocktail_name) : i.cocktail_name }, {
+          for_name: i.for_name ?? '', options: i.made_slug && i.made_slug !== i.cocktail_slug ? null : keepOffered(i.options ?? null, again.options),
+        })) as EventListener,
       }, 'Order again'));
     } else if (i.type === 'custom' && i.custom && barState()?.open) {
       const spec = { ...i.custom, description: `Again please: ${i.made_name || customSummary(i.custom)}. ${i.custom.description}`.trim().slice(0, 280) };

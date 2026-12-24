@@ -6,6 +6,8 @@ export const cocktailUrl = (slug: string) => `/cocktail/?s=${encodeURIComponent(
 export interface CardOptions {
   orderable?: boolean;
   onOrder?: (c: { slug: string; name: string }) => void;
+  /** Set when guests may change the drink: opens the options. */
+  onTweak?: () => void;
   eager?: boolean;
   showStock?: boolean;
   description?: string | null;
@@ -63,6 +65,9 @@ export function cocktailCard(c: Cocktail, opts: CardOptions = {}) {
           'aria-label': `Add a ${c.name} to your round`,
           onclick: (() => opts.onOrder!({ slug: c.slug, name: c.name })) as EventListener,
         }, 'Add to round'),
+      opts.out || !opts.onTweak ? null : h('button', {
+        class: 'btn btn--ghost btn--sm', type: 'button', 'aria-label': `Make it yours: change the ${c.name}`, onclick: opts.onTweak as EventListener,
+      }, 'Make it yours'),
       opts.out ? null : h('span', { class: 'card__inround', 'data-inround': c.slug, hidden: !n }, `${n} in your round`),
     ));
   }

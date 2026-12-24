@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/party.css';
+import '../styles/song.css';
+---
+
+{/* Says nothing about the song until the owner is signed in: the script fills in the heading. */}
+<Base title="Owner tools" description="Owner tools for the bar." noindex>
+  <div class="container">
+    <header class="page-head">
+      <p class="eyebrow">Owner</p>
+      <h1 data-np-title>Owner tools</h1>
+      <p class="lede" data-np-lede hidden></p>
+    </header>
+    <div data-np aria-live="polite"></div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/now-playing';
+</script>

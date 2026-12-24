@@ -1,6 +1,7 @@
 # Cloudflare Workers static assets for streeter.cc (the public site).
 # The API lives in its own Worker (streeter-api) on the /api/v2/* route of the same zone.
 name = "streeters-site"
+main = "worker/index.ts"
 compatibility_date = "2026-12-01"
 
 # Cutover (do this once, after the first deploy works on the workers.dev URL):
@@ -12,6 +13,15 @@ routes = [
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
+# The Worker only runs for the cocktail page, to put the drink's name and photo in its link preview tags.
+# Everything else is served straight from the files.
+run_worker_first = ["/cocktail/"]
 # /cocktail/?s=<slug> is a real static page, so unknown paths are true 404s.
 not_found_handling = "404-page"
 html_handling = "auto-trailing-slash"
+
+# Direct line to the API Worker, which must already be deployed. A normal fetch to streeter.cc would not reach it.
+[[services]]
+binding = "API"
+service = "streeter-api"

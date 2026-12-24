@@ -10,10 +10,12 @@ import type { BarState, Item, ItemStatus, Round } from '../lib/pos-types';
 import { createQueueFeed, type FeedEvent, type FeedStatus } from '../lib/queue-feed';
 import {
   BAR_LABEL, CUSTOM_BASE_LABEL, NEXT, OPEN, ageLevel, applyEvent, applyItem, canReopen, counts, drinkName, findItem, fromSnapshot,
-  isOpen, placeRound, shortAge, tabCount, undoTarget, type QueueState,
+  isOpen, lowText, placeRound, shortAge, tabCount, undoTarget, type QueueState,
 } from '../lib/queue-model';
+import { optionLines } from '../lib/options';
 import { clock, confirmAction, errCode, staffError } from '../lib/queue-ui';
 import { canRunQueue, getSession, onSessionChange } from '../lib/session';
+import { setupSong } from '../lib/song';
 import { signOut } from '../lib/signout';
 import { openSignIn } from '../lib/signin';
 
@@ -29,6 +31,8 @@ const netBanner = $('[data-net-banner]')!;
 const netText = $('[data-net-text]')!;
 const pauseBanner = $('[data-pause-banner]')!;
 const pauseText = $('[data-pause-text]')!;
+const lowBanner = $('[data-low-banner]')!;
+const lowLine = $('[data-low-text]')!;
 const pauseToggle = $<HTMLButtonElement>('[data-pause-toggle]')!;
 const open86Btn = $<HTMLButtonElement>('[data-open-86]')!;
 const count86 = $('[data-86-count]')!;
@@ -51,6 +55,9 @@ let doneOpen = false;
 let feedStatus: FeedStatus = 'connecting';
 const feed = createQueueFeed();
 let feedRunning = false;
+const CALM_MS = 3000;
+let lowTimer: number | undefined;
+let lowSeen = ''; // the low-stock line that was waved off; it comes back when it changes
 
 const role = () => getSession()?.role ?? null;
 const isOwner = () => role() === 'owner';
@@ -195,6 +202,8 @@ function renderSoon() {
   if (wait > 0) { holdTimer = window.setTimeout(renderSoon, Math.max(wait, 60)); return; }
   render();
 }
+
+$('[data-low-hide]')!.addEventListener('click', () => { lowSeen = st ? lowText(st.low) : ''; renderLow(true); });
 
 // ---------------------------------------------------------------- undo stack
 
@@ -403,6 +412,7 @@ function itemRow(i: Item) {
         isCustom ? h('span', { class: 'q-flag q-flag--custom' }, 'Custom') : null,
         out ? h('span', { class: 'q-flag q-flag--86' }, '86 tonight') : null,
       ) : null,
+      i.options ? h('ul', { class: 'q-item__options' }, ...optionLines(i.options).map(t => h('li', {}, h('strong', {}, t)))) : null,
       i.notes ? h('p', { class: 'q-item__notes' }, i.notes) : null,
       customBlock(i),
       thread(i),
@@ -483,10 +493,22 @@ function doneItemRow(r: Round, i: Item) {
   );
 }
 
+/** The line pushes the tickets down when it comes and goes, so it waits until nobody is tapping. */
+function renderLow(now = false) {
+  const low = st?.bar.open && canRunQueue(role()) ? lowText(st.low) : '';
+  const hide = !low || low === lowSeen;
+  clearTimeout(lowTimer);
+  const wait = lastTouch + CALM_MS - Date.now();
+  if (hide !== lowBanner.hidden && wait > 0 && !now) { lowTimer = window.setTimeout(renderLow, wait); return; }
+  lowBanner.hidden = hide;
+  if (low && lowLine.textContent !== low) lowLine.textContent = low;
+}
+
 function renderBanners() {
   const live = !!st && st.bar.open && canRunQueue(role());
   pauseBanner.hidden = !live || !st!.bar.paused;
   pauseText.textContent = st?.bar.pause_message ?? '';
+  renderLow();
   // Top bar: pause and 86 are one tap away, always in the same spot.
   pauseToggle.hidden = !live;
   open86Btn.hidden = !live;
@@ -1213,5 +1235,6 @@ onSessionChange(s => {
   render();
 });
 
+setupSong($('[data-song]')!, { pollMs: 20000 });
 render();
 if (canRunQueue(role())) startFeed();

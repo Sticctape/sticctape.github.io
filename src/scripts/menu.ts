@@ -2,12 +2,13 @@ import { site } from '../content/site';
 import { ApiError, friendlyError, getMenu, getPartyMenu } from '../lib/api';
 import { onBar, refreshBar } from '../lib/bar';
 import { cartItems, onCart } from '../lib/cart';
-import { addToRound, startCustom } from '../lib/cart-ui';
+import { addToRound, startCustom, tweakDrink } from '../lib/cart-ui';
 import { cocktailCard, plainMenuCard, updateInRound } from '../lib/cards';
 import { $, h, skeletonCards, stateBlock } from '../lib/dom';
 import { applyTheme, partyDates, partyKey } from '../lib/party';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
+import { setupSong } from '../lib/song';
 import type { Bar, Menu } from '../lib/types';
 
 const host = $('[data-menu]')!;
@@ -108,6 +109,7 @@ function render() {
             inRound: inRound.get(item.cocktail.slug) ?? 0,
             description: item.description ?? item.cocktail.description,
             onOrder: d => addToRound({ ...d, image: item.cocktail?.thumb || item.cocktail?.image }),
+            onTweak: tweakDrink(item),
           })
           : plainMenuCard(item.name, item.description),
       )),
@@ -158,6 +160,7 @@ onBar(b => {
   if (changed) render();
   if (menuIsStale(b)) void load(true);
 });
+setupSong($('[data-song]')!);
 onCart(() => updateInRound(counts(), host));
 onSessionChange(() => load());
 // Tonight's 86 list and pause change during the night: check more often than the header does.

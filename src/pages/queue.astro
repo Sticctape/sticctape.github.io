@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import '../styles/pos-bar.css';
+import '../styles/song.css';
 
 const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>';
 ---
@@ -34,9 +35,14 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
           <span class="q-banner__text"><strong>Ordering paused.</strong> <span data-pause-text></span></span>
           <button class="btn btn--primary q-topbtn" type="button" data-resume>Resume ordering</button>
         </div>
+        <div class="q-banner q-banner--low" data-low-banner role="status" hidden>
+          <span class="q-banner__text" data-low-text></span>
+          <button class="btn q-topbtn" type="button" data-low-hide>Got it</button>
+        </div>
       </div>
     </div>
 
+    <section class="song song--bar" data-song hidden></section>
     <div class="q-body" data-q-body>
       <div class="state state--loading" role="status"><span class="spinner" aria-hidden="true"></span><p class="state__title">Loading the queue...</p></div>
     </div>

@@ -1,0 +1,5 @@
+/* /options/ (owner). Rows and panels come from party.css. */
+.opt { display: grid; gap: var(--sp-5); padding-bottom: var(--sp-8); }
+.opt h2 { font-family: var(--font-display); font-weight: 400; font-size: var(--step-2); }
+.opt-drinks { display: grid; gap: var(--sp-6); transition: opacity var(--dur-2); }
+.opt-drinks.is-off { opacity: 0.4; }

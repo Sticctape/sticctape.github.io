@@ -1,5 +1,7 @@
 // Shapes returned by the streeter-api Worker (see InventoryAPI/src/views.ts and orders.ts).
 
+import type { Offer } from './options';
+
 export type Role = 'owner' | 'staff' | 'friend' | 'customer';
 
 export interface Ingredient {
@@ -46,6 +48,16 @@ export interface Bar {
   eighty_six?: string[];
   /** The party whose menu is tonight's menu. Undefined with an older API. */
   party?: PartyInfo | null;
+  /** The song on the owner's Spotify. Null while the bar is closed or nothing is playing; undefined when signed out. */
+  now_playing?: Song | null;
+}
+
+export interface Song {
+  title: string;
+  artists: string;
+  album: string;
+  art: string | null;
+  url: string;
 }
 
 export type PartyTheme = 'house' | 'nye' | 'tiki' | 'spooky' | 'winter';
@@ -71,6 +83,8 @@ export interface MenuItem {
   cocktail: Cocktail | null;
   /** POS v2: out of stock tonight. Still listed, greyed "Out tonight", cannot be ordered. */
   eighty_six?: boolean;
+  /** What guests may change about it. Null: nothing. Undefined with an older API. */
+  options?: Offer | null;
 }
 
 export interface Menu {
