@@ -21,10 +21,12 @@ const live = $('[data-sl-live]')!;
 const form = $<HTMLFormElement>('[data-sl-add]')!;
 const what = $<HTMLInputElement>('#sl-label')!;
 const howMany = $<HTMLInputElement>('#sl-qty')!;
+const where = $<HTMLSelectElement>('#sl-section')!;
 
 const isOwner = () => getSession()?.role === 'owner';
 const on = (fn: () => void) => fn as EventListener;
 const size = (ml: number) => (ml >= 1000 ? `${ml / 1000} L` : `${ml} ml`);
+const sections = () => SECTIONS.map(s => h('option', { value: s.id }, s.label));
 
 let data: Shopping | null = null;
 let shelf: OwnerShelf | null = null;   // only fetched to ask about Bar Assistant after a purchase
@@ -115,7 +117,7 @@ function editForm(l: ShoppingLine) {
   const label = h('input', { class: 'input', id: id('label'), maxlength: 60, autocomplete: 'off' });
   const qty = h('input', { class: 'input', id: id('qty'), type: 'number', inputmode: 'numeric', min: Math.max(1, l.need), max: MAX });
   const note = h('input', { class: 'input', id: id('note'), maxlength: 200, autocomplete: 'off', placeholder: 'The big one, if they have it' });
-  const section = h('select', { class: 'select', id: id('section') }, ...SECTIONS.map(s => h('option', { value: s.id }, s.label)));
+  const section = h('select', { class: 'select', id: id('section') }, ...sections());
   label.value = l.label;
   qty.value = String(l.qty);
   note.value = l.note ?? '';
@@ -282,20 +284,23 @@ async function load(quiet = false) {
   }
 }
 
+where.append(...sections());
 form.addEventListener('submit', e => {
   e.preventDefault();
   const label = what.value.trim();
+  const section = where.value as SectionId | '';
   const qty = Number(howMany.value);
   if (!label) { what.focus(); return; }
   if (!Number.isInteger(qty) || qty < 1 || qty > MAX) { toast(`How many is a number from 1 to ${MAX}.`, 'error'); howMany.focus(); return; }
   what.value = '';
   howMany.value = '1';
+  where.value = '';
   what.focus();
   void change(async () => {
-    const r = await addLine({ label, qty });
+    const r = await addLine({ label, qty, section: section || undefined });
     if (r.already) toast(`${label} is already on the list`);
     return r;
-  }, `${label} is on the list`, () => { if (!what.value) { what.value = label; howMany.value = String(qty); } });
+  }, `${label} is on the list`, () => { if (!what.value) { what.value = label; howMany.value = String(qty); where.value = section; } });
 });
 // Someone else may have shopped, or the phone was in a pocket.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && !waiting && !editor) void load(true); });
