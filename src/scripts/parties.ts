@@ -10,8 +10,9 @@ import {
 } from '../lib/party-api';
 import { qrPng, qrSvg } from '../lib/qr';
 import { confirmAction, downloadObjectUrl, errCode, staffError } from '../lib/queue-ui';
-import { getSession, onSessionChange } from '../lib/session';
+import { getSession } from '../lib/session';
 import { openSignIn } from '../lib/signin';
+import { guardForm } from '../lib/signout';
 import type { Cocktail, PartyTheme } from '../lib/types';
 
 // Same limits as streeter-api (src/parties.ts).
@@ -543,6 +544,5 @@ setupDialog(picker);
 
 window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 window.addEventListener('hashchange', () => void route());
-// Signing out or an expired login must not throw away unsaved work: the editor stays until it is saved or left.
-onSessionChange(() => { if (!dirty) void route(); });
+guardForm(() => dirty, () => { dirty = false; void route(); });
 void route();

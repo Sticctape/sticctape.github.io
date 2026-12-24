@@ -90,7 +90,8 @@ function renderGate(s: TabState) {
   main.hidden = !!block;
   const t = s.mine?.tab ?? s.tab;
   head.hidden = !t || !signedIn || !key;
-  if (t) {
+  if (!t || head.hidden) head.replaceChildren();
+  else {
     head.replaceChildren(
       h('span', { class: 'tab-head__name' }, t.name),
       h('span', { class: 'tab-code' }, tabCode(t.code)),
@@ -556,6 +557,8 @@ function renderAll(s: TabState) {
     nowSig = '';
     historySig = '';
     settingsFor = '';
+    // Not just out of sight: the phone may go to the next guest.
+    for (const box of [nowHost, historyHost, settingsHost, $('[data-now-count]')!]) box.replaceChildren();
     return;
   }
   nowNotice();

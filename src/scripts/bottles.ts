@@ -7,8 +7,9 @@ import {
 import { bottleImage } from '../lib/bottle-ui';
 import { $, h, stateBlock, toast } from '../lib/dom';
 import { confirmAction, errCode, staffError } from '../lib/queue-ui';
-import { getSession, onSessionChange } from '../lib/session';
+import { getSession } from '../lib/session';
 import { openSignIn } from '../lib/signin';
+import { guardForm } from '../lib/signout';
 
 const LEVELS = [
   { n: 0, short: 'Empty', say: 'empty' },
@@ -478,6 +479,5 @@ async function remove(b: Bottle) {
 
 window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 window.addEventListener('hashchange', () => void route());
-// An expired login must not throw away unsaved work.
-onSessionChange(() => { if (!dirty) void route(); });
+guardForm(() => dirty, () => { dirty = false; void route(); });
 void route();

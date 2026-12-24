@@ -6,8 +6,9 @@ import {
   BLURB_MAX, addFeatured, deleteFeatured, describeRun, getSchedule, runDates, saveFeatured, type FeaturedEntry, type Schedule,
 } from '../lib/featured';
 import { confirmAction, staffError } from '../lib/queue-ui';
-import { getSession, onSessionChange } from '../lib/session';
+import { getSession } from '../lib/session';
 import { openSignIn } from '../lib/signin';
+import { guardForm } from '../lib/signout';
 import type { Cocktail } from '../lib/types';
 
 const host = $('[data-fw]')!;
@@ -38,6 +39,7 @@ async function load() {
 }
 
 function show(s: Schedule) {
+  if (getSession()?.role !== 'owner') return void load(); // signed out before the answer came
   schedule = s;
   if (!dirty) edit(newDraft());
   renderLists();
@@ -200,6 +202,5 @@ async function remove(e: FeaturedEntry) {
 }
 
 window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
-// An expired login must not throw away what is in the form: it stays until it is saved.
-onSessionChange(() => { if (!dirty) { schedule = null; void load(); } });
+guardForm(() => dirty, () => { dirty = false; schedule = null; void load(); });
 void load();

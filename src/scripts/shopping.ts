@@ -253,7 +253,7 @@ async function load(quiet = false) {
   if (!isOwner()) {
     data = shelf = editor = null;
     page.hidden = true;
-    for (const box of [linesBox, boughtBox, targetsBox]) box.replaceChildren();
+    for (const box of [linesBox, boughtBox, targetsBox, $('#sl-bottles')!, live]) box.replaceChildren();
     gate.replaceChildren(stateBlock('empty', 'Owner only', 'Sign in with the owner password.', { label: 'Sign in', onClick: () => openSignIn() }));
     return;
   }

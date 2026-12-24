@@ -280,7 +280,7 @@ function start() {
   owner.hidden = !isOwner;
   friend.hidden = !isFriend;
   gate.replaceChildren();
-  if (!isOwner) { data = null; list.replaceChildren(); hiddenBox.replaceChildren(); answer.replaceChildren(); }
+  if (!isOwner) { data = null; for (const box of [list, hiddenBox, answer, $('#nb-bottles')!, live]) box.replaceChildren(); }
   if (!isFriend) friend.replaceChildren();
   $('[data-nb-title]')!.textContent = isFriend ? 'What to bring' : 'Best next bottle';
   $('[data-nb-lede]')!.textContent = isFriend ? 'Coming over and want to bring a bottle? These open up the most drinks. Check with us first so two people don\'t bring the same one.'
