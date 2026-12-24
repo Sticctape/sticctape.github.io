@@ -1,6 +1,6 @@
 // /options/ (owner): which drinks on tonight's menu guests may change, and which bottles they may swap in.
 import { cocktailUrl } from '../lib/cards';
-import { $, drinkImage, h, stateBlock, toast } from '../lib/dom';
+import { $, $$, drinkImage, h, stateBlock, toast } from '../lib/dom';
 import type { Offer } from '../lib/options';
 import { ALL_DRINKS, getOptions, switchBottle, switchOptions, type OptionsDrink, type OptionsPage, type SwapBottle } from '../lib/options-api';
 import { staffError } from '../lib/queue-ui';
@@ -93,8 +93,8 @@ function render() {
       const now = await getOptions();
       if (page !== p || read !== reads) return; // another bottle was switched since: its own read is newer
       for (const d of now.categories.flatMap(c => c.items)) {
-        const text = $(`[data-drink="${d.id}"] .pm-pick__ing`, drinks);
-        if (text) text.textContent = offerText(d.offer);
+        // All of them: a drink can stand in two categories.
+        for (const text of $$(`[data-drink="${d.id}"] .pm-pick__ing`, drinks)) text.textContent = offerText(d.offer);
       }
       for (const b of now.bottles) {
         const box = $<HTMLInputElement>(`[data-bottle="${b.id}"] input`, host);
