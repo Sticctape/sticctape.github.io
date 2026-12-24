@@ -517,8 +517,9 @@ dialog::backdrop { background: rgb(5 3 2 / 0.7); backdrop-filter: blur(4px); -we
   box-shadow: var(--shadow-lg);
   padding-top: env(safe-area-inset-top);
 }
-.drawer__head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--c-line); }
+.drawer__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--c-line); }
 .drawer__head h2 { font-family: var(--font-display); font-weight: 400; font-size: var(--step-3); }
+.drawer__head .icon-btn { flex: none; }
 .drawer__body { flex: 1; overflow-y: auto; padding: var(--sp-4) var(--sp-5); }
 .drawer__foot { padding: var(--sp-4) var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--c-line); }
 @media (prefers-reduced-motion: no-preference) { .drawer[open] .drawer__panel { animation: slide-in var(--dur-3) var(--ease-out); } }
