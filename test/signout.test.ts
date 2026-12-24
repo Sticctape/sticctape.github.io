@@ -12,7 +12,8 @@ vi.stubGlobal('localStorage', {
 });
 const confirmAction = vi.fn<(opts: { title: string }) => Promise<boolean>>();
 vi.mock('../src/lib/queue-ui', () => ({ confirmAction }));
-vi.mock('../src/lib/dom', () => ({ toast: () => {} }));
+vi.mock('../src/lib/dom', () => ({ toast: () => {}, stateBlock: () => 'Owner only' }));
+vi.mock('../src/lib/signin', () => ({ openSignIn: () => {} }));
 
 const { getSession, sessionExpired, setSession } = await import('../src/lib/session');
 const { guardForm, signOut } = await import('../src/lib/signout');
@@ -26,13 +27,15 @@ const otherTab = (next: object | null) => {
 
 let dirty = false;
 const reset = vi.fn(() => { dirty = false; });
-guardForm(() => dirty, reset);
+const host = { childNodes: ['form'] as unknown[], replaceChildren(...n: unknown[]) { this.childNodes = n; } };
+guardForm(host as unknown as Element, () => dirty, reset);
 
 describe('an owner form with unsaved changes', () => {
   beforeEach(() => {
     stored.clear();
     setSession('owner', 't');
     dirty = true;
+    host.childNodes = ['form'];
     reset.mockClear();
     confirmAction.mockReset();
   });
@@ -47,15 +50,26 @@ describe('an owner form with unsaved changes', () => {
     otherTab(null);
     expect(reset).not.toHaveBeenCalled();
   });
-  it('goes when someone else signs in after that', async () => {
+  it('is off the page while someone else is signed in, and comes back for the owner', async () => {
     sessionExpired();
     await Promise.resolve();
+    expect(host.childNodes).toEqual(['form']);
     setSession('staff', 't2');
-    expect(reset).toHaveBeenCalledOnce();
+    setSession('customer', 't3');
+    expect(host.childNodes).toEqual(['Owner only']);
+    await signOut(); // the guest's own sign out: nothing to ask, and nothing of the owner's comes back
+    expect(confirmAction).not.toHaveBeenCalled();
+    expect(host.childNodes).toEqual(['Owner only']);
+    setSession('owner', 't4');
+    expect(host.childNodes).toEqual(['form']);
+    expect(reset).not.toHaveBeenCalled();
   });
-  it('goes when someone else signs in in another tab', () => {
+  it('the same when that happens in another tab', () => {
     otherTab({ role: 'staff', token: 't2', exp: null });
-    expect(reset).toHaveBeenCalledOnce();
+    expect(host.childNodes).toEqual(['Owner only']);
+    otherTab({ role: 'owner', token: 't3', exp: null });
+    expect(host.childNodes).toEqual(['form']);
+    expect(reset).not.toHaveBeenCalled();
   });
   it('Sign out asks first, and Keep editing keeps the login too', async () => {
     confirmAction.mockResolvedValue(false);

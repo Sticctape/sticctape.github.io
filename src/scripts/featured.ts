@@ -202,5 +202,5 @@ async function remove(e: FeaturedEntry) {
 }
 
 window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
-guardForm(() => dirty, () => { dirty = false; schedule = null; void load(); });
+guardForm(host, () => dirty, () => { dirty = false; schedule = null; void load(); });
 void load();

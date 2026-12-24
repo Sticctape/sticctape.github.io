@@ -481,5 +481,5 @@ async function remove(b: Bottle) {
 
 window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 window.addEventListener('hashchange', () => void route());
-guardForm(() => dirty, () => { dirty = false; void route(); });
+guardForm(host, () => dirty, () => { dirty = false; void route(); });
 void route();

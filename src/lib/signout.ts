@@ -2,11 +2,12 @@
 // A phone or the bar iPad can be shared: a guest tab left behind after sign out would let the next person see
 // (and order on) it, and keep buzzing the old owner's alerts. So sign out asks, whenever a tab is on this device.
 import { clearCart } from './cart';
-import { toast } from './dom';
+import { stateBlock, toast } from './dom';
 import { forgetThisDevice, getTabKey } from './pos-api';
 import { currentPushEndpoint, dropPush } from './push';
 import { confirmAction } from './queue-ui';
 import { clearSession, getSession, onSessionChange } from './session';
+import { openSignIn } from './signin';
 import { setTab, tabState } from './tab';
 
 /**
@@ -26,13 +27,25 @@ export async function forgetTabHere(opts: { round?: boolean } = {}) {
 
 let form: { dirty: () => boolean; reset: () => void } | null = null;
 /**
- * For an owner page with a form. A login that ran out must not throw away unsaved work: the form stays until it is
- * saved or left. When the owner taps Sign out (which asks first) or someone else signs in, `reset` drops the changes
- * and draws the page again.
+ * For an owner page with a form in `host`. A login that ran out must not throw away unsaved work: the form stays until
+ * it is saved or left. While someone else is signed in it is off the page, and it comes back for the owner. Only Sign
+ * out, which asks first, drops it: `reset` forgets the changes and draws the page again.
  */
-export function guardForm(dirty: () => boolean, reset: () => void) {
+export function guardForm(host: Element, dirty: () => boolean, reset: () => void) {
   form = { dirty, reset };
-  onSessionChange(s => { if (!dirty() || (s && s.role !== 'owner')) reset(); });
+  let away: Node[] | null = null;
+  onSessionChange(s => {
+    if (!dirty()) {
+      away = null;
+      reset();
+    } else if (s?.role === 'owner') {
+      if (away) host.replaceChildren(...away);
+      away = null;
+    } else if (s && !away) {
+      away = [...host.childNodes];
+      host.replaceChildren(stateBlock('empty', 'Owner only', 'Sign in with the owner password to get back to your unsaved changes.', { label: 'Sign in', onClick: () => openSignIn() }));
+    }
+  });
 }
 
 let busy = false;
@@ -41,7 +54,8 @@ export async function signOut() {
   if (busy) return;
   busy = true;
   try {
-    if (form?.dirty() && !await confirmAction({
+    const unsaved = !!form?.dirty() && getSession()?.role === 'owner'; // anyone else's sign out leaves the owner's form alone
+    if (unsaved && !await confirmAction({
       title: 'Sign out without saving?', body: 'Your changes on this page will be lost.', ok: 'Sign out', cancel: 'Keep editing', danger: true,
     })) return;
     if (getTabKey() && getSession()) {
@@ -57,7 +71,7 @@ export async function signOut() {
       if (forget) await forgetTabHere({ round: true });
     }
     clearSession();
-    if (form?.dirty()) form.reset();
+    if (unsaved) form!.reset();
     toast('Signed out.');
   } finally {
     busy = false;
