@@ -1,7 +1,7 @@
 import { ApiError, friendlyError, login } from './api';
 import { $ } from './dom';
 import { openDialog, setupDialog } from './dialogs';
-import { ROLE_LABEL, setSession } from './session';
+import { ROLE_LABEL, setSession, StorageBlocked } from './session';
 import { toast } from './dom';
 import type { Role } from './types';
 
@@ -51,7 +51,8 @@ export function setupSignIn() {
       next?.(role);
     } catch (err) {
       input.setAttribute('aria-invalid', 'true');
-      error.textContent = err instanceof ApiError && err.kind === 'unauthorized' ? 'That password did not work. Try again.' : friendlyError(err);
+      error.textContent = err instanceof StorageBlocked ? 'Your browser would not save the sign-in. Allow cookies for this site or free up some space, then try again.'
+        : err instanceof ApiError && err.kind === 'unauthorized' ? 'That password did not work. Try again.' : friendlyError(err);
       input.select();
     } finally {
       submit.disabled = false;
