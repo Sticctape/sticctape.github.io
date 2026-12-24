@@ -145,7 +145,7 @@ body:has(.q) .btn:active:not(:disabled), body:has(.own) .btn:active:not(:disable
 .q-item__actions { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: var(--sp-2); align-content: start; }
 .q-item__actions .q-btn { min-height: 4rem; border-radius: var(--r-md); }
 .q-item__actions .q-btn.btn--primary { grid-column: auto; } /* pages.css spans it across the row */
-.q-btn--next { font-size: var(--step-1); font-weight: 800; letter-spacing: 0.03em; }
+.q-btn--next { font-size: var(--step-1); font-weight: 800; letter-spacing: 0.03em; white-space: normal; line-height: 1.1; padding-inline: var(--sp-3); }
 .q-btn--more { padding: 0; font-size: var(--step--1); }
 /* Each next step gets its own colour too, so "Ready" never looks like "Start" at a glance. */
 .q-btn--to-ready { --btn-bg: linear-gradient(180deg, #f6d28e, #e0a94f); }

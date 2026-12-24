@@ -89,7 +89,7 @@
   cursor: pointer;
 }
 .chip:hover { color: var(--c-text); border-color: var(--c-accent); }
-@media (max-width: 759px) { .chips { top: calc(var(--header-h) + 3rem + env(safe-area-inset-top)); } }
+@media (max-width: 899px) { .chips { top: calc(var(--header-h) + 3rem + env(safe-area-inset-top)); } }
 .menu-section { padding-block: var(--sp-6) var(--sp-4); }
 .menu-section__title {
   display: flex;
