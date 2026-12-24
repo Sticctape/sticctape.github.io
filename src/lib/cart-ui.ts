@@ -56,21 +56,30 @@ export function addToRound(d: { slug: string; name: string; image?: string | nul
 /** How long a tap on "Make it yours" waits for the menu before it goes by what the page already has. */
 const FRESH_OFFER_MS = 1500;
 let tweakTaps = 0;
+/** The drink whose tap is still waiting. */
+let tweaking: string | null = null;
 
 /** What the "Make it yours" button of a menu drink does. Undefined when nothing about the drink can be changed. */
 export function tweakDrink(item: MenuItem | null) {
   const c = item?.cocktail;
   const offer = item?.options;
   if (!c || !offer) return undefined;
-  return async () => {
+  return async (e?: Event) => {
+    if (tweaking === c.slug) return; // already on its way: a second tap must not start the wait over
     if (cartItems().length >= MAX_ROUND) {
       toast(`A round is up to ${MAX_ROUND} drinks. Send this one, then start another.`, 'error');
       return openCart();
     }
     // The page may be hours old, and the owner can switch changes off or run out of a bottle at any time.
     const tap = ++tweakTaps;
+    tweaking = c.slug;
+    const btn = e?.currentTarget as HTMLElement | null | undefined;
+    btn?.setAttribute('aria-disabled', 'true');
     const fresh = await Promise.race([loadOffers(), new Promise<false>(done => { setTimeout(done, FRESH_OFFER_MS, false); })]);
-    if (tap !== tweakTaps) return; // tapped twice, or another drink since: only the last tap opens
+    btn?.removeAttribute('aria-disabled');
+    if (tap !== tweakTaps) return; // another drink since: only the last tap opens
+    tweaking = null;
+    if ($('dialog[open]')) return; // the guest opened something else meanwhile
     const now = fresh ? offers.get(c.slug) : offer;
     if (!now) return toast(`${c.name} can't be changed right now. You can still add it as it is.`, 'error');
     openOptionsDialog({
@@ -266,13 +275,14 @@ function row(item: CartItem, noteOpen = false) {
     ),
     noteWrap,
   );
-  // The same drink edited somewhere else (another browser tab): take over its text, but never in the box being typed in.
+  // The same drink edited somewhere else (another browser tab): take over its text. While typing here the two are always
+  // equal, because every keystroke is stored at once, so the box being typed in is never touched.
   const sync = (now: CartItem) => {
-    if (document.activeElement !== forInput && forInput.value !== now.for_name) {
+    if (forInput.value !== now.for_name) {
       forInput.value = now.for_name;
       remove.setAttribute('aria-label', removeLabel(now.for_name));
     }
-    if (document.activeElement !== note && note.value !== now.notes) {
+    if (note.value !== now.notes) {
       note.value = now.notes;
       if (now.notes) {
         noteWrap.hidden = false;
