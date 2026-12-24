@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import '../styles/party.css';
-import '../styles/pos-guest.css';
 import '../styles/kiosk.css';
 
 const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>';
@@ -57,7 +56,7 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
     <!-- Guests: sent -->
     <section class="k-thanks" data-view="thanks" hidden>
       <h1 class="display" tabindex="-1" data-thanks-title></h1>
-      <p class="k-thanks__lede">Your order is in. We'll call your name when it's ready.</p>
+      <p class="k-thanks__lede" data-thanks-lede></p>
       <ul class="k-thanks__list" data-thanks-list></ul>
       <button class="btn btn--primary btn--lg" type="button" data-thanks-done>Done</button>
     </section>
@@ -72,13 +71,13 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         <div class="k-order__form">
           <div class="field">
             <label for="kiosk-who">Name to call out</label>
-            <input class="input" id="kiosk-who" type="text" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" data-who />
+            <input class="input" id="kiosk-who" type="text" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-describedby="kiosk-order-error" data-who />
           </div>
           <div class="field">
             <label for="kiosk-notes">Allergies or a note <span class="muted">(optional)</span></label>
             <input class="input" id="kiosk-notes" type="text" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" data-notes />
           </div>
-          <p class="form-error" role="alert" data-order-error></p>
+          <p class="form-error" id="kiosk-order-error" role="alert" data-order-error></p>
           <button class="btn btn--primary btn--lg btn--block" type="submit" data-send>Send to the bar</button>
           <button class="btn btn--ghost btn--block" type="button" data-start-over>Start over</button>
         </div>

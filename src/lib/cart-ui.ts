@@ -5,6 +5,7 @@ import { addCustomItem, addMenuItem, cartItems, clearCart, duplicateItem, hasCus
 import { openCustomDialog } from './custom-dialog';
 import { $, $$, h, PLACEHOLDER_IMG, toast } from './dom';
 import { openDialog, setupDialog } from './dialogs';
+import { getKioskKey } from './kiosk-api';
 import { keepOffered, optionLines, type DrinkOptions, type Offer } from './options';
 import { openOptionsDialog } from './options-dialog';
 import { getTabKey, myRounds, placeRound } from './pos-api';
@@ -593,5 +594,5 @@ export function setupCart() {
   renderBadges();
   renderTabLink();
   // /menu/?cart opens the round straight away (used by "Order again" links and the service worker).
-  if (new URLSearchParams(location.search).has('cart')) openCart();
+  if (new URLSearchParams(location.search).has('cart') && !getKioskKey()) openCart();
 }

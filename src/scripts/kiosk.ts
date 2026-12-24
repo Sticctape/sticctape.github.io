@@ -21,6 +21,8 @@ import type { Menu, MenuItem } from '../lib/types';
 const POLL_MS = 15_000;
 const MENU_MS = 5 * 60_000;
 const THANKS_MS = 8_000;
+const UNSURE_MS = 15_000; // "check with the bartender" stays up a little longer
+const MENU_TIMEOUT_MS = 15_000;
 /** Waits between the tries of one send. They share an Idempotency-Key, so the bar gets the round once. */
 const RETRY_MS = [1_500, 4_000];
 
@@ -183,7 +185,10 @@ function renderMenu() {
 async function loadMenu() {
   menuAt = Date.now();
   try {
-    const next = await getMenu();
+    // With a time limit like the kiosk's own requests: poll() waits for this, and a stalled one would stop it.
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), MENU_TIMEOUT_MS);
+    const next = await getMenu(ctl.signal).finally(() => clearTimeout(timer));
     if (!getKioskKey()) return;
     menu = next;
     if (!sending && !unsure) fitOrder();
@@ -191,6 +196,7 @@ async function loadMenu() {
     render();
   } catch (err) {
     menuAt = 0; // the next poll tries again
+    host.setAttribute('aria-busy', 'false');
     if (!menu) host.replaceChildren(stateBlock('error', 'Could not load tonight\'s menu', friendlyError(err), { label: 'Try again', onClick: () => void loadMenu() }));
   }
 }
@@ -224,6 +230,7 @@ async function poll() {
     const fresh = await pollKiosk();
     if (!getKioskKey()) return;
     missedPolls = 0;
+    void keepAwake(); // the tablet may have let go of the lock without the page being hidden
     const partyChanged = !!menu && fresh.bar.party !== undefined && partyKey(menu.party) !== partyKey(fresh.bar.party);
     bar = fresh.bar;
     // While somebody is ordering only a real change reloads the menu; the quiet refresh waits for them to finish.
@@ -277,12 +284,19 @@ function resetOrder() {
   $('[data-thanks-title]')!.textContent = '';
   $('[data-thanks-list]')!.replaceChildren();
   for (const d of $$<HTMLDialogElement>('dialog[open]')) d.close('reset');
+  for (const t of $$('.toasts')) t.replaceChildren(); // a message for the last guest is not for the next one
   touchedAt = Date.now();
   render();
 }
 
 function nextGuest() {
+  // Leaving an order that got no answer: it may have reached the bar after all, so don't just wipe it.
+  const lost = unsure;
   resetOrder();
+  if (lost) {
+    showNote('Check with the bartender', 'We\'re not sure your last order reached the bar. Ask the bartender before you order again.', UNSURE_MS);
+    return;
+  }
   show('menu');
 }
 
@@ -313,13 +327,15 @@ for (const b of $$('[data-start-over]')) b.addEventListener('click', nextGuest);
 for (const f of [who, notes]) f.addEventListener('input', () => { sendKey = uuid(); orderError.textContent = ''; who.removeAttribute('aria-invalid'); });
 
 /** Sends with a couple of quiet retries. Only throws "no answer" after all of them. */
-async function sendWithRetries(body: Parameters<typeof sendKioskRound>[0], key: string) {
+async function sendWithRetries(body: Parameters<typeof sendKioskRound>[0], key: string, me: number) {
   for (let n = 0; ; n++) {
     try {
       return await sendKioskRound(body, key);
     } catch (err) {
       if (!noAnswer(err) || n >= RETRY_MS.length) throw err;
       await sleep(RETRY_MS[n]!);
+      // The screen was cleared or the kiosk switched off meanwhile: this order is nobody's anymore.
+      if (me !== guest) throw err;
     }
   }
 }
@@ -339,7 +355,7 @@ async function send() {
   render();
   try {
     const sent = [...items];
-    await sendWithRetries({ name, items: toItems(sent, notes.value.trim()) }, sendKey);
+    await sendWithRetries({ name, items: toItems(sent, notes.value.trim()) }, sendKey, me);
     if (me !== guest) return;
     showThanks(name, sent);
   } catch (err) {
@@ -385,11 +401,17 @@ $('[data-order-form]')!.addEventListener('submit', e => { e.preventDefault(); vo
 
 function showThanks(name: string, sent: KioskItem[]) {
   resetOrder();
-  $('[data-thanks-title]')!.textContent = `Thanks, ${name}`;
   $('[data-thanks-list]')!.replaceChildren(...sent.map(i => h('li', {}, i.name, i.options ? h('span', {}, optionLines(i.options).join(', ')) : null)));
+  showNote(`Thanks, ${name}`, 'Your order is in. We\'ll call your name when it\'s ready.', THANKS_MS);
+}
+
+/** The full-screen message between two guests. Call resetOrder() first. */
+function showNote(title: string, lede: string, ms: number) {
+  $('[data-thanks-title]')!.textContent = title;
+  $('[data-thanks-lede]')!.textContent = lede;
   show('thanks');
   $<HTMLElement>('[data-thanks-title]')!.focus({ preventScroll: true });
-  thanksTimer = window.setTimeout(nextGuest, THANKS_MS);
+  thanksTimer = window.setTimeout(nextGuest, ms);
 }
 $('[data-thanks-done]')!.addEventListener('click', nextGuest);
 
@@ -450,21 +472,35 @@ $('[data-staff-form]')!.addEventListener('submit', async e => {
 // ---------------------------------------------------------------- the tablet itself
 
 let wake: WakeLockSentinel | null = null;
+let waking = false;
 async function keepAwake() {
-  if (!('wakeLock' in navigator) || wake || view === 'setup' || document.visibilityState !== 'visible') return;
+  if (!('wakeLock' in navigator) || wake || waking || view === 'setup' || document.visibilityState !== 'visible') return;
+  waking = true;
   try {
-    wake = await navigator.wakeLock.request('screen');
-    wake.addEventListener('release', () => { wake = null; });
-  } catch { /* not allowed here: the auto-lock tip on the setup screen covers it */ }
+    const lock = await navigator.wakeLock.request('screen');
+    lock.addEventListener('release', () => { if (wake === lock) wake = null; });
+    wake = lock;
+  } catch { /* not allowed here: the auto-lock tip on the setup screen covers it */ } finally {
+    waking = false;
+  }
 }
 function stopWake() {
   void wake?.release().catch(() => {});
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  checkIdle(); // timers stall while a tablet sleeps, so clear before anyone sees the last guest's order
+  // Timers stall while a tablet sleeps, so clear before anyone sees the last guest's order or their thank-you.
+  if (view === 'thanks') nextGuest();
+  checkIdle();
   void keepAwake();
   void poll();
+});
+
+// A page the browser keeps for the Back button must not come back with somebody's order on it.
+window.addEventListener('pagehide', () => {
+  if (view === 'setup') return;
+  resetOrder();
+  show('menu');
 });
 
 for (const d of [orderDialog, idleDialog, staffDialog]) setupDialog(d);

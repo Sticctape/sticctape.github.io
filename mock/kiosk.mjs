@@ -39,6 +39,7 @@ export function createKiosk({ pos, passwords }) {
     if (method === 'POST' && path === '/kiosk/rounds') {
       const b = (await body()) ?? {};
       if (typeof b.name !== 'string' || !b.name.trim()) return send(400, { error: 'Enter a name for the order', code: 'bad_request' });
+      if (Array.isArray(b.items) && b.items.some(i => i?.type === 'custom')) return send(400, { error: 'Custom drinks are ordered from your own phone or at the bar', code: 'bad_request' });
       const id = `${k.id}:${req.headers['idempotency-key']}`;
       const tab = sent.has(id) ? { key: sent.get(id), drop() {} } : pos.kioskTab(b.name);
       return pos.handle({
