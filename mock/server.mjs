@@ -23,6 +23,7 @@ import { join, extname, resolve, normalize } from 'node:path';
 import { createFeatured } from './featured.mjs';
 import { createSpotify } from './spotify.mjs';
 import { createBottles } from './bottles.mjs';
+import { createKiosk } from './kiosk.mjs';
 import { createOptions } from './options.mjs';
 import { createParties } from './parties.mjs';
 import { createPos } from './pos.mjs';
@@ -111,6 +112,7 @@ const pos = createPos({
   },
 });
 pos.reset({ empty: flag('empty-queue'), closed: flag('closed') });
+const kiosk = createKiosk({ pos, passwords: PASSWORDS });
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -226,6 +228,9 @@ async function api(req, res, path, url) {
   }
   if (path === '/featured' || path.startsWith('/featured/')) {
     return featured.handle({ method, path, role, session, send, body: () => readJson(req) });
+  }
+  if (path === '/kiosk' || path === '/kiosks' || /^\/kiosks?\//.test(path)) {
+    return kiosk.handle({ method, path, url, role, session, req, send, body: () => readJson(req) });
   }
   if (path === '/options') return options.handle({ method, role, session, send, body: () => readJson(req) });
   if (method === 'GET' && path === spotify.art) {

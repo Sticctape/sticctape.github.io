@@ -1,0 +1,113 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/party.css';
+import '../styles/kiosk.css';
+
+const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>';
+---
+
+<Base title="Order here" description="Order from the tablet at the bar." noindex variant="app">
+  <div class="kiosk" data-kiosk>
+    <!-- Staff: turn this tablet into a kiosk -->
+    <section class="k-setup container" data-view="setup" hidden>
+      <img src="/brand/streeters-wordmark-white-h128.webp" alt="The Streeters" width="333" height="128" />
+      <h1 class="display" data-setup-title>Kiosk</h1>
+      <p class="k-setup__lede" data-setup-lede></p>
+      <ul class="k-setup__tips" data-setup-tips hidden>
+        <li>Guests can order here without a phone. Each order goes in the queue under the name they type.</li>
+        <li>It stays on for 18 hours. You can switch it off from the queue screen, under Bar.</li>
+        <li>This signs you out here. Leaving kiosk mode takes the staff password, so don't let the tablet save it.</li>
+        <li>Set the tablet's auto-lock to Never and keep it on a charger.</li>
+        <li>On an iPad, Guided Access keeps guests on this page: turn it on in Settings, Accessibility, then triple-click the top or Home button here.</li>
+      </ul>
+      <p class="form-error" role="alert" data-setup-error></p>
+      <div class="k-setup__actions">
+        <button class="btn btn--primary btn--lg" type="button" data-setup-go></button>
+        <a class="btn btn--ghost btn--lg" href="/queue/" data-setup-queue hidden>Back to the queue</a>
+      </div>
+    </section>
+
+    <!-- Guests: the menu -->
+    <section data-view="menu" hidden>
+      <header class="k-head">
+        <div class="k-head__row container">
+          <img class="k-head__logo" src="/brand/streeters-wordmark-white-h128.webp" alt="The Streeters" width="333" height="128" />
+          <nav class="k-chips" aria-label="Menu sections" data-chips hidden></nav>
+          <button class="btn btn--ghost btn--sm k-head__staff" type="button" data-staff aria-haspopup="dialog">Staff</button>
+        </div>
+      </header>
+      <div class="container k-menu">
+        <div class="k-hero">
+          <h1 class="display" tabindex="-1" data-title>What are you drinking?</h1>
+          <p class="k-hero__lede" data-lede></p>
+        </div>
+        <div class="notice notice--warn k-banner" role="status" data-banner hidden></div>
+        <div data-menu aria-busy="true"></div>
+      </div>
+      <div class="k-bar" data-bar hidden>
+        <div class="container k-bar__row">
+          <p class="k-bar__what" aria-live="polite" data-bar-what></p>
+          <button class="btn btn--ghost btn--lg" type="button" data-start-over>Start over</button>
+          <button class="btn btn--primary btn--lg" type="button" data-review aria-haspopup="dialog">Review and send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Guests: sent -->
+    <section class="k-thanks" data-view="thanks" hidden>
+      <h1 class="display" tabindex="-1" data-thanks-title></h1>
+      <p class="k-thanks__lede" data-thanks-lede></p>
+      <ul class="k-thanks__list" data-thanks-list></ul>
+      <button class="btn btn--primary btn--lg" type="button" data-thanks-done>Done</button>
+    </section>
+  </div>
+
+  <dialog class="modal k-sheet" id="kiosk-order" aria-labelledby="kiosk-order-title">
+    <form class="modal__panel" data-order-form autocomplete="off" novalidate>
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Back to the menu" set:html={close} />
+      <h2 class="modal__title" id="kiosk-order-title">Your order</h2>
+      <div class="k-order">
+        <ul class="k-order__items" data-order-items aria-label="Drinks"></ul>
+        <div class="k-order__form">
+          <div class="field">
+            <label for="kiosk-who">Name to call out</label>
+            <input class="input" id="kiosk-who" type="text" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-describedby="kiosk-order-error" data-who />
+          </div>
+          <div class="field">
+            <label for="kiosk-notes">Allergies or a note <span class="muted">(optional)</span></label>
+            <input class="input" id="kiosk-notes" type="text" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" data-notes />
+          </div>
+          <p class="form-error" id="kiosk-order-error" role="alert" data-order-error></p>
+          <button class="btn btn--primary btn--lg btn--block" type="submit" data-send>Send to the bar</button>
+          <button class="btn btn--ghost btn--block" type="button" data-start-over>Start over</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="kiosk-idle" aria-labelledby="kiosk-idle-title">
+    <div class="modal__panel k-idle">
+      <h2 class="modal__title" id="kiosk-idle-title">Still there?</h2>
+      <p class="modal__lede">This screen clears in <span data-idle-left></span> seconds.</p>
+      <button class="btn btn--primary btn--lg btn--block" type="button" data-close>I'm still here</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal k-sheet" id="kiosk-staff" aria-labelledby="kiosk-staff-title">
+    <form class="modal__panel" data-staff-form autocomplete="off" novalidate>
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <h2 class="modal__title" id="kiosk-staff-title">Leave kiosk mode</h2>
+      <p class="modal__lede">For the bar's own people. This switches the kiosk off.</p>
+      <div class="field">
+        <label for="kiosk-code">Staff password</label>
+        <input class="input" id="kiosk-code" type="password" autocomplete="new-password" autocapitalize="off" data-code />
+      </div>
+      <p class="form-error" role="alert" data-staff-error></p>
+      <button class="btn btn--primary btn--lg btn--block" type="submit" data-staff-go>Switch it off</button>
+    </form>
+  </dialog>
+</Base>
+
+<script>
+  import '../scripts/kiosk';
+</script>
