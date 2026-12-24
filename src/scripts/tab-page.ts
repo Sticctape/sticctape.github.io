@@ -287,10 +287,11 @@ function renderNow(s: TabState) {
     badge.textContent = String(count);
     badge.hidden = !count;
   }
-  const sig = rounds.map(r => `${r.id}:${r.items.map(itemSig).join(',')}`).join(';');
+  // With nothing on the way the block talks about the bar, so it changes when the bar opens or closes.
+  const sig = rounds.length ? rounds.map(r => `${r.id}:${r.items.map(itemSig).join(',')}`).join(';') : `none ${barState()?.open ?? '?'}`;
   if (sig === nowSig && nowHost.childElementCount) return;
   const structure = (x: string) => x.split(';').map(r => r.split(':')[0] + r.split(':')[1]?.split(',').length).join();
-  const sameShape = nowSig && structure(sig) === structure(nowSig);
+  const sameShape = rounds.length && nowSig && structure(sig) === structure(nowSig);
   nowSig = sig;
   if (!rounds.length) {
     const bar = barState();

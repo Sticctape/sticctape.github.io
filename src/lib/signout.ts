@@ -7,7 +7,7 @@ import { forgetThisDevice, getTabKey } from './pos-api';
 import { currentPushEndpoint, dropPush } from './push';
 import { confirmAction } from './queue-ui';
 import { clearSession, getSession } from './session';
-import { setTab } from './tab';
+import { setTab, tabState } from './tab';
 
 /**
  * Forget the tab on this device: tell the API (drops the key and this phone's alerts there), then locally the
@@ -33,7 +33,9 @@ export async function signOut() {
     if (getTabKey() && getSession()) {
       const forget = await confirmAction({
         title: 'Also forget your tab on this phone?',
-        body: 'Shared phone or iPad? Forget it, so the next person cannot see or order on your tab, and alerts stop coming here. Your tab stays on the bar\'s side: open it again with its code and PIN.',
+        body: `Shared phone or iPad? Forget it, so the next person cannot see or order on your tab, and alerts stop coming here. ${tabState().tab?.has_pin
+          ? 'Your tab stays on the bar\'s side: open it again with its code and PIN.'
+          : 'Your tab has no PIN, so you could not open it again. To keep it, set a PIN on My tab first.'}`,
         ok: 'Forget my tab',
         cancel: 'Keep it here',
         danger: true,

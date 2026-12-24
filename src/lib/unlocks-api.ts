@@ -48,12 +48,15 @@ export interface BringItem { label: string; type: BottleType | null; source: Sou
 const cap = <T extends { label: string }>(b: T): T => ({ ...b, label: b.label.charAt(0).toUpperCase() + b.label.slice(1) });
 const photos = <T extends { label: string; drinks: UnlockedDrink[] }>(b: T): T => ({ ...cap(b), drinks: b.drinks.map(d => ({ ...d, thumb: photo(d.thumb) })) });
 
+/** The first visit after a change reads every recipe and the books, which takes a while. */
+const SLOW_MS = 45_000;
+
 export const getUnlocks = (q: { source: Source; types: BottleType[]; groceries: boolean }, signal?: AbortSignal) =>
-  api<Unlocks>(`/unlocks?source=${q.source}&types=${q.types.join(',')}${q.groceries ? '&groceries=1' : ''}`, { signal })
+  api<Unlocks>(`/unlocks?source=${q.source}&types=${q.types.join(',')}${q.groceries ? '&groceries=1' : ''}`, { signal, timeoutMs: SLOW_MS })
     .then(r => ({ ...r, singles: r.singles.map(photos), pairs: r.pairs.map(p => ({ ...p, bottles: p.bottles.map(cap), drinks: p.drinks.map(d => ({ ...d, thumb: photo(d.thumb) })) })), next_three: r.next_three.map(photos) }));
 export const whatIf = (bottle: string, groceries: boolean, signal?: AbortSignal) =>
-  api<WhatIf>(`/unlocks/what-if?bottle=${encodeURIComponent(bottle)}${groceries ? '&groceries=1' : ''}`, { signal })
+  api<WhatIf>(`/unlocks/what-if?bottle=${encodeURIComponent(bottle)}${groceries ? '&groceries=1' : ''}`, { signal, timeoutMs: SLOW_MS })
     .then(r => ({ ...r, ours: r.ours && photos(r.ours), books: r.books && cap(r.books) }));
 export const setHidden = (source: Source, b: { key: string; label: string }, hidden: boolean) =>
   api<{ ok: true }>('/unlocks/hidden', { method: 'POST', body: { source, key: b.key, label: b.label, hidden } });
-export const getBringList = (signal?: AbortSignal) => api<{ items: BringItem[] }>('/unlocks/bring', { signal }).then(r => r.items.map(cap));
+export const getBringList = (signal?: AbortSignal) => api<{ items: BringItem[] }>('/unlocks/bring', { signal, timeoutMs: SLOW_MS }).then(r => r.items.map(cap));
