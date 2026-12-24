@@ -2,8 +2,9 @@
 // It reads the same made-up drinks as the site's mock (mock/cocktails.json). Tests change it directly, for example
 // `stack.ba.setStock('Sweet Vermouth', false)` or `stack.ba.down = true`.
 //
-// streeter-api keeps Bar Assistant's answers for two minutes, so change cocktails and the menu before the first page
-// load of a test. Stock (the ingredient list) is read fresh by the bottle, shopping and options code.
+// streeter-api keeps Bar Assistant's answers for a while: cocktails and the menu for two minutes, stock for one (bottles),
+// five (drink options) or ten (the cocktail creator). So change them before the first page load of a test: a change made
+// later is not seen, and a check that "nothing happened" would prove nothing.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE_DIR } from '../paths.ts';

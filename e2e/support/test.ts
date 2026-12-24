@@ -6,6 +6,7 @@
 //     const phone = await open('/menu/', { as: 'customer', device: 'phone' });
 //     ...
 //   });
+import { writeFileSync } from 'node:fs';
 import { test as base, devices, expect, type BrowserContext, type BrowserContextOptions, type Page } from '@playwright/test';
 import { PASSWORDS, startStack, type Role, type Stack, type StackOptions } from './stack.ts';
 
@@ -65,9 +66,13 @@ export const test = base.extend<Fixtures>({
     const stack = await startStack(stackOptions);
     try {
       await use(stack);
-      expect.soft(stack.blockedRequests(), 'the API tried to reach an address outside this machine').toEqual([]);
+      expect.soft(stack.blockedRequests(), 'a Worker tried to reach an address outside this machine').toEqual([]);
     } finally {
-      if (testInfo.status !== testInfo.expectedStatus) await testInfo.attach('worker-logs.txt', { body: stack.logs() || '(nothing printed)', contentType: 'text/plain' });
+      if (testInfo.status !== testInfo.expectedStatus) {
+        const file = testInfo.outputPath('worker-logs.txt');
+        writeFileSync(file, stack.logs() || '(nothing printed)');
+        await testInfo.attach('worker-logs.txt', { path: file, contentType: 'text/plain' });
+      }
       await stack.stop();
     }
   },
@@ -97,6 +102,8 @@ export const test = base.extend<Fixtures>({
         context = await browser.newContext({
           baseURL: stack.url,
           ...DEVICES[options.device ?? 'desktop'],
+          // The bar's own time zone. GitHub runs in UTC, where a date shown a day early at home would look right.
+          timezoneId: 'America/Detroit',
           // A service worker would answer requests where the tests can't see them.
           serviceWorkers: 'block',
           storageState: session ? { cookies: [], origins: [{ origin: stack.url, localStorage: [{ name: SESSION_KEY, value: session }] }] } : undefined,
@@ -122,10 +129,21 @@ export async function signIn(page: Page, role: Role): Promise<void> {
 }
 
 /**
- * The page is no wider than the screen (nothing to scroll sideways).
+ * The page, and any dialog or drawer open on it, is no wider than the screen (nothing to scroll sideways).
  * Measured against clientWidth, not innerWidth: on a phone or tablet the browser makes innerWidth as wide as the page.
  */
 export async function expectNoSidewaysScroll(page: Page, what = 'the page'): Promise<void> {
-  const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect.soft(extra, `${what} scrolls sideways by this many pixels`).toBeLessThanOrEqual(0);
+  const extra = () => page.evaluate(() => {
+    const screen = document.documentElement.clientWidth;
+    const inside = (el: Element) => el.scrollWidth - el.clientWidth;
+    // A dialog scrolls inside itself, so the page doesn't get wider with it.
+    const dialogs = [...document.querySelectorAll('dialog[open]')].flatMap(d => {
+      const box = d.getBoundingClientRect();
+      const scrollers = [...d.querySelectorAll('*')].filter(el => /auto|scroll/.test(getComputedStyle(el).overflowX));
+      return [inside(d), ...scrollers.map(inside), Math.round(box.right - screen), Math.round(-box.left)];
+    });
+    return Math.max(inside(document.documentElement), ...dialogs);
+  });
+  // Asked again for a moment, because a drawer slides in from outside the screen.
+  await expect.configure({ soft: true }).poll(extra, { message: `${what} scrolls sideways by this many pixels`, timeout: 3000 }).toBeLessThanOrEqual(0);
 }

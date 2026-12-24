@@ -69,7 +69,7 @@ test('party night: phone order with changes, iPad queue, stock down, undo puts i
 
   await test.step('the guest sees the drinks are ready', async () => {
     await phone.goto('/orders/');
-    await expect(phone.locator('main')).toContainText(/ready/i);
+    await expect(phone.locator('.tab-item .status')).toHaveText(Array(3).fill('Ready - come grab it'));
   });
 
   await test.step('undo gives the pours back, and Ready again takes them once', async () => {

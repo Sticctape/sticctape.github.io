@@ -13,7 +13,8 @@ function failOnPopup(page: Page, problems: Problems): void {
 }
 
 /** Counts page loads from now on, to prove that what changed on screen came in live. */
-function countLoads(page: Page): () => number {
+async function countLoads(page: Page): Promise<() => number> {
+  await page.waitForLoadState('load'); // the pictures of the page it is on now may still be coming in
   let loads = 0;
   page.on('load', () => { loads++; });
   return () => loads;
@@ -25,14 +26,16 @@ function countLoads(page: Page): () => number {
  */
 async function expectTextInside(box: Locator, selectors: string[]): Promise<void> {
   for (const selector of selectors) await expect(box.locator(selector).first(), selector).toBeVisible();
-  const past = await box.evaluate((el, { list, screen }) => list.map(selector => {
+  const past = () => box.evaluate((el, { list, screen }) => list.map(selector => {
     const range = document.createRange();
     range.selectNodeContents(el.querySelector(selector)!);
     const text = range.getBoundingClientRect(), edge = el.getBoundingClientRect();
+    // The page draws itself again now and then. What was just taken off it measures 0 by 0, which is not "it fits".
+    if (!el.isConnected || !text.width) return { selector, pixels: 'nothing to measure' };
     const right = Math.min(edge.right, screen), left = Math.max(edge.left, 0);
     return { selector, pixels: Math.max(0, Math.round(Math.max(text.right - right, left - text.left))) };
   }), { list: selectors, screen: box.page().viewportSize()!.width });
-  expect.soft(past, 'pixels of text past the edge').toEqual(selectors.map(selector => ({ selector, pixels: 0 })));
+  await expect.configure({ soft: true }).poll(past, { message: 'pixels of text past the edge', timeout: 3000 }).toEqual(selectors.map(selector => ({ selector, pixels: 0 })));
 }
 
 /** The bar queue as staff, with the "Tap to start the queue" screen out of the way. */
@@ -70,7 +73,7 @@ test('a custom drink from first wish to history: question, answer and what was m
   await openBar(stack);
   const ipad = await openQueue(open, 'tablet');
   await expect(ipad.locator('main')).toContainText('No drinks waiting');
-  const ipadLoads = countLoads(ipad);
+  const ipadLoads = await countLoads(ipad);
   const phone = await open('/menu/', { device: 'phone' });
   for (const page of [ipad, phone]) failOnPopup(page, problems);
   await signIn(phone, 'customer');
@@ -124,7 +127,7 @@ test('a custom drink from first wish to history: question, answer and what was m
   await expect(mine.locator('.status')).toHaveText('Received');
   await expect(mine.locator('.tab-item__avoid')).toHaveText(`Avoid: ${AVOID}`);
   await expect(mine.locator('.tab-item__note')).toHaveText(`"${WISH}"`);
-  const phoneLoads = countLoads(phone);
+  const phoneLoads = await countLoads(phone);
 
   await test.step('the bartender starts the round and asks a question, and the phone shows it', async () => {
     await ipad.getByRole('button', { name: 'Start all 3' }).click();
@@ -267,8 +270,12 @@ test('one endless word cannot hide the allergy note on the ticket or stretch the
     await form.getByRole('button', { name: 'Add to my round' }).tap();
     const item = phone.locator('.cart-item');
     await item.getByLabel('For').fill(word(40));
-    await item.getByRole('button', { name: 'Add a note' }).tap();
-    await item.getByLabel('Note').fill(word(120));
+    // News from the bar draws the round again, and that closes a note box that is still empty. So open it until it stays.
+    await expect(async () => {
+      const add = item.getByRole('button', { name: 'Add a note' });
+      if (await add.isVisible()) await add.tap({ timeout: 1000 });
+      await item.getByLabel('Note').fill(word(120), { timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     await expectTextInside(item, ['.cart-item__quote', '.cart-item__avoid']);
     await expectNoSidewaysScroll(phone, 'the round');
     await sendAs(phone, 'Mike', 1);
@@ -308,6 +315,8 @@ test('one endless word cannot hide the allergy note on the ticket or stretch the
     const pocket = await openQueue(open, 'phone');
     for (const queue of [ipad, pocket]) {
       await expect(queue.locator('.q-avoid')).toHaveText(`Avoid: ${word(120)}`);
+      // The finished round of before stays for a moment as "Round done".
+      await expect(queue.locator('.q-round')).toHaveCount(1);
       await expectTextInside(queue.locator('.q-round'), ['.q-round__name', '.q-avoid']);
       await expectNoSidewaysScroll(queue, 'the queue');
     }
@@ -315,10 +324,9 @@ test('one endless word cannot hide the allergy note on the ticket or stretch the
 });
 
 test('a long name without spaces fits on the guest\'s own phone, for the tab and for a drink', async ({ stack, open }) => {
-  // BUG, remove this line when it is fixed: these names never break, because .tab-head__name, .cart__tab and
+  // BUG, remove test.fail() when it is fixed: these names never break, because .tab-head__name, .cart__tab and
   // .cart__sent-list in src/styles/pos-guest.css have no overflow-wrap. 40 letters make My tab twice as wide as the
   // phone, squeeze the Close button of the round down to a sliver, and run out of the "in the queue" list.
-  test.fail();
   const NAME = 'W'.repeat(40);
   await openBar(stack);
   const phone = await open('/menu/', { device: 'phone', as: 'customer' });
@@ -327,6 +335,7 @@ test('a long name without spaces fits on the guest\'s own phone, for the tab and
   await phone.locator('.cart-item').getByLabel('For').fill(NAME);
   await sendAs(phone, NAME, 1);
   await expect(phone.locator('.cart__sent-list li')).toHaveText(`Final Ward for ${NAME}`);
+  test.fail();
   await expectTextInside(phone.locator('.cart__sent'), ['.cart__sent-list li']);
   const close = await phone.locator('#cart-drawer').getByRole('button', { name: 'Close' }).boundingBox();
   expect.soft(close!.width, 'the Close button of the round is wide enough to tap').toBeGreaterThanOrEqual(40);
@@ -336,9 +345,8 @@ test('a long name without spaces fits on the guest\'s own phone, for the tab and
 });
 
 test('the big button on a ticket has room for its label while the guest is thinking about a question', async ({ stack, open }) => {
-  // BUG, remove this line when it is fixed: "Start anyway" is wider than its button on an iPad (.q-btn--next in
+  // BUG, remove test.fail() when it is fixed: "Start anyway" is wider than its button on an iPad (.q-btn--next in
   // src/styles/pos-bar.css), so the letters stick out on both sides.
-  test.fail();
   await openBar(stack);
   const [drink] = await (await newGuest(stack)).order({ type: 'custom', custom: { base: 'gin' } });
   const asked = await stack.api(`/items/${drink!.id}/ask`, { method: 'POST', as: 'staff', body: { message: 'Lemon or lime?', version: drink!.version } });
@@ -351,14 +359,14 @@ test('the big button on a ticket has room for its label while the guest is think
     range.selectNodeContents(el);
     return Math.round(range.getBoundingClientRect().width - el.getBoundingClientRect().width);
   });
+  test.fail();
   expect(spill, 'pixels the label is wider than the button').toBeLessThanOrEqual(0);
 });
 
 test('the buttons behind the three dots wake up when the change before them is saved', async ({ stack, open }) => {
-  // BUG, remove this line when it is fixed: opened while a change is still being saved, the sheet shows every button
+  // BUG, remove test.fail() when it is fixed: opened while a change is still being saved, the sheet shows every button
   // switched off and is not drawn again afterwards (openItemSheet and render in src/scripts/queue.ts), so the bartender
   // has to close it and open it once more.
-  test.fail();
   await openBar(stack);
   await (await newGuest(stack)).order({ type: 'custom', custom: { base: 'gin' } });
   const ipad = await openQueue(open, 'tablet');
@@ -375,6 +383,7 @@ test('the buttons behind the three dots wake up when the change before them is s
   save();
   await expect.poll(async () => (await customOnQueue(stack)).status, 'the change is saved').toBe('making');
   await expect(drink).not.toHaveAttribute('aria-busy', 'true');
+  test.fail();
   await expect(ask).toBeEnabled();
 });
 

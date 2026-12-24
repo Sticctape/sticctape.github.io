@@ -16,7 +16,7 @@ export default function globalSetup(): void {
   console.log('[e2e] building the site into dist-e2e');
   execFileSync(process.execPath, [join(SITE_DIR, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build', '--outDir', 'dist-e2e'], {
     cwd: SITE_DIR,
-    env: { ...process.env, PUBLIC_API_BASE: '/api/v2' },
+    env: { ...process.env, PUBLIC_API_BASE: '/api/v2', ASTRO_TELEMETRY_DISABLED: '1' },
     stdio: ['ignore', 'ignore', 'inherit'],
   });
 }

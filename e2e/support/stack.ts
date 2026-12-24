@@ -4,7 +4,7 @@
 //
 // Nothing here can reach the live site or a real service:
 //   - every address the API is given points at a stand-in on 127.0.0.1;
-//   - the API runs behind a small entry file (written below) that refuses any request to another host;
+//   - both Workers run behind a small entry file (written below) that refuses any request to another host;
 //   - the Wrangler config is built in a temporary folder, so a developer's own .dev.vars or .env is never read.
 // Each stack has its own empty database, cache and rate limits, and is thrown away when the test ends.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -55,9 +55,9 @@ export interface ApiAnswer<T> { status: number; body: T; text: string; headers: 
 
 const BLOCKED = 'e2e: blocked an outside request to';
 
-// The API's entry file for tests: the real Worker, with every outside request either sent to a stand-in or refused.
-function entrySource(api: string, redirects: Record<string, string>): string {
-  const real = JSON.stringify(join(api, 'src', 'index.ts').replaceAll('\\', '/'));
+// A Worker's entry file for tests: the real Worker, with every outside request either sent to a stand-in or refused.
+function entrySource(main: string, redirects: Record<string, string> = {}): string {
+  const real = JSON.stringify(main.replaceAll('\\', '/'));
   return `// Written by e2e/support/stack.ts. Test only.
 import worker from ${real};
 export * from ${real};
@@ -104,12 +104,16 @@ export class Stack {
     await Promise.all([this.ba.start(), this.creator.start(), this.ntfy.start(), this.spotify.start()]);
 
     this.dir = mkdtempSync(join(tmpdir(), 'streeters-e2e-'));
-    const entry = join(this.dir, 'api-entry.ts');
-    writeFileSync(entry, entrySource(api, { 'accounts.spotify.com': this.spotify.url, 'api.spotify.com': this.spotify.url, 'i.scdn.co': this.spotify.url }));
-
     const apiRaw = wrangler.experimental_readRawConfig({ config: apiConfig }).rawConfig;
     const siteRaw = wrangler.experimental_readRawConfig({ config: siteConfig }).rawConfig;
     this.apiName = apiRaw.name ?? this.apiName;
+    const apiEntry = join(this.dir, 'api-entry.ts');
+    const siteEntry = join(this.dir, 'site-entry.ts');
+    writeFileSync(apiEntry, entrySource(join(api, apiRaw.main ?? 'src/index.ts'), {
+      'accounts.spotify.com': this.spotify.url, 'api.spotify.com': this.spotify.url, 'i.scdn.co': this.spotify.url,
+    }));
+    writeFileSync(siteEntry, entrySource(join(SITE_DIR, siteRaw.main ?? 'worker/index.ts')));
+
     const vars = (origin: string): Record<string, string> => {
       const all: Record<string, string | undefined> = {
         ...(apiRaw.vars as Record<string, string>),
@@ -126,10 +130,10 @@ export class Stack {
     };
     const workers = (origin: string) => [
       // The site first: it answers everything that is not the API, like the streeter.cc/* route.
-      { config: { ...siteRaw, main: join(SITE_DIR, siteRaw.main ?? 'worker/index.ts'), routes: undefined, assets: { ...siteRaw.assets, directory: DIST_DIR } } },
+      { config: { ...siteRaw, main: siteEntry, routes: undefined, assets: { ...siteRaw.assets, directory: DIST_DIR } } },
       {
         config: {
-          ...apiRaw, main: entry, routes: [{ pattern: '*/api/v2/*', zone_name: 'e2e.invalid' }], vars: vars(origin),
+          ...apiRaw, main: apiEntry, routes: [{ pattern: '*/api/v2/*', zone_name: 'e2e.invalid' }], vars: vars(origin),
           d1_databases: (apiRaw.d1_databases ?? []).map(d => ({ ...d, migrations_dir: join(api, d.migrations_dir ?? 'migrations') })),
         },
       },
@@ -200,7 +204,7 @@ export class Stack {
     return (this.harness?.getLogs() ?? []).map(l => `${l.level ?? ''} ${typeof l.message === 'string' ? l.message : JSON.stringify(l.message)}`).join('\n');
   }
 
-  /** Addresses outside this machine that the API tried to reach (and was refused). Should always be empty. */
+  /** Addresses outside this machine that a Worker tried to reach (and was refused). Should always be empty. */
   blockedRequests(): string[] {
     return this.logs().split('\n').filter(l => l.includes(BLOCKED)).map(l => l.slice(l.indexOf(BLOCKED) + BLOCKED.length).trim());
   }

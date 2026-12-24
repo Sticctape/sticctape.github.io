@@ -25,7 +25,10 @@ export interface FakeReply {
 export abstract class FakeServer {
   /** http://127.0.0.1:<port>, set by start(). */
   url = '';
-  /** true: every connection is dropped, like a service that is switched off. */
+  /**
+   * true: every connection is dropped. The local runtime turns that into a 500, so the API sees an error answer, much
+   * like the one Cloudflare gives when the home server is off. It never sees a fetch that fails outright.
+   */
   down = false;
   /** Every request that arrived, oldest first. */
   readonly requests: FakeRequest[] = [];

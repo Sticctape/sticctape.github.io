@@ -87,7 +87,7 @@ test('silly tab names are cleaned or refused, and a PIN is exactly four digits',
   });
 });
 
-test('five wrong PINs lock the tab for whoever typed them, for an hour, even if the next one is right', async ({ stack, open }) => {
+test('five wrong PINs lock the tab for an hour, even if the next one is right', async ({ stack, open }) => {
   const start = async (name: string, pin: string) => (await stack.api('/tabs', { method: 'POST', as: 'customer', body: { name, pin } })).body.tab;
   const pinned = await start('Pinned', '4821'), other = await start('Other', '4821');
   const recover = (code: string, pin: string) => stack.api('/tabs/recover', { method: 'POST', as: 'customer', body: { code, pin } });
@@ -177,6 +177,7 @@ test('a broken, oversized or made-up round is refused, and none of it reaches th
   await test.step('text far too long is cut to size, however big the request', async () => {
     const letters = (n: number, letter: string) => letter.repeat(n);
     await mallory.order({ ...custom({ description: letters(10_000, 'x'), avoid: letters(1000, 'y') }), for_name: letters(100, 'f'), notes: letters(1000, 'n') });
+    expect(tally([await mallory.send([custom()])]), 'a second custom drink in a later round').toEqual({ '409 custom_limit': 1 });
     const [stored] = await openDrinks(stack, mallory);
     expect(stored).toMatchObject({
       custom: { description: letters(280, 'x'), avoid: letters(120, 'y') }, for_name: letters(40, 'f'), notes: letters(120, 'n'),
@@ -600,7 +601,10 @@ test('the cocktail creator takes a few honest wishes a minute, and only the owne
     }
     expect(stack.creator.creations.get(first.body.id)!.review_status).toBe('pending');
     expect((await stack.api('/creator/review', { as: 'owner' })).body.items).toHaveLength(stack.creator.sent.length);
+    const gallery = async () => (await stack.api('/creator/gallery')).body.items.map((i: { id: string }) => i.id);
+    expect(await gallery()).toEqual([]);
     expect((await approve('owner')).status).toBe(200);
-    expect(stack.creator.creations.get(first.body.id)!.review_status).toBe('approve');
+    expect(stack.creator.creations.get(first.body.id)!.review_status).toBe('approved');
+    await expect.poll(gallery, 'up for everyone, signed in or not').toEqual([first.body.id]);
   });
 });

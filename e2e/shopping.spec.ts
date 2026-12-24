@@ -345,10 +345,11 @@ test('the list fits every screen and every finger, and only the owner gets to se
 
 // Known bug, not in the shopping list itself: from 760 to about 855 px wide the site header does not fit once someone is
 // signed in. The page is wider than the screen and the account button hangs over the edge. The header only wraps to two
-// rows below 760 px (.site-header__row in src/styles/global.css). Drop the ".fail" when that is fixed.
-test.fail('a tablet held upright shows the whole page, account button included', async ({ open }) => {
+// rows below 760 px (.site-header__row in src/styles/global.css). Remove test.fail() when that is fixed.
+test('a tablet held upright shows the whole page, account button included', async ({ open }) => {
   const tablet = await open('/shopping/', { as: 'owner', device: 'tablet-portrait' });
   await expect(tablet.locator('main')).toContainText('Nothing to buy yet');
+  test.fail();
   for (const width of [768, 820, 834]) {
     await tablet.setViewportSize({ width, height: 1100 });
     await expectNoSidewaysScroll(tablet, `the list on a ${width} px screen`);

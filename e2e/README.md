@@ -9,8 +9,8 @@ Each test starts its own private copy of everything:
   address (in production the API is also `/api/v2` on the site's own address);
 - stand-ins for the services behind them: Bar Assistant, the cocktail creator, ntfy and Spotify (`support/fakes/`).
 
-Nothing leaves the machine. The API runs behind a small entry file that refuses every outside address, the browser can
-only find this machine, and a test fails if either one tries. The passwords and tokens in here work nowhere else, and a
+Nothing leaves the machine. Both Workers run behind a small entry file that refuses every outside address, the browser
+can only find this machine, and a test fails if any of them tries. The passwords and tokens in here work nowhere else, and a
 `.dev.vars` or `.env` in either repository is not read.
 
 ## Run them
@@ -45,14 +45,17 @@ Useful variations:
 | `E2E_WORKERS` | how many tests run side by side (default 2) |
 | `E2E_CHROMIUM` | path of a Chromium to use instead of Playwright's own |
 
-A failed test leaves a screenshot and what both Workers printed in `test-results/`. On GitHub, open the failed check and
-download `e2e-report` at the bottom of the summary page.
+A failed test leaves a screenshot and what both Workers printed (`worker-logs.txt`) in `test-results/`. On GitHub, open
+the failed check and download `e2e-report-1` or `e2e-report-2` at the bottom of the summary page.
 
 ## On pull requests
 
 The check gets the other repository's code from its `main`. If the other repository has an open pull request from a
 branch with the same name, the two are tested together, so use one branch name for a change to both. The check's summary
 says which version it used.
+
+The check on the first of the two does not run again by itself when you open or update the second one: re-run it from the
+Actions tab.
 
 If both sides of such a change are needed for the tests to pass, the first one merged turns `main` red until the second
 one is in.
@@ -81,14 +84,18 @@ test('a guest sees their drink is ready', async ({ stack, open }) => {
   (`stack.ba.setStock('Campari', false)`, `stack.ba.down = true`) and read what they were sent.
 - `stack.cron()` runs the five-minute job now, and `stack.sql()` reads or changes the database for states that would
   take hours to reach.
-- Drinks come from `mock/cocktails.json`. The API keeps Bar Assistant's cocktails and menu for two minutes, so change
-  those before the first page load.
+- Drinks come from `mock/cocktails.json`. The API keeps Bar Assistant's cocktails and menu for two minutes and the stock
+  for one to ten, depending on the page, so change those before the first page load.
+- The browser is in the bar's time zone (Detroit).
 - This repository is public: made-up names only, no home addresses, no real passwords or topic names.
 
 ## Known bugs
 
 A test marked `test.fail()` describes a bug that is not fixed yet: the check stays green while the bug is there, and turns
 red once it is gone. When you fix one, remove that mark (`grep -rn "test.fail" e2e` lists them).
+
+Put the mark directly before the check that shows the bug, after the setup. At the top of the test it would also hide a
+page that doesn't load.
 
 ## What these tests can't tell you
 

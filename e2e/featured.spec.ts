@@ -270,9 +270,9 @@ test('the owner page fits on a phone when the owner\'s words hold a link', async
   // BUG in the site: .pm-pick__ing (src/styles/party.css) doesn't break long words, and nothing around it may shrink
   // (.fw-group in src/styles/featured.css), so any word over about 28 letters makes the page wider than the phone.
   // The home page does break them. Remove test.fail() when it is fixed.
-  test.fail();
   await queue(stack, 'painkiller', `Listen along: ${LINK}`);
   const owner = await open('/featured/', { as: 'owner', device: 'phone' });
   await expect(owner.locator('.fw-row')).toContainText(LINK);
+  test.fail();
   await expectNoSidewaysScroll(owner, 'the owner page on a phone');
 });

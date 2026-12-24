@@ -7,7 +7,7 @@ import { FakeServer, type FakeReply, type FakeRequest } from './server.ts';
 export const CREATOR_TOKEN = 'e2e-creator-token';
 
 interface Creation {
-  id: string; kind: string; status: 'running' | 'done'; brief: string; requester_id?: string; requester_name?: string;
+  id: string; kind: string; status: 'working' | 'done'; brief: string; requester_id?: string; requester_name?: string;
   review_status: string; created_at: string; progress: { step: string; at: string }[]; result?: Record<string, unknown>;
 }
 export interface RelayedAlert { title: string; message: string; priority?: string; tags?: string }
@@ -22,10 +22,13 @@ const BOOK_BOTTLES: BookBottle[] = [
 ];
 const BOOK_DRINKS = ['Manhattan', 'Martinez', 'Blood and Sand', 'Negroni Sbagliato', 'Bamboo'];
 
+// What the owner's decision (the action the API sends) turns the review status into.
+const REVIEWED: Record<string, string> = { approve: 'approved', reject: 'rejected', pending: 'pending' };
+
 export class FakeCreator extends FakeServer {
   /** true: every call answers 503, like the homelab being offline. */
   offline = false;
-  /** How long a creation stays "running". */
+  /** How long a creation stays "working". */
   workMs = 1500;
   readonly creations = new Map<string, Creation>();
   /** The bodies of POST /v1/creations, as the API sent them. */
@@ -45,7 +48,7 @@ export class FakeCreator extends FakeServer {
       this.sent.push(b);
       const now = new Date().toISOString();
       const c: Creation = {
-        id: randomUUID(), kind: b.kind ?? 'create', status: 'running', brief: b.brief ?? '', requester_id: b.requester?.id ?? b.requester_id,
+        id: randomUUID(), kind: b.kind ?? 'create', status: 'working', brief: b.brief ?? '', requester_id: b.requester?.id ?? b.requester_id,
         requester_name: b.requester?.name, review_status: 'pending', created_at: now, progress: [{ step: 'Reading your request', at: now }],
       };
       this.creations.set(c.id, c);
@@ -67,7 +70,7 @@ export class FakeCreator extends FakeServer {
     if (one) {
       const c = this.creations.get(one[1]!);
       if (!c) return { status: 404, json: { detail: 'Not found' } };
-      if (one[2]) { const b = req.json<{ status?: string; action?: string }>(); c.review_status = b.status ?? b.action ?? c.review_status; }
+      if (one[2]) c.review_status = REVIEWED[req.json<{ action?: string }>().action ?? ''] ?? c.review_status;
       return { json: c };
     }
     if (req.path === '/v1/gallery') return { json: { items: [...this.creations.values()].filter(c => c.review_status === 'approved') } };

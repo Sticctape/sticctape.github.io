@@ -1,6 +1,7 @@
 // The print pack (/print/): menu cards and QR cards for the tables, and a prep sheet for the owner.
 // Page counts are checked on the PDF Chromium makes. How Safari and a real printer lay the page out stays a check on a
 // real iPad.
+import qrcode from 'qrcode-generator';
 import { expect, expectNoSidewaysScroll, signIn, test, type Page, type Stack } from './support/test.ts';
 
 interface Party { id: string; slug: string; name: string }
@@ -33,6 +34,23 @@ const notes = (page: Page) => page.locator('[data-pk-notes]');
 /** Pick what to print, the way a person does: the visible box, not the hidden radio button in it. */
 const pickSheet = (page: Page, name: 'Menu card' | 'Table tent' | 'QR cards' | 'Prep sheet') =>
   page.locator('.pk-tab', { hasText: name }).click();
+
+/** The one QR code with this address under it, and the drawing itself says the same (not only its label). */
+async function expectQrCode(page: Page, address: string, count: number): Promise<void> {
+  const codes = sheet(page).getByRole('img', { name: `QR code for ${address}`, exact: true });
+  await expect(codes).toHaveCount(count);
+  const qr = qrcode(0, 'M');
+  qr.addData(address);
+  qr.make();
+  const size = qr.getModuleCount();
+  const dark = Array.from({ length: size * size }, (_, i) => (qr.isDark(Math.floor(i / size), i % size) ? '#' : '.')).join('');
+  // Read back from the drawing: "M<x> <y>" for every dark square, with a white margin of 4 around it.
+  const drawn = await codes.locator('path').evaluateAll((paths, n) => paths.map(p => {
+    const on = new Set([...p.getAttribute('d')!.matchAll(/M(\d+) (\d+)h1v1h-1z/g)].map(m => (Number(m[2]) - 4) * n + Number(m[1]) - 4));
+    return Array.from({ length: n * n }, (_, i) => (on.has(i) ? '#' : '.')).join('');
+  }), size);
+  expect(drawn, `the squares drawn for ${address}`).toEqual(Array(count).fill(dark));
+}
 
 interface Printed { pages: number; sizes: string[]; cutOff: string[] }
 /** "Print" to a PDF: how many pages, how big, and what did not fit on the paper. */
@@ -109,7 +127,7 @@ test('the guest password goes on the paper and nowhere else', async ({ stack, op
   await test.step('the table tent has it too, and one QR code that opens this party', async () => {
     await pickSheet(page, 'Table tent');
     await expect(onPaper).toHaveText('Password Zanzibar7');
-    await expect(sheet(page).getByRole('img', { name: 'QR code for https://streeter.cc/menu/?m=nye-2026&signin' })).toHaveCount(1);
+    await expectQrCode(page, 'https://streeter.cc/menu/?m=nye-2026&signin', 1);
   });
 
   await test.step('it is not stored, sent or in the address, and a reload forgets it', async () => {
@@ -175,19 +193,18 @@ test('the menu card names drinks and ingredients, never amounts, method or glass
     await createParty(stack, { name: 'Tiki Night', slug: 'tiki', theme: 'tiki', starts_on: '2027-07-03', ends_on: '2027-07-04', sections: [{ name: 'Rum', items: [{ slug: 'painkiller', blurb: null }] }] });
     await page.goto('/print/?m=nye-2026&sheet=qr');
     const menu = page.getByRole('combobox', { name: 'Menu' });
-    const code = (url: string) => sheet(page).getByRole('img', { name: `QR code for ${url}`, exact: true });
-    await expect(code('https://streeter.cc/menu/?m=nye-2026&signin')).toHaveCount(4);
+    await expectQrCode(page, 'https://streeter.cc/menu/?m=nye-2026&signin', 4);
     await expect(notes(page)).toBeEmpty();
 
     await menu.selectOption({ label: 'Tiki Night' });
     await expect(sheet(page).locator('.pk-title')).toHaveText(Array(4).fill('Tiki Night'));
     await expect(sheet(page).locator('.pk-date').first()).toHaveText('Jul 3 - Jul 4');
-    await expect(code('https://streeter.cc/menu/?m=tiki&signin')).toHaveCount(4);
+    await expectQrCode(page, 'https://streeter.cc/menu/?m=tiki&signin', 4);
     await expect(notes(page), 'guests can\'t see this party yet').toContainText('This party is hidden, so the code opens nothing until you switch the party on');
 
     await menu.selectOption({ label: "Tonight's menu" });
     await expect(sheet(page).locator('.pk-title')).toHaveText(Array(4).fill("Tonight's menu"));
-    await expect(code('https://streeter.cc/menu/?signin')).toHaveCount(4);
+    await expectQrCode(page, 'https://streeter.cc/menu/?signin', 4);
     await expect(notes(page)).toBeEmpty();
     expect(new URL(page.url()).search, 'the address follows the choice').toBe('?sheet=qr');
   });
@@ -398,4 +415,30 @@ test('every sheet fits its letter paper, with no blank or extra pages', async ({
     await expectNoSidewaysScroll(phone, 'the print pack on a phone');
     expect.soft(await printed(phone), 'menu card from a phone').toEqual(onLetter(1));
   });
+});
+
+test('the other looks fit their paper too: tonight\'s menu, tiki, winter and spooky', async ({ stack, open }) => {
+  const slugs = stack.ba.cocktails.map(c => c.slug);
+  const drinks = (from: number, to: number, blurb: string | null) => slugs.slice(from, to).map(slug => ({ slug, blurb }));
+  await createParty(stack, {
+    name: 'Tiki Night on the Back Porch with Everyone', slug: 'tiki', theme: 'tiki', tagline: 'Shoes optional.',
+    starts_on: '2027-07-03', ends_on: '2027-07-04', sections: [{ name: 'Rum', items: drinks(0, 10, null) }],
+  });
+  await createParty(stack, { name: 'Winter Warmer', slug: 'winter', theme: 'winter', listed: true, sections: [{ name: 'Warm', items: drinks(0, 8, 'Warm hands.') }] });
+  await createParty(stack, { name: 'Fright Night', slug: 'spooky', theme: 'spooky', listed: true, sections: [{ name: 'Boo', items: drinks(3, 9, null) }] });
+
+  const page = await open('/print/', { as: 'owner' });
+  for (const [look, query, count] of [['house', '', null], ['tiki', 'm=tiki&', 10], ['winter', 'm=winter&', 8], ['spooky', 'm=spooky&', 6]] as const) {
+    await test.step(look === 'house' ? 'tonight\'s menu' : look, async () => {
+      for (const [name, key] of [['menu card', 'menu'], ['table tent', 'fold'], ['QR cards', 'qr']] as const) {
+        await page.goto(`/print/?${query}sheet=${key}`);
+        await expect(sheet(page)).toHaveCount(1);
+        await expect(sheet(page)).toHaveClass(new RegExp(`\\bpk-${look}\\b`));
+        if (key === 'qr') await expect(sheet(page).locator('.pk-card')).toHaveCount(4);
+        else if (count) await expect(drinkNames(page)).toHaveCount(count);
+        else await expect(drinkNames(page).first()).toBeVisible();
+        expect.soft(await printed(page), `${look}: ${name}`).toEqual(onLetter(1));
+      }
+    });
+  }
 });
