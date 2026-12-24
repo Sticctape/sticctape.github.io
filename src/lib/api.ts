@@ -78,9 +78,9 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   try {
     data = await res.json();
   } catch (err) {
-    // The answer stopped halfway: that is no answer. Anything else is an empty or non-JSON body.
-    if (timedOut) throw new ApiError('network', 0, FRIENDLY.network);
-    if (opts.signal?.aborted) throw err;
+    if (opts.signal?.aborted && !timedOut) throw err;
+    // The answer stopped halfway: that is no answer. A SyntaxError (by name: Safari has its own) is an empty or non-JSON body.
+    if ((err as Error)?.name !== 'SyntaxError') throw new ApiError('network', 0, FRIENDLY.network);
   } finally {
     done();
   }
