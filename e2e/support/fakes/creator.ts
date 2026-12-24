@@ -8,7 +8,7 @@ export const CREATOR_TOKEN = 'e2e-creator-token';
 
 interface Creation {
   id: string; kind: string; status: 'running' | 'done'; brief: string; requester_id?: string; requester_name?: string;
-  review_status: string; created_at: string; progress: { step: string; at: string }[]; drink?: Record<string, unknown>;
+  review_status: string; created_at: string; progress: { step: string; at: string }[]; result?: Record<string, unknown>;
 }
 export interface RelayedAlert { title: string; message: string; priority?: string; tags?: string }
 interface BookBottle { key: string; label: string; type: string; unlocks: number }
@@ -51,7 +51,7 @@ export class FakeCreator extends FakeServer {
       this.creations.set(c.id, c);
       setTimeout(() => {
         c.status = 'done';
-        c.drink = {
+        c.result = {
           name: c.brief.slice(0, 60), description: c.brief, glass: 'Coupe', ingredients: [{ amount: '2', unit: 'oz', item: c.brief }],
           method: 'Stir.', garnish: '', why_it_works: c.brief, changes: [c.brief], riffed_from: { name: 'Daiquiri', citation: 'Example Bar Book, p. 1' }, abv: 20,
         };

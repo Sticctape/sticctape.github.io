@@ -85,6 +85,11 @@ test('a guest sees their drink is ready', async ({ stack, open }) => {
   those before the first page load.
 - This repository is public: made-up names only, no home addresses, no real passwords or topic names.
 
+## Known bugs
+
+A test marked `test.fail()` describes a bug that is not fixed yet: the check stays green while the bug is there, and turns
+red once it is gone. When you fix one, remove that mark (`grep -rn "test.fail" e2e` lists them).
+
 ## What these tests can't tell you
 
 The phone and the iPad are Chromium with the right screen size and touch, not Safari. Check these by hand on the real

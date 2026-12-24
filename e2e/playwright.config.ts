@@ -27,7 +27,8 @@ export default defineConfig({
       // E2E_CHROMIUM: use a Chromium that is already on the machine instead of the one Playwright downloads.
       executablePath: process.env.E2E_CHROMIUM || undefined,
       // The browser can only find this machine: a page that asks for anything else fails instead of reaching it.
-      args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost'],
+      // --no-proxy-server matters where HTTPS_PROXY is set: a proxy would look the address up itself.
+      args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost', '--no-proxy-server'],
     },
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],

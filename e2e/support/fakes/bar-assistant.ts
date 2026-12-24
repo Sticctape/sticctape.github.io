@@ -39,6 +39,11 @@ export interface BarAssistantOptions {
 
 export class FakeBarAssistant extends FakeServer {
   readonly cocktails: BaCocktail[] = [];
+  /**
+   * Cocktails in another bar that the API's token can also see (like the owner's private one). As in the real Bar
+   * Assistant, only the single-cocktail address answers for them; the list and the menu are this bar's own.
+   */
+  readonly otherBars: BaCocktail[] = [];
   readonly ingredients: BaIngredient[] = [];
   /** Tonight's menu. Default: one category, "Tonight", with every cocktail. */
   menu: BaMenuCategory[];
@@ -152,7 +157,7 @@ export class FakeBarAssistant extends FakeServer {
     if ((m = /^\/cocktails\/([^/]+)$/.exec(p)) && req.method === 'GET') {
       if (this.slowCocktailMs) await sleep(this.slowCocktailMs);
       const key = decodeURIComponent(m[1]!);
-      const c = this.cocktails.find(x => x.slug === key || String(x.id) === key);
+      const c = [...this.cocktails, ...this.otherBars].find(x => x.slug === key || String(x.id) === key);
       return c ? { json: { data: this.shown(c) } } : undefined;
     }
   }

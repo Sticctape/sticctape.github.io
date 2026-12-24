@@ -121,8 +121,11 @@ export async function signIn(page: Page, role: Role): Promise<void> {
   await expect(page.locator('#signin-password')).toBeHidden();
 }
 
-/** The page is no wider than the screen (nothing to scroll sideways). */
+/**
+ * The page is no wider than the screen (nothing to scroll sideways).
+ * Measured against clientWidth, not innerWidth: on a phone or tablet the browser makes innerWidth as wide as the page.
+ */
 export async function expectNoSidewaysScroll(page: Page, what = 'the page'): Promise<void> {
-  const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect.soft(extra, `${what} scrolls sideways by this many pixels`).toBeLessThanOrEqual(0);
 }
