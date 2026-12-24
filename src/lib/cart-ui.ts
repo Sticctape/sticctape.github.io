@@ -53,24 +53,43 @@ export function addToRound(d: { slug: string; name: string; image?: string | nul
   bump();
 }
 
+/** How long a tap on "Make it yours" waits for the menu before it goes by what the page already has. */
+const FRESH_OFFER_MS = 1500;
+let tweakTaps = 0;
+
 /** What the "Make it yours" button of a menu drink does. Undefined when nothing about the drink can be changed. */
 export function tweakDrink(item: MenuItem | null) {
   const c = item?.cocktail;
   const offer = item?.options;
   if (!c || !offer) return undefined;
-  return () => openOptionsDialog({
-    name: c.name, offer, then: options => addToRound({ slug: c.slug, name: c.name, image: c.thumb || c.image }, { options }),
-  });
+  return async () => {
+    if (cartItems().length >= MAX_ROUND) {
+      toast(`A round is up to ${MAX_ROUND} drinks. Send this one, then start another.`, 'error');
+      return openCart();
+    }
+    // The page may be hours old, and the owner can switch changes off or run out of a bottle at any time.
+    const tap = ++tweakTaps;
+    const fresh = await Promise.race([loadOffers(), new Promise<false>(done => { setTimeout(done, FRESH_OFFER_MS, false); })]);
+    if (tap !== tweakTaps) return; // tapped twice, or another drink since: only the last tap opens
+    const now = fresh ? offers.get(c.slug) : offer;
+    if (!now) return toast(`${c.name} can't be changed right now. You can still add it as it is.`, 'error');
+    openOptionsDialog({
+      name: c.name, offer: now, then: options => addToRound({ slug: c.slug, name: c.name, image: c.thumb || c.image }, { options }),
+    });
+  };
 }
 
 /** What each drink on tonight's menu offers right now, for changing one that is already in the round. */
 let offers = new Map<string, Offer>();
+/** False when the menu could not be read. */
 async function loadOffers() {
   try {
     const m = await getMenu();
     offers = new Map(m.categories.flatMap(c => c.items).flatMap(i => (i.slug && i.options ? [[i.slug, i.options]] : [])));
+    return true;
   } catch {
     // The bar checks every option when the round is sent, so an older list does no harm.
+    return false;
   }
 }
 
@@ -235,7 +254,7 @@ function row(item: CartItem, noteOpen = false) {
   const offer = item.type === 'menu' ? offers.get(item.slug) : undefined;
   const tweak = item.type === 'menu' && offer ? h('button', {
     class: 'linkish', type: 'button', 'aria-label': `${item.options ? 'Change it' : 'Make it yours'}: ${item.name}`,
-    onclick: (() => openOptionsDialog({ name: item.name, offer, chosen: item.options, editing: true, then: o => replaceOptions(item.key, o) })) as EventListener,
+    onclick: (() => openOptionsDialog({ name: item.name, offer: offers.get(item.slug) ?? offer, chosen: item.options, editing: true, then: o => replaceOptions(item.key, o) })) as EventListener,
   }, item.options ? 'Change it' : 'Make it yours') : null;
 
   li.append(
@@ -384,10 +403,12 @@ function renderTabLink() {
 
 function problem(message: string, actions: { label: string; onClick: () => void; primary?: boolean }[] = []) {
   const err = $('[data-cart-error]', drawer()!)!;
+  const text = h('p', {}, message);
   err.replaceChildren(
-    h('p', {}, message),
+    text,
     actions.length ? h('div', { class: 'cart__problem-actions' }, ...actions.map(a => h('button', { class: `btn btn--sm${a.primary ? ' btn--primary' : ''}`, type: 'button', onclick: a.onClick as EventListener }, a.label))) : '',
   );
+  return text;
 }
 
 export async function sendRound() {
@@ -552,7 +573,7 @@ function handleSendError(err: unknown, items: CartItem[]) {
     }
     case 'option_unavailable': {
       const { keys, names } = refusedDrinks(err, items);
-      const fresh = loadOffers();
+      const what = [...new Set(names)].join(', ') || 'One of your drinks';
       const drop = async () => {
         await fresh;
         for (const i of cartItems()) {
@@ -563,10 +584,15 @@ function handleSendError(err: unknown, items: CartItem[]) {
         }
         void sendRound();
       };
-      const what = [...new Set(names)].join(', ') || 'One of your drinks';
-      return problem(`${what} can't be changed like that anymore. The bar may have just run out of something.`, [
+      const text = problem(`${what} can't be changed like that anymore. The bar may have just run out of something.`, [
         { label: 'Drop that change and send', primary: true, onClick: () => void drop() },
       ]);
+      const fresh = loadOffers().then(ok => {
+        if (drawer()?.open) render(); // so "Change it" only shows what is left
+        // Nothing at all left to change: that is the owner's switch, not an empty bottle.
+        if (ok && items.every(i => i.type !== 'menu' || !keys.includes(i.key) || !offers.has(i.slug))) text.textContent = `${what} can't be changed like that anymore. Changes are switched off right now.`;
+      });
+      return;
     }
     case 'custom_limit': {
       const custom = items.filter(i => i.type === 'custom').map(i => i.key);
