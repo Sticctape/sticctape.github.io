@@ -1,5 +1,5 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "public", "worker", "workers", "cf-inventory-api", "mock"]
+  "exclude": ["dist", "public", "worker", "mock"]
 }

@@ -99,28 +99,6 @@ export interface CocktailPage {
   meta: { page: number; last_page: number; total: number | null };
 }
 
-export type OrderStatus = 'Received' | 'Making' | 'Ready' | 'Picked Up' | 'Declined' | 'Cancelled';
-
-export interface Order {
-  id: string;
-  guest_name: string;
-  cocktail_slug: string;
-  cocktail_name: string;
-  qty: number;
-  notes: string;
-  status: OrderStatus;
-  status_reason: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface QueueSnapshot {
-  open: boolean;
-  opened_at?: string;
-  orders: { open: Order[]; done: Order[] };
-}
-
 export const SPEC_ROLES: Role[] = ['owner', 'staff', 'friend'];
 export const ORDER_ROLES: Role[] = ['owner', 'staff', 'friend', 'customer'];
 export const QUEUE_ROLES: Role[] = ['owner', 'staff'];
-export const OPEN_STATUSES: OrderStatus[] = ['Received', 'Making', 'Ready'];
