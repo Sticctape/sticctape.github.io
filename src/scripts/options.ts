@@ -1,8 +1,8 @@
-// /options/ (owner): which drinks on tonight's menu guests may change.
+// /options/ (owner): which drinks on tonight's menu guests may change, and which bottles they may swap in.
 import { cocktailUrl } from '../lib/cards';
 import { $, drinkImage, h, stateBlock, toast } from '../lib/dom';
 import type { Offer } from '../lib/options';
-import { ALL_DRINKS, getOptions, switchOptions, type OptionsDrink, type OptionsPage } from '../lib/options-api';
+import { ALL_DRINKS, getOptions, switchBottle, switchOptions, type OptionsDrink, type OptionsPage, type SwapBottle } from '../lib/options-api';
 import { staffError } from '../lib/queue-ui';
 import { getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
@@ -25,14 +25,14 @@ async function load() {
 }
 
 /** A switch that saves right away and goes back when that fails. */
-function toggle(label: string, on: boolean, id: string, done: (on: boolean) => void, hideLabel = false) {
+function toggle(label: string, on: boolean, save: (on: boolean) => Promise<unknown>, done: (on: boolean) => void, hideLabel = false) {
   const box: HTMLInputElement = h('input', { type: 'checkbox', role: 'switch', 'aria-label': hideLabel ? label : null });
   box.checked = on;
   box.addEventListener('change', async () => {
     const next = box.checked;
     box.disabled = true;
     try {
-      await switchOptions(id, next);
+      await save(next);
       done(next);
     } catch (err) {
       box.checked = !next;
@@ -58,13 +58,34 @@ function row(d: OptionsDrink) {
     h('div', { class: 'pm-drink__main' },
       h('div', { class: 'pm-drink__name' }, h('a', { href: cocktailUrl(d.slug) }, d.name)),
       h('p', { class: 'pm-pick__ing' }, offerText(d.offer))),
-    d.offer ? toggle(`Guests can change ${d.name}`, d.on, d.id, on => { d.on = on; }, true) : null);
+    d.offer ? toggle(`Guests can change ${d.name}`, d.on, on => switchOptions(d.id, on), on => { d.on = on; }, true) : null);
+}
+
+const drinkLists = (p: OptionsPage) => p.categories.map(c =>
+  h('section', {}, h('h2', {}, c.name), h('ul', { class: 'pm-pick' }, ...c.items.map(row))));
+
+function bottleList(bottles: SwapBottle[], changed: () => void) {
+  const kinds = [...new Set(bottles.map(b => b.kind))];
+  return h('section', { class: 'opt-bottles' },
+    h('h2', {}, 'Bottles to swap in'),
+    h('p', { class: 'hint' }, 'The spirits you have in stock. Switch off the ones you would rather keep back. A drink shows up to two of each kind and ten in all, so a bottle can be on and still not show.'),
+    ...kinds.map(kind => h('div', { class: 'opt-kind', role: 'group', 'aria-label': kind },
+      h('h3', {}, kind),
+      ...bottles.filter(b => b.kind === kind).map(b => toggle(b.name, b.on, on => switchBottle(b.id, on), on => { b.on = on; changed(); })))));
 }
 
 function render() {
   const p = page!;
-  const drinks = h('div', { class: 'opt-drinks' }, ...p.categories.map(c =>
-    h('section', {}, h('h2', {}, c.name), h('ul', { class: 'pm-pick' }, ...c.items.map(row)))));
+  const drinks = h('div', { class: 'opt-drinks' }, ...drinkLists(p));
+  // What the drinks offer follows from the bottles, so read it again. The switch is saved already: trouble here can wait.
+  const refresh = async () => {
+    try {
+      p.categories = (await getOptions()).categories;
+      if (page === p) drinks.replaceChildren(...drinkLists(p));
+    } catch (err) {
+      toast(staffError(err), 'error');
+    }
+  };
   const all = (on: boolean) => {
     p.on = on;
     drinks.inert = !on;
@@ -73,10 +94,11 @@ function render() {
   all(p.on);
   host.replaceChildren(
     h('section', { class: 'pm-panel' },
-      toggle('Guests can change their drinks', p.on, ALL_DRINKS, all),
+      toggle('Guests can change their drinks', p.on, on => switchOptions(ALL_DRINKS, on), all),
       h('p', { class: 'hint' }, 'One switch for the whole menu. Turn it off when the bar gets too busy. The switches below stay as they are.')),
     p.categories.length ? h('p', { class: 'muted' }, p.party ? `On the menu for ${p.party.name}:` : 'On tonight\'s menu:') : stateBlock('empty', 'Nothing on the menu yet'),
-    drinks);
+    drinks,
+    ...(p.bottles.length ? [bottleList(p.bottles, () => void refresh())] : []));
 }
 
 onSessionChange(() => { page = null; void load(); });
