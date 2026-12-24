@@ -118,7 +118,7 @@ async function renderPush() {
   if (!(await pushConfigured())) return host.replaceChildren();
   if (support === 'ios-home-screen') {
     return host.replaceChildren(h('p', { class: 'notice push-cta' },
-      h('span', {}, 'On iPhone, add this site to your Home Screen to get a buzz when your drink is ready. Until then, keep this page open - it chimes.')));
+      h('span', {}, 'Keep this page open: it chimes when your drink is ready. For a buzz with the page closed, set a PIN under Tab, add this site to your Home Screen, then sign in there and open your tab with its code and PIN.')));
   }
   if (support === 'denied') return host.replaceChildren();
   if (await pushEnabled()) return host.replaceChildren(h('p', { class: 'push-on' }, 'Alerts are on for this phone.'));

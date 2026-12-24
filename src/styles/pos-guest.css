@@ -8,6 +8,7 @@
 .icon-btn--quiet { background: transparent; border-color: transparent; color: var(--c-text-muted); }
 .icon-btn--quiet:hover { color: var(--c-danger); border-color: rgb(240 144 126 / 0.4); }
 .linkish { background: none; border: 0; padding: 0.4rem 0; min-height: 2.25rem; color: var(--c-accent-strong); font-size: var(--step--1); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+@media (pointer: coarse) { .linkish { min-height: 2.75rem; } }
 .input--sm { min-height: 2.6rem; padding: 0.45rem 0.75rem; }
 .textarea--sm { min-height: 3.6rem; padding: 0.55rem 0.75rem; }
 .input--pin { letter-spacing: 0.5em; font-variant-numeric: tabular-nums; max-width: 10rem; }
