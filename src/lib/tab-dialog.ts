@@ -9,6 +9,8 @@ import type { Tab } from './pos-types';
 import { rememberName, rememberedName } from './session';
 import { refreshTab, setTab } from './tab';
 
+const SIGNED_OUT = 'Your sign-in ended. Close this, sign in again with the bar password, and try once more.';
+
 let pending: ((tab: Tab) => void) | null = null;
 
 function els() {
@@ -106,9 +108,7 @@ export function setupTabDialog() {
       rememberName(name);
       done(tab, `Tab open: ${tab.name} ${tabCode(tab.code)}`);
     } catch (x) {
-      err.textContent = x instanceof ApiError && x.kind === 'unauthorized'
-        ? 'Your sign-in ended. Close this, sign in again with the bar password, and try once more.'
-        : friendlyError(x);
+      err.textContent = x instanceof ApiError && x.kind === 'unauthorized' ? SIGNED_OUT : friendlyError(x);
     } finally {
       busy(e.create, false);
     }
@@ -145,6 +145,8 @@ export function setupTabDialog() {
         e.rpin.focus();
       } else if (c === 'tab_banned') {
         err.textContent = 'This tab has been closed by the bar. Talk to the bartender.';
+      } else if (x instanceof ApiError && x.kind === 'unauthorized') {
+        err.textContent = SIGNED_OUT;
       } else {
         // "locked" too: the API says how long, an hour for one tab or up to a day for the whole network.
         err.textContent = friendlyError(x);
