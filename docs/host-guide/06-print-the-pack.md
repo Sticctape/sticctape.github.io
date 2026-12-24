@@ -1,0 +1,236 @@
+# 6. Print the pack
+
+The print page makes four things: a menu card for the bar top, a folded table tent, QR cards guests can scan, and a prep sheet that tells you what to buy and squeeze. The last part of this chapter is about scaling one drink up into bottles.
+
+Text in **bold** is exactly what you see on the screen.
+
+## What you need
+
+- **Password:** bar staff or owner. The prep sheet needs the owner password.
+- **Device:** anything that can print. A computer is the surest choice. An iPhone or iPad needs a printer it can already print to.
+- **Paper:** US Letter. Plain paper works. Heavier paper or card stock stands up better as a table tent.
+- **For the tent and the cards:** scissors or a paper cutter.
+- **Address:** https://streeter.cc/print/
+
+| Sheet | What it is for | What comes out | Who can print it |
+|---|---|---|---|
+| **Menu card** | The bar top | One full page | bar staff, owner |
+| **Table tent** | A table | One page, folded in half: menu on one side, QR code on the other | bar staff, owner |
+| **QR cards** | Tables, or the wall | Four small cards to cut out, or one big sign | bar staff, owner |
+| **Prep sheet** | You, not the guests | Bottles, ounces and citrus for the whole menu | owner |
+
+## Open the print page
+
+1. Open https://streeter.cc and tap **Sign in** at the top right.
+2. Type the bar staff or owner password and tap **Sign in**.
+3. Tap the button at the top right, which now says **Bar** or **Owner**.
+4. Tap **Print pack**. You see the heading **Print pack**, a box called **Menu**, a list called **What to print**, and a preview of the page. On a wide screen the preview is on the right. On a phone, or on a narrow window, scroll down to it.
+5. In the **Menu** box, pick what to print:
+   - **Tonight's menu** is whatever guests see right now.
+   - Below it are your parties by name. The one that is switched on says "(on now)" behind its name.
+   - Bar staff only see **Tonight's menu** in the list. To let them print a party's cards, the owner picks the party here and sends them the address of this page. Once they sign in, it opens with that party picked.
+6. Under **What to print**, tap the sheet you want. The preview changes right away.
+
+Owner shortcut: account menu, **Party menus**, then **Print** next to a party. The print page opens with that party already picked.
+
+What you see in the preview is what gets printed. The buttons and boxes around it don't come out on paper.
+
+## Print from a computer
+
+Do this after you have picked the sheet and set it up, as described further down.
+
+1. Click **Print** under the options. Your browser's own print window opens.
+2. Check these settings. The names differ a little from browser to browser.
+
+   | Setting | Set it to |
+   |---|---|
+   | Paper size | Letter |
+   | Layout or orientation | Portrait |
+   | Scale | 100%, or "Default". Not "Fit to page". |
+   | Margins | Default or None |
+   | Two-sided | Off |
+   | Color | Your choice. Black and white works too. |
+
+3. Check that the print preview shows the number of pages you expect. That is one for most sheets.
+4. Print one copy and look at it before you print more.
+
+To keep a PDF, pick "Save as PDF" as the printer in step 2.
+
+## Print from an iPad or iPhone
+
+1. Open https://streeter.cc/print/ in Safari and set up the sheet, as described further down.
+2. Tap **Print**. The iPad's own print screen opens.
+3. Pick your printer.
+4. If there is a paper size setting, set it to US Letter. If there is a scaling setting, set it to 100%.
+5. Look at the small page previews. You should see one page for most sheets.
+6. Tap the print button.
+
+To keep a PDF, share it from that preview instead of printing it. If the page comes out wrong, send it to a computer and print it there. Printing from a real iPad or iPhone was never tried.
+
+## Menu card
+
+1. Open the print page and pick the menu.
+2. Tap **Menu card**.
+3. Two switches start on: **Ingredients** and **Descriptions**. Switch one off if the card looks crowded.
+4. Read the note above the **Print** button, if there is one. "This menu needs 2 pages at a readable size. Turn off descriptions to get it onto one." means what it says.
+5. Print it.
+
+The card takes the look you picked for the party, on white paper with dark ink.
+
+## Table tent
+
+1. Open the print page and pick the menu.
+2. Tap **Table tent**.
+3. Leave **Ingredients** and **Descriptions** on, or switch them off for bigger type.
+4. In **Guest password**, type the password party guests use. Leave it empty and the tent says "Ask at the bar for the password".
+5. Check the preview. The top half is upside down. That is on purpose.
+6. Print it.
+7. Find the two short dashed marks at the left and right edge, in the middle of the page (5.5 inches from the top).
+8. Fold along those marks so that the printed side faces out on both halves.
+9. Stand it up like a tent. The menu faces one way, the QR code faces the other, and both are the right way up.
+
+Notes you may see above **Print**:
+
+| Note | What to do |
+|---|---|
+| "Half a page is too small for everything on this menu, so the descriptions are left off." | Nothing. It already made room. It may also say "descriptions and ingredients". |
+| "This menu is too long for half a page. Use the menu card instead." | Print the menu card and put QR cards on the tables. |
+
+## QR cards
+
+1. Open the print page and pick the menu.
+2. Tap **QR cards**.
+3. Under **Size**, pick **Four cards to cut out** or **One big sign**.
+4. In **Guest password**, type the password party guests use. Leave it empty and the card says "Ask at the bar for the password".
+5. Check the password in the preview, letter by letter. The page does not check it for you, so a typo gets printed.
+6. Print one page.
+7. For the four cards, cut the page twice: once down the middle (4.25 inches from the side) and once across the middle (5.5 inches from the top). Every card has a frame, so you can trim closer to it if you like. The big sign needs no cutting.
+8. Scan one card with your own phone's camera. The menu should open. If that phone is not signed in, the sign-in box opens on top of it. If the party is still hidden, you see "This party menu isn't up" until you sign in there as owner or bar staff. The card is fine: guests see the menu once you switch the party on.
+
+Then print as many as you need.
+
+### Which menu does the code open?
+
+| You picked in the **Menu** box | The code opens | Reuse the cards? |
+|---|---|---|
+| **Tonight's menu** | Whatever menu is on when somebody scans it | Yes, for any night. If a party is on while you print, the card carries that party's name and look, though. |
+| A party by name | That party's own menu | Only for that party |
+
+A party that is hidden shows nothing to guests until you switch it on or let them preview it. On the QR cards, the owner sees this above **Print**: "This party is hidden, so the code opens nothing until you switch the party on or let guests preview it." The cards are fine. They start working when you switch the party on. When you switch a hidden party off again, its cards go back to "This party menu isn't up".
+
+All of this goes for the code and the password on the table tent too. The tent doesn't show the warning about a hidden party.
+
+### The guest password on the cards
+
+- The password you type goes on the paper and nowhere else. It is not saved, not sent anywhere, and it is not inside the QR code. Reload the page and the box is empty again.
+- Only ever type the **guest** password there. The friend, bar staff and owner passwords don't belong on paper.
+- **If the guest password changes later,** the old cards still open the right menu and the sign-in box, but the password printed on them no longer works. Guests see "That password did not work. Try again." Print new cards, or cross the old password out and write the new one next to it.
+- People who are already signed in when the password changes stay in until their 8 hours are up.
+- The password can't be changed on the site itself. That is a job for Cody.
+
+### What breaks a printed card
+
+- Changing the **Link** of a party. The party editor warns about it: "Changing this breaks QR codes you already printed."
+- Deleting the party.
+
+Changing the drinks, the name or the look breaks nothing. The card just shows the old name.
+
+## Prep sheet
+
+You need the owner password for this one. Bar staff don't see it in the list.
+
+1. Open the print page and pick the menu.
+2. Tap **Prep sheet**.
+3. Fill in **Guests** and **Drinks each**. They start at 12 and 3.
+4. The drinks are split evenly over the menu. If you know better, tap **Set how many of each drink** and change a number. The name of a drink you set yourself turns bold, and the other drinks share what is left. Empty a box to give that drink back to the even split, or tap **Split evenly** to start over.
+5. Check the preview. At the top it says how many drinks you planned for, how many bottles that takes, and how many limes, lemons, oranges or grapefruits to buy.
+6. Print it, and tick things off as you shop and prep.
+
+For example, 12 guests with 3 drinks each is 36 drinks. On a menu with 5 drinks that becomes 8, 7, 7, 7 and 7. The spare one goes to the top of the menu.
+
+What is on the sheet:
+
+| Heading | What is in it |
+|---|---|
+| **Bottles** | Spirits, liqueurs, vermouth, with how many 750 ml bottles |
+| **Syrups, bitters and mixers** | Amounts, no bottle count |
+| **Fresh, on the day** | Juice, cream, milk and eggs, with the amounts. How many limes or lemons to buy is in the row of numbers at the top of the sheet. |
+| **Bubbles** | Sparkling wine and sodas |
+| **At the glass** | Garnishes and things you add drink by drink |
+| **Drinks** | How many of each, with the glass and the garnish |
+
+Good to know:
+
+- The sheet adds up what the drinks need. It does not look at what is already on your shelf.
+- Bottles count as 750 ml and are rounded up. Fruit counts assume small ones, so you should have some left.
+- "As needed" means the recipe gives no amount.
+- "Not added up, no amounts in the recipe:" lists drinks the sheet knows nothing about. Work those out by hand.
+- No water is added for ice. For drinks you want to bottle ahead, use the batch calculator below.
+- Pick another menu and the numbers you set by hand are gone.
+
+## Good to know about printing
+
+- Guests' sheets never show amounts, method or prices. Optional ingredients are left out too.
+- Long descriptions are cut short on paper. A line you wrote for the drink on the party menu is used instead of the standard description.
+- If you change the menu after printing, print it again. Paper doesn't update.
+- **Print** stays grey when the menu has no drinks: "There are no drinks on this menu yet."
+- "That party is gone" means it was deleted or its link was changed. Tap **Use tonight's menu** and pick again.
+
+## Make one drink in bulk
+
+The batch calculator scales a single drink up so you can bottle it before the party and just pour.
+
+**What you need:** the friend, bar staff or owner password, on any device.
+
+1. Open https://streeter.cc and sign in.
+2. Tap **Cocktails** in the top row and tap the name of the drink.
+3. Scroll past the ingredients and the method to **Make a batch**, with "Scale it up for a party" next to it. Tap it. It opens up.
+4. Set **Drinks**. It starts at 8. Use the minus and plus buttons, or type a number from 1 to 200.
+5. Decide about **Add the water now, so it pours ready to drink**. It starts on.
+   - **On:** water goes into the bottle in place of the ice that would melt while you shake or stir. Chill the bottle and pour it straight.
+   - **Off:** no water. You still shake or stir each drink over ice.
+6. Read the three numbers at the top: **Batch** (everything in the bottles), **Pour per drink** (how much goes in each glass) and **To store it** (how many 750 ml bottles you need to hold it).
+7. Mix what is under **Bottle ahead**. This can be done early.
+8. Add what is under **Add the day you serve**, usually the citrus.
+9. Anything under **At the glass**, like bubbles or a garnish, goes into each drink when you pour it.
+
+Nothing is saved. Write the numbers down or take a screenshot.
+
+### A worked example
+
+This drink is made up to show the numbers. It has 2 oz white rum, 1 oz lime juice and 0.75 oz simple syrup, it is shaken, and shaking is set to add 25% water. Set **Drinks** to 16 and leave the water switch on:
+
+| Heading | What | Amount | The hint next to it |
+|---|---|---|---|
+| **Bottle ahead** | White Rum | 32 oz (960 ml) | Need 2 bottles |
+| **Bottle ahead** | Simple Syrup | 12 oz (360 ml) | |
+| **Bottle ahead** | Water | 15 oz (450 ml) | |
+| **Add the day you serve** | Lime Juice | 16 oz (480 ml) | About 22 limes |
+
+| | Water switch on | Water switch off |
+|---|---|---|
+| **Batch** | 75 oz (2250 ml) | 60 oz (1800 ml) |
+| **Pour per drink** | 4.69 oz (141 ml) | 3.75 oz (113 ml) |
+| **To store it** | 3 x 750 ml | 3 x 750 ml |
+
+How it gets there: one drink is 3.75 oz, so 16 of them are 60 oz. A quarter of that is 15 oz of water, which makes 75 oz. One ounce counts as 30 ml, so that is 2250 ml, exactly three bottles. A small lime is counted as 0.75 oz of juice, and 16 divided by 0.75 is 21.3, so 22 limes.
+
+It also warns you: "Add the Lime Juice the day you serve. Citrus loses its brightness overnight." So leave room in the bottles for the 16 oz of juice when you fill them the day before.
+
+Good to know:
+
+- **Make a batch** is missing on a drink whose recipe has no amounts that can be scaled.
+- The water switch is missing on drinks with egg, and on drinks where no added water is set for the method. The line at the bottom says why.
+- Egg, bubbles, garnishes and optional extras are listed under **At the glass** and are not part of **Batch** or **Pour per drink**.
+- The site sorts ingredients by their name. One with an unusual name can end up under the wrong heading, so read the list before you pour.
+
+## Not tried yet
+
+- Printing on a real printer, from any device.
+- Printing from Safari on a real iPad or iPhone. The steps above come from how the page is built, not from doing it.
+- Scanning a printed card with a real phone. Scan one before you print twenty.
+- Folding and cutting a real page.
+- Any paper other than US Letter.
+- The batch calculator on the live site, and how a drink tastes with the water it suggests. Try a small batch first. The worked example was run through the site's own math, not clicked on the page.
+
+Next: [Everyday extras](07-everyday-extras.md)

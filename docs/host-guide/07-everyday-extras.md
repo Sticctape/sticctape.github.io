@@ -1,0 +1,313 @@
+# 7. Everyday extras
+
+These are the things that aren't about running a party: the drink on the home page, what bottle to buy next, made-up drinks, the numbers after a night, and a few small ones. Pick what you need. They don't depend on each other.
+
+Text in **bold** is exactly what you see on the screen. "Account menu" is the button at the top right that shows your role, for example **Owner**.
+
+| Part | Password you need |
+|---|---|
+| [Drink of the week](#drink-of-the-week) | owner |
+| [Best next bottle](#best-next-bottle) | owner (friends and bar staff get a short list) |
+| [Find and create a drink](#find-and-create-a-drink) | any |
+| [The review board](#the-review-board) | owner |
+| [Stats](#stats) and [tabs](#tabs) | owner |
+| [Look through the library](#look-through-the-library) | none |
+| [Share a drink](#share-a-drink) | none |
+| [My tab, for guests](#my-tab-for-guests) | any, on a tab |
+| [Guest thumbs](#guest-thumbs) | any, on a tab |
+| [The song now playing](#the-song-now-playing) | owner, not set up yet |
+
+## Drink of the week
+
+One drink gets a spot on the home page for seven days. You can queue as many weeks ahead as you like. When nothing is queued, the spot is hidden.
+
+**What you need:** the owner password, any device. **Address:** https://streeter.cc/featured/
+
+### Queue a drink
+
+1. Sign in as owner, open the account menu and tap **Drink of the week**. You see a box called **Queue a drink** and your lists next to it or below it.
+2. Under **Drink**, type part of a name in the **Search the library** box.
+3. Tap **Pick** next to the drink you want. Tap **Change** if you picked the wrong one.
+4. Under **Why this one**, write a line for your guests, up to 280 characters. You can leave it empty. The site then uses the drink's own description if it has one.
+5. **Starts** is already set to the first free day. Change it if you like. The line below it tells you what will happen, for example "Runs Monday, January 11 to Sunday, January 17."
+6. Tap **Add to the queue**. You see "(the drink) is queued", and it shows up under **Up next**, or under **On the home page** if it starts today.
+7. If it starts today, open https://streeter.cc and look for the card that says "Drink of the week".
+
+### Change or remove one
+
+1. Find it under **On the home page** or **Up next**.
+2. To change it, tap **Edit**, make your change, and tap **Save**. You see "Saved".
+3. To take it off, tap **Remove**, then **Remove** again in the box. You see "(the drink) removed". There is no undo, but you can queue it again.
+
+Good to know:
+
+- A drink runs for seven days, or until the next one starts. It changes at midnight, Detroit time.
+- Only one drink can start on a given day.
+- There is no off switch. To hide the spot, remove the drink under **On the home page**. If an earlier drink started less than seven days ago, that one can come back, so remove it too.
+- The badge "Out of stock" is for you. Guests still see the drink on the home page.
+- Guests get **Add to round** on that card only when they are signed in, the bar is open, and the drink is on tonight's menu and not 86'd.
+- A home page that is already open keeps the old drink until it is reloaded.
+
+## Best next bottle
+
+This page tells you which bottle opens up the most new drinks, given what is on the shelf now.
+
+**What you need:** the owner password, any device. **Address:** https://streeter.cc/next-bottle/
+
+### See what to buy
+
+1. Sign in as owner, open the account menu and tap **Best next bottle**.
+2. Read the line at the top of the list: "You can make (so many) of (so many) drinks of our own recipes right now."
+3. Pick how to look at it:
+   - **Best bottle:** one bottle at a time, best first.
+   - **Best pair:** two bottles that do more together.
+   - **Next three:** three bottles, in the order to buy them.
+4. The first row is already open. Tap another row to open it. It lists the drinks you would gain. "Make first" is something you have to prepare, like a syrup. "Pick up" is something from the grocery store.
+5. To buy it, tap **Add (the bottle) to the shopping list**. The button turns into a link that says the bottle is on the shopping list.
+6. Never want it? Tap **Stop suggesting (the bottle)**. That counts for the list you are looking at, **Our recipes** or **The bar books**. If the bottle also turns up in the other one, stop it there too. To undo it, open **Not suggested** at the bottom and tap **Suggest again**.
+
+You can narrow the list:
+
+- **Count drinks from:** **Our recipes** (your own library) or **The bar books** (the recipes in the scanned cocktail books).
+- **Suggest:** **Any bottle**, **Spirits**, **Liqueurs**, **Vermouth, wine, bitters** or **Other**.
+- **Also count drinks that need a grocery run:** switch it on to include drinks that also need something fresh or from the grocery store.
+
+### Standing in the store with a bottle in your hand
+
+1. Open the same page on your phone.
+2. Type the name of the bottle under **Eyeing a bottle at the store?**
+3. Tap **Check it**.
+4. You get two answers, one under **Our recipes** and one under **The bar books**, for example "+4 drinks with (the bottle)". Tap that line to see which drinks.
+5. Buying it later? Tap **Add (the bottle) to the shopping list** below the answer. Buying it now? Skip that button and add the bottle on the Bottles page when you get home.
+
+Other answers you may see:
+
+| Answer | What it means |
+|---|---|
+| "(The bottle) is already on the shelf." | You have it. |
+| "(The bottle) doesn't add a drink by itself." | It needs something else you don't have either. |
+| "Bar Assistant has no ingredient called ..." | None of your own recipes ask for it. Check the spelling too. |
+| "No book recipe asks for ..." | The same, for the books. |
+| "The books can't be reached right now." | The home server is not answering. **Our recipes** still works. |
+
+### What friends see
+
+Friends and bar staff find the same page in their account menu as **What to bring**. They get up to five bottles, how many drinks each one opens up, and a line asking them to check with you first so two people don't bring the same one. Guests don't get the list.
+
+A bottle you stopped suggesting is left off the friends' list too. One of your two lists is enough for that, as long as the bottle has the same name in both. Do that for the ones you don't want people to bring.
+
+Good to know:
+
+- The page goes by what Bar Assistant says is in stock, not by how full the bottles are. A change there takes about two minutes to show.
+- Don't add the numbers for your recipes and the books together. Some drinks are in both.
+- **Next three** is a good order to buy in. It is not a promise that no better three exist.
+
+## Find and create a drink
+
+**Find** looks up real recipes in the bar's books. **Create** makes up a new drink, based on one of those recipes. Guests can use both, also when the bar is closed.
+
+**What you need:** any of the passwords, any device. A guest also needs a tab. The page offers **Start a tab** if there isn't one.
+
+### Find a drink in the books
+
+1. Sign in and tap **Find** in the top row.
+2. Type what you're after under **What are you in the mood for?**, or tap one of the ideas and change it.
+3. Leave **Only drinks we can make tonight** on to stick to what is on the shelf.
+4. Tap **Find it**.
+5. Wait. The page says "Usually 30 to 90 seconds". You can leave it and come back. The page also says the result will be under "Your creations". For **Find** that is not right: look under **Your searches**, at the bottom of the **Find** page.
+6. You get one to three recipes, just as they are printed, with the book they come from. Earlier ones stay under **Your searches** too.
+
+### Create a new drink
+
+1. Sign in and tap **Create** in the top row. This opens the gallery, **House creations**.
+2. Tap **Create your own**.
+3. Describe the drink under **What should it be?**, in 8 to 400 characters.
+4. Leave **Only use bottles on the shelf tonight** on if you want to be able to make it.
+5. Tap **Create my drink** and wait.
+6. The recipe appears, with the drink it is based on and why it should work. It also goes to the owner for the gallery.
+7. Tap **Make another**, or find it back later under **Your creations**. There you also see if it is waiting for review, in the gallery, or not picked. If you have no tab on this device, that list is empty again after your next sign-in.
+
+Good to know:
+
+- "In line" with a number means others are ahead of you. The server works on one drink at a time.
+- To keep **Your creations** and **Your searches** past this sign-in, start a tab under **My tab** before you begin. Or write down a recipe you want to keep.
+- There is a daily limit for guests, friends and bar staff, and each of them can start at most four a minute. The limit per minute doesn't apply to the owner.
+- The owner sees an extra **Model** box. The choices marked "paid, capped" cost real money, up to a daily and a monthly limit. Leave it on the default if you're not sure.
+- "The bar is having trouble right now. Try again shortly." means the home server that does this is not answering. The menu and ordering keep working without it.
+- A created drink is a suggestion from a computer. Read it before you pour, and taste it before you serve it.
+
+## The review board
+
+A drink a guest created stays private until you approve it.
+
+**What you need:** the owner password, any device. **Address:** https://streeter.cc/review/
+
+1. Sign in as owner, open the account menu and tap **Review creations**. The **Waiting** list opens.
+2. Read a drink. Above it are what the guest typed, after "Brief:", and who asked for it.
+3. To fix the name or the text, tap **Edit before approving** and change **Name**, **Description** or **Why it works**.
+4. Tap **Approve**. You see "Approved - it is in the gallery". Your edits are saved at this moment, not before.
+5. Or tap **Reject**. You see "Rejected". The guest sees "Not picked" next to it.
+
+To take back a decision, tap **Approved** or **Rejected** at the top, find the drink and tap **Back to waiting**.
+
+Good to know:
+
+- Nothing tells you when a drink is waiting. Have a look after a party.
+- You can't edit a drink in the **Approved** list. Tap **Back to waiting** first. The boxes then show your earlier edits. Approve without touching them and they all stay. But if you change one box, every other box you edited before goes back to the original text, even if you retype it the same. So change each of those boxes too, if only by a word, and check the drink in the gallery afterwards.
+- The gallery doesn't show who asked for the drink or what they typed. Everyone sees the ingredients, and only friends and up see the amounts.
+- Only created drinks come here. What people look up with **Find** is never reviewed.
+
+## Stats
+
+**What you need:** the owner password. A computer is best for the CSV file. **Address:** https://streeter.cc/stats/
+
+1. Sign in as owner, open the account menu and tap **Stats**. On the bar queue it is under **Bar**, then **Stats and tabs**.
+2. Under **Nights**, tap a night. The newest is at the top.
+3. You see **Served**, **Drinks ordered**, **Rounds**, **Tabs**, **Customs**, **Declined**, **Cancelled** and **Avg make time**, and below that **Top drinks**, **Top tabs** and **By hour**.
+
+### Save the numbers as a CSV file
+
+A CSV file opens in Excel, Numbers or Google Sheets.
+
+1. For one night, tap the night, then **CSV for this night**.
+2. For a longer time, fill in **From** and **To** below the list and tap **Download CSV**. Leave both empty to get everything.
+3. You see "CSV downloaded." The file is in your downloads and its name starts with "streeters".
+
+There is one row for each drink: when it was ordered, which tab, what it was, who it was for, how it ended, how many seconds it took, and the guest's thumb (1 is up, -1 is down, 0 is none).
+
+Good to know:
+
+- For a night that ran past midnight, use **CSV for this night**. Picking one date would cut it in half.
+- The times in the file are in UTC. That is five hours ahead of Detroit in winter and four in summer.
+- The file has your guests' names in it. Keep it to yourself.
+- To get back to the site, tap the logo at the top left.
+
+## Tabs
+
+The **Tabs** button on the same page jumps to the list of everybody's tabs. Type a name or a code in the search box to find one.
+
+| Button | Use it when | What happens |
+|---|---|---|
+| **Rename** | The name is a typo or a joke that got old | Type the new name and tap **Save**. The guest sees it on their phone too. |
+| **Ban** | Someone has had enough, or plays around | They can still look at the menu but can't order on that tab. Drinks already ordered stay. Tap **Unban** to undo it. |
+| **Merge** | One person ended up with two tabs | See the steps below. Can't be undone. |
+| **Delete** | A test tab has to go | Everything on it is gone, also from the numbers of past nights. Confirm with **Delete forever**. Can't be undone. |
+
+To merge two tabs:
+
+1. Find the tab that should disappear and tap **Merge** next to it.
+2. In the box, search for the tab that should stay, and tap it.
+3. Tap **Merge**. All rounds, history and phones move over, and the first tab is deleted. Its code and PIN stop working, and drinks created or looked up on it no longer show under **Your creations** and **Your searches**.
+
+Good to know:
+
+- You can't see or reset a guest's PIN. If they are still on their tab on a phone, they can change it there under **My tab**. If not, let them start a new tab and merge the old one into it.
+- After five wrong PINs, nobody can open that tab on another phone for an hour. Phones already on it keep working. Waiting is the only fix, apart from starting a new tab. If several tabs say it at once, it is the longer lock, which can last up to a day. See [chapter 8](08-when-something-goes-wrong.md#a-guest-is-locked-out-of-their-tab).
+- A ban is for one tab. Someone who starts a new tab can order again.
+
+## Look through the library
+
+Every drink the bar knows how to make, with a search and a few filters.
+
+**What you need:** nothing, not even a sign-in. **Address:** https://streeter.cc/cocktails/
+
+1. Tap **Cocktails** in the top row.
+2. Type part of a name in the box **Search by name**. Or type something like "rye" in the ingredient box next to it or below it.
+3. Turn on **In stock only** to see just the drinks the bar has everything for.
+4. Pick an order in the sorting menu: **Name A to Z**, **Name Z to A**, **Newest first**, **Top rated**, **Strongest first** or **Lightest first**.
+5. The list changes by itself, and the line above it says how many drinks were found. Tap a drink's name to open it.
+
+If it says "No cocktails match", tap **Clear filters** and start over.
+
+## Share a drink
+
+**What you need:** nothing, not even a sign-in.
+
+1. Open the drink: tap **Cocktails** in the top row, then its name.
+2. Tap **Share**, near the bottom.
+3. On a phone, pick the app and the person. On a computer without a share window you see "Link copied." Paste it wherever you like.
+
+In most chat apps the link shows the drink's name, a line about it and its photo. Amounts are never in there.
+
+Good to know:
+
+- Everyone can open the link. They see amounts only when they are signed in as a friend or up.
+- If you change the photo or the text in Bar Assistant, give it about 12 minutes. Chat apps also keep their own copy of a link they have seen, so an old picture can hang around longer.
+- A link to a party menu shows the general Streeters picture, not the party's own.
+
+## My tab, for guests
+
+This is what guests can do on their own page, so you can help when they ask.
+
+**What you need:** any of the passwords, and a tab on that phone. **Address:** https://streeter.cc/orders/
+
+1. Sign in, open the account menu and tap **My tab**.
+2. Pick one of the three parts: **Now** shows drinks on the way, **History** shows every night before, and **Tab** has the settings.
+
+What the buttons in **History** do:
+
+| Button | What it does |
+|---|---|
+| **Order again** | Puts a finished drink back in the round, with the same changes as far as they are still offered. It is only there while the bar is open and the drink is on tonight's menu and not 86'd. |
+| **Request again** | Opens an old custom request, filled in again. It is only there while the bar is open. |
+| **Receipt** next to a night, or **All-time receipt** at the top | Opens the joke receipt, with a **Print** and a **Share** button. Nobody pays anything. |
+
+What they can do under **Tab**:
+
+- **Copy** the tab code.
+- Change the name and tap **Save name**.
+- Set a PIN with **Set PIN**. Once there is one, the buttons are **Change PIN** and **Remove PIN**.
+- Open another tab on this phone with **Switch to another tab**. That needs the other tab's code and PIN. The tab that was open before leaves this phone, so it needs a PIN too if they want to come back to it.
+- Take the tab off the phone with **Forget this phone**. They have to tap it twice. Without a PIN they can't open that tab again themselves. You can still merge it into a new one, see [Tabs](#tabs).
+
+## Guest thumbs
+
+Guests can say what they thought of a drink.
+
+1. On the phone they ordered with, they open **My tab** and tap **History**.
+2. Next to a drink they had are a thumb up and a thumb down. They tap one. Tapping it again takes it back.
+
+Where the thumbs go:
+
+- Every single thumb is in the CSV file, see [Stats](#stats).
+- Once a night, at 5:43 AM in winter and 6:43 AM in summer (10:43 UTC), the site turns them into a star rating in Bar Assistant, under a member called "Guests". Your own ratings there are not touched.
+- A drink needs thumbs from three different guests before it gets a rating. A drink ordered for somebody else on the same tab counts as that person's thumb. All up is 5 stars, half and half is 3, all down is 1.
+- Guests never see a score. The one place it shows on the site is the **Top rated** choice in the sorting menu on the **Cocktails** page.
+
+Good to know:
+
+- If a guest had the same drink twice, the thumb on the latest one counts.
+- Thumbs from a banned tab don't count.
+- A custom drink only counts if you told the queue what you made and it matched one of your recipes. See [Run the night](02-run-the-night.md).
+- Nothing warns you if the nightly job fails.
+
+## The song now playing
+
+This is **not set up yet**, so guests see nothing. Once it is, everyone who is signed in sees the song on your Spotify at the top of tonight's menu while the bar is open, and you see it on the bar queue.
+
+What it will take:
+
+1. You need a Spotify account with Premium.
+2. Sign in as owner on https://streeter.cc/now-playing/ (account menu, **Now playing**). It should say **Spotify is not set up yet**, with the steps written out.
+3. Follow the link to the Spotify developer dashboard and create an app there. Copy the redirect address from the page into it. Then add your own Spotify account to the app's user list, under User Management.
+4. In Cloudflare, open the Worker called streeter-api, then Settings, then Variables and Secrets. Add the app's Client ID and its secret under the two names the page gives you. Never put them anywhere else.
+5. Go back to the page. It should now say **Not connected**. Tap **Connect Spotify** and approve it on Spotify's own page.
+6. You come back to the site and see "Spotify is connected" and the date the approval ends.
+
+Good to know:
+
+- Steps 3 and 4 are needed only once. The approval ends after 180 days and nothing reminds you, so put the date in your calendar. Tap **Renew** before then.
+- The site can only see what is playing. It can't control your music or read your playlists.
+- Nothing shows while the music is paused or during ads and podcasts. A new song can take up to about 40 seconds to appear.
+- **Disconnect** turns it off again.
+
+## Not tried yet
+
+- None of the owner pages in this chapter were used on the live site by the people who built them, and none on a real phone. They were tested on practice copies.
+- There is no record of **My tab** or the library being tried on a real phone.
+- A shared drink link was not sent through a real chat app.
+- The first nightly run that turns real thumbs into ratings had not happened yet when this was written (2026-12-24). It is due on 2026-12-25 at 5:43 AM Detroit time (10:43 UTC). To check it, look in Bar Assistant for ratings by "Guests" on drinks with thumbs from three or more guests.
+- Spotify was never connected for real. That it needs Premium, and your account on the app's user list, comes from the site's own notes and was not checked with Spotify.
+- The daily limits for creating and finding drinks were not looked up on the server.
+
+Next: [When something goes wrong](08-when-something-goes-wrong.md)
