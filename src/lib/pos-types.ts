@@ -27,6 +27,7 @@ export interface Tab {
   code: string; // 4 chars, shown as #K7QD
   has_pin: boolean;
   banned: boolean;
+  kiosk?: boolean;
   created_at: string;
   drinks_tonight: number;
 }
@@ -68,7 +69,8 @@ export interface Item {
   completed_at: string | null;
 }
 
-export interface RoundTab { id: string; name: string; code: string; drinks_tonight: number }
+/** `kiosk`: ordered on the tablet by the bar, so no phone hears about it. Undefined with an older API. */
+export interface RoundTab { id: string; name: string; code: string; drinks_tonight: number; kiosk?: boolean }
 export interface Round { id: string; night_id: string; tab: RoundTab; priority: boolean; created_at: string; items: Item[] }
 
 export interface BarState {

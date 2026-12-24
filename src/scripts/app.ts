@@ -3,6 +3,7 @@ import { onBar, startBarPolling } from '../lib/bar';
 import { $, $$ } from '../lib/dom';
 import { setupCart } from '../lib/cart-ui';
 import { setupCustomDialog } from '../lib/custom-dialog';
+import { getKioskKey } from '../lib/kiosk-api';
 import { setupOptionsDialog } from '../lib/options-dialog';
 import { rebindPush } from '../lib/push';
 import { onTab, setupTab } from '../lib/tab';
@@ -73,7 +74,14 @@ function setupBarPill() {
   });
 }
 
+// A tablet in kiosk mode only ever shows the kiosk, also when somebody finds the Back button (pageshow).
+function stayOnKiosk() {
+  if (getKioskKey() && !/^\/kiosk\/?$/.test(location.pathname)) location.replace('/kiosk/');
+}
+
 function init() {
+  stayOnKiosk();
+  addEventListener('pageshow', stayOnKiosk);
   setupSignIn();
   setupAccountMenu();
   setupTabDialog();

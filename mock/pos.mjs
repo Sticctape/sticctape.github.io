@@ -195,12 +195,12 @@ export function createPos(deps) {
     if (!n) return 0;
     return s.items.filter(it => { const r = roundOf(it); return r?.tab_id === tabId && r.night_id === n.id && !['cancelled', 'declined'].includes(it.status); }).length;
   }
-  const tabView = t => ({ id: t.id, name: t.name, code: t.code, has_pin: !!t.pin_hash, banned: t.banned, created_at: t.created_at, drinks_tonight: drinksTonight(t.id) });
+  const tabView = t => ({ id: t.id, name: t.name, code: t.code, has_pin: !!t.pin_hash, banned: t.banned, kiosk: !!t.kiosk, created_at: t.created_at, drinks_tonight: drinksTonight(t.id) });
   function roundView(r) {
     const t = s.tabs.get(r.tab_id) ?? { id: r.tab_id, name: 'Deleted tab', code: '----' };
     return {
       id: r.id, night_id: r.night_id, priority: r.priority, created_at: r.created_at,
-      tab: { id: t.id, name: t.name, code: t.code, drinks_tonight: drinksTonight(t.id) },
+      tab: { id: t.id, name: t.name, code: t.code, drinks_tonight: drinksTonight(t.id), kiosk: !!t.kiosk },
       items: s.items.filter(it => it.round_id === r.id).map(itemView),
     };
   }
@@ -825,6 +825,14 @@ export function createPos(deps) {
     if (!open && s.bar.open) closeNight('cancel');
   }
 
-  return { handle, barFields, barChanged: () => emit('bar.updated', { bar: barState() }), menuDecorate, control, dump, reset, setOpen, isOpen: () => s.bar.open, openedAt: () => s.bar.opened_at, cron };
+  /** A tab for one kiosk round; returns the key that acts as it. */
+  function kioskTab(name) {
+    const t = Object.assign(addTab(clean(name, 40), null), { kiosk: true });
+    const key = randomBytes(32).toString('base64url');
+    s.keys.set(sha(key), t.id);
+    return { key, drop: () => { if (!s.rounds.some(r => r.tab_id === t.id)) s.tabs.delete(t.id); } };
+  }
+
+  return { handle, kioskTab, barState, barFields, barChanged: () => emit('bar.updated', { bar: barState() }), menuDecorate, control, dump, reset, setOpen, isOpen: () => s.bar.open, openedAt: () => s.bar.opened_at, cron };
 }
 

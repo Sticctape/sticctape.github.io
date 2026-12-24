@@ -246,6 +246,7 @@ function renderTabs() {
       h('div', {},
         h('p', { class: 'own-tabrow__name' }, t.name, ' ', h('span', { class: 'q-round__code' }, `#${t.code}`)),
         h('p', { class: 'own-tabrow__meta' },
+          t.kiosk ? h('span', {}, 'Kiosk order') : null,
           h('span', {}, `${t.drinks_tonight} tonight`),
           h('span', {}, `since ${dateLabel(t.created_at)}`),
           h('span', {}, t.has_pin ? 'Has PIN' : 'No PIN'),

@@ -5,6 +5,7 @@ import { setBarOpen } from '../lib/bar';
 import { $, $$, h, stateBlock, toast } from '../lib/dom';
 import { openDialog, setupDialog } from '../lib/dialogs';
 import { askAboutItem, closeBarV2, pauseOrdering, saveToBa, set86, setItemStatus, setMade, setPriority } from '../lib/pos-api';
+import { listKiosks, stopKiosk } from '../lib/kiosk-api';
 import { partyKey } from '../lib/party';
 import type { BarState, Item, ItemStatus, Round } from '../lib/pos-types';
 import { createQueueFeed, type FeedEvent, type FeedStatus } from '../lib/queue-feed';
@@ -457,6 +458,7 @@ function roundCard(r: Round) {
           h('span', { class: 'q-round__tonight' }, `${drinks} drink${drinks === 1 ? '' : 's'} tonight`),
           h('span', { 'aria-hidden': 'true' }, ' - '),
           h('span', {}, `round at ${clock(r.created_at)}`)),
+        r.tab.kiosk ? h('p', {}, h('span', { class: 'q-flag q-flag--kiosk' }, 'Kiosk: call the name')) : null,
       ),
       h('button', {
         class: `btn q-prio${r.priority ? ' is-on' : ''}`, type: 'button', 'data-key': `prio:${r.id}`,
@@ -544,6 +546,32 @@ function renderControls() {
   $('[data-ctl-86-state]')!.textContent = out.length ? `Out: ${out.map(slugName).join(', ')}` : 'Nothing is 86';
   $<HTMLButtonElement>('[data-ctl-86]')!.disabled = !bar?.open;
   renderWake();
+}
+
+async function renderKiosks() {
+  const list = $('[data-ctl-kiosks]')!;
+  let rows: (HTMLElement | null)[];
+  try {
+    const kiosks = await listKiosks();
+    rows = kiosks.length ? kiosks.map(k => h('div', { class: 'q-ctl__row' },
+      h('p', { class: 'q-ctl__state' }, `On since ${clock(k.created_at)}`),
+      h('button', { class: 'btn btn--danger q-btn-md', type: 'button', onclick: (() => void switchOffKiosk(k.id)) as EventListener }, 'Switch off'),
+    )) : [h('p', { class: 'q-ctl__state' }, 'None on')];
+  } catch (err) {
+    rows = [h('p', { class: 'q-ctl__state' }, staffError(err))];
+  }
+  list.replaceChildren(...rows.filter(x => x !== null));
+}
+
+async function switchOffKiosk(id: string) {
+  if (!await confirmAction({ title: 'Switch the kiosk off?', body: 'It stops taking orders at once. Orders already sent stay in the queue. Turning it on again takes the staff password on the tablet.', ok: 'Switch off', danger: true })) return;
+  try {
+    await stopKiosk(id);
+    toast('Kiosk is off.', 'success');
+  } catch (err) {
+    if (errCode(err) !== 'not_found') toast(staffError(err), 'error');
+  }
+  void renderKiosks();
 }
 
 function render86Menu() {
@@ -1096,6 +1124,7 @@ setupDialog(controlsDialog);
 controlsBtn.addEventListener('click', () => {
   renderControls();
   void loadMenu();
+  void renderKiosks();
   openDialog(controlsDialog);
 });
 $('[data-ctl-open]')!.addEventListener('click', () => {
