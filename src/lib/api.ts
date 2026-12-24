@@ -42,6 +42,8 @@ interface Options {
 /** A stalled connection (weak wifi, a phone changing networks) must not leave a button on "Sending..." for minutes. */
 const TIMEOUT_MS = 15_000;
 const UPLOAD_TIMEOUT_MS = 60_000;
+/** For a request that makes something new without a key against doubles: giving up early invites a second try. */
+export const CREATE_TIMEOUT_MS = 60_000;
 
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
