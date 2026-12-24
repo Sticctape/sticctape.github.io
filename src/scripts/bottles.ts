@@ -310,7 +310,7 @@ function renderEditor(b: Bottle | null) {
     bought: input(b?.bought_on, { type: 'date' }),
     upc: input(b?.upc, { inputmode: 'numeric', maxlength: 14 }),
     notes: h('textarea', { class: 'textarea', maxlength: 1000, oninput: touched }),
-    listed: h('input', { type: 'checkbox', role: 'switch', onchange: touched }),
+    listed: h('input', { type: 'checkbox', role: 'switch', 'aria-describedby': 'bt-listed-hint', onchange: touched }),
   };
   f.kind.value = b?.kind ?? '';
   f.notes.value = b?.notes ?? '';
@@ -453,7 +453,9 @@ function renderEditor(b: Bottle | null) {
       h('h2', { class: 'bt-private' }, 'Only you see this'),
       h('div', { class: 'pm-fields' },
         field('bt-price', 'Price paid ($)', f.price), field('bt-bought', 'Bought on', f.bought), field('bt-upc', 'Barcode', f.upc), field('bt-notes', 'Notes', f.notes))),
-    h('label', { class: 'switch' }, f.listed, 'Show it on the public shelf page'),
+    h('div', { class: 'bt-listed' },
+      h('label', { class: 'switch' }, f.listed, 'Show it on the public shelf page'),
+      h('p', { class: 'hint', id: 'bt-listed-hint' }, 'Off only hides it from the shelf page. Swaps on the menu are switched under ', h('a', { href: '/options/' }, 'Drink options'), '.')),
     options, h('datalist', { id: 'bt-sizes' }, ...SIZES.map(s => h('option', { value: s }))),
     error,
     h('div', { class: 'pm-save' },
