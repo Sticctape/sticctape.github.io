@@ -48,7 +48,7 @@ export interface Bar {
   eighty_six?: string[];
   /** The party whose menu is tonight's menu. Undefined with an older API. */
   party?: PartyInfo | null;
-  /** The song on the owner's Spotify. Null while the bar is closed or nothing is playing; undefined with an older API. */
+  /** The song on the owner's Spotify. Null while the bar is closed or nothing is playing; undefined when signed out. */
   now_playing?: Song | null;
 }
 
