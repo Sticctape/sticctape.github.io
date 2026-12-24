@@ -327,7 +327,8 @@ html.has-cartbar .site-footer { padding-bottom: calc(var(--sp-6) + 5rem + env(sa
 @keyframes print-out { from { clip-path: inset(0 0 100% 0); transform: translateY(-1rem); } }
 .receipt p { text-wrap: wrap; }
 .receipt__head { text-align: center; display: grid; gap: 0.1rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.78rem; }
-.receipt__brand { font-family: var(--font-display); text-transform: none; font-size: 2.2rem; line-height: 1; letter-spacing: 0.02em; margin-bottom: var(--sp-2); }
+/* 'ss01' only for the bar's name: in other words that set's L reads like a pound sign. */
+.receipt__brand { font-family: var(--font-display); font-feature-settings: 'ss01'; text-transform: none; font-size: 2.2rem; line-height: 1; letter-spacing: 0.02em; margin-bottom: var(--sp-2); }
 .receipt__rule { border: 0; border-top: 1px dashed rgb(29 26 22 / 0.55); margin: var(--sp-3) 0; }
 .receipt__lines { list-style: none; padding: 0; display: grid; gap: var(--sp-1); }
 .receipt__lines li { display: grid; grid-template-columns: 2.4rem 1fr auto; gap: var(--sp-2); align-items: baseline; }
