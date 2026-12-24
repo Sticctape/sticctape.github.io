@@ -9,8 +9,8 @@ import { partyKey } from '../lib/party';
 import type { BarState, Item, ItemStatus, Round } from '../lib/pos-types';
 import { createQueueFeed, type FeedEvent, type FeedStatus } from '../lib/queue-feed';
 import {
-  BAR_LABEL, CUSTOM_BASE_LABEL, NEXT, OPEN, ageLevel, applyEvent, applyItem, canReopen, counts, drinkName, findItem, fromSnapshot,
-  isOpen, lowText, placeRound, shortAge, tabCount, undoTarget, type QueueState,
+  BAR_LABEL, CUSTOM_BASE_LABEL, NEXT, OPEN, ageLevel, applyEvent, applyItem, canReopen, changedElsewhere, counts, drinkName, findItem,
+  fromSnapshot, isOpen, lowText, nextHold, placeRound, shortAge, tabCount, undoTarget, type Hold, type QueueState,
 } from '../lib/queue-model';
 import { optionLines } from '../lib/options';
 import { clock, confirmAction, errCode, staffError } from '../lib/queue-ui';
@@ -49,6 +49,8 @@ const pending = new Map<string, ItemStatus>(); // optimistic status while a requ
 const selfChanged = new Map<string, number>(); // item id -> until (ms): changes made on this device
 const cooling = new Map<string, number>(); // item / round id -> until (ms): next-step button held after a change
 const COOL_MS = 900; // a wet double-tap on Start must not also hit the Ready that replaces it
+const elsewhere = new Set<string>(); // round ids another device changed, not on screen yet
+const holds = new Map<string, Hold>(); // round id -> how long its buttons have been held for those changes
 const leaving = new Map<string, { until: number; height: number; index: number; label: string }>(); // finished rounds held in place
 const LEAVE_MS = 2200;
 let doneOpen = false;
@@ -303,6 +305,7 @@ function setState(next: QueueState) {
   // A party was switched on or off, or its menu edited: the 86 list needs tonight's drinks.
   if (prev && partyKey(prev.bar.party) !== partyKey(next.bar.party)) void loadMenu(true);
   notice(prev, next);
+  if (prev) for (const id of changedElsewhere(prev, next, id => inflight.has(id))) elsewhere.add(id);
   renderSoon();
 }
 
@@ -347,15 +350,30 @@ function thread(i: Item) {
 const isCooling = (id: string) => (cooling.get(id) ?? 0) > Date.now();
 
 /** Hold an item's (or round's) next-step button for a moment after it changed, then re-arm it in place. */
-function coolDown(id: string) {
-  cooling.set(id, Date.now() + COOL_MS);
+function coolDown(id: string, ms = COOL_MS) {
+  const until = Date.now() + ms;
+  if ((cooling.get(id) ?? 0) > until) return; // already held for longer
+  cooling.set(id, until);
   window.setTimeout(() => {
+    if (cooling.get(id) !== until) return; // held again since
     cooling.delete(id);
     for (const b of $$<HTMLButtonElement>(`[data-cool="${CSS.escape(id)}"]`, body)) {
       b.classList.remove('is-cooling');
       if (!inflight.has(id) && !b.closest('[aria-busy="true"]')) b.disabled = false;
     }
-  }, COOL_MS + 20);
+  }, ms + 20);
+}
+
+/** Another device changed these tickets: hold all their buttons from the moment the new ones are drawn (a row or "Start all" may have moved too). */
+function holdElsewhere() {
+  const now = Date.now();
+  for (const r of st!.open) {
+    if (!elsewhere.has(r.id)) continue;
+    const hold = nextHold(holds.get(r.id), now, COOL_MS);
+    holds.set(r.id, hold);
+    if (hold.until > now) for (const id of [r.id, ...r.items.map(i => i.id)]) coolDown(id, hold.until - now);
+  }
+  elsewhere.clear();
 }
 
 /** Secondary actions for one drink, shown in a sheet so the ticket stays compact and nothing moves. */
@@ -657,6 +675,7 @@ function render() {
   });
   for (const [id, g] of leaving) if (g.until <= now || openIds.has(id)) leaving.delete(id);
 
+  holdElsewhere();
   const cards: HTMLElement[] = st.open.map(roundCard);
   for (const g of [...leaving.values()].sort((a, b) => a.index - b.index)) {
     const ghost = h('li', { class: 'q-round q-round--gone', 'aria-hidden': 'true' }, h('p', {}, h('strong', {}, g.label), h('span', {}, 'Round done')));
@@ -718,7 +737,9 @@ function applyLocal(item: Item) {
 function itemFailed(err: unknown, label: string) {
   const code = errCode(err);
   if (code === 'stale' && err instanceof ApiError && err.data.item) {
-    applyLocal(err.data.item as Item);
+    const item = err.data.item as Item;
+    applyLocal(item);
+    elsewhere.add(item.round_id);
     toast(`${label}: updated by someone else. Check it and try again.`, 'info');
   } else if (code === 'bad_transition' || code === 'in_progress') {
     toast(`${label}: ${staffError(err)}`, 'error');
