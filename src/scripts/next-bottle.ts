@@ -63,6 +63,10 @@ const similarNote = (b: Bottle) => (b.similar
   ? h('p', { class: 'nb-similar' }, `You already have ${b.similar}. If that is the same thing, use one name for both in Salt Rim and these drinks open up without buying anything.`)
   : null);
 
+const unreadNote = (n = 0) => (n > 0
+  ? h('p', { class: 'muted' }, `Still reading ${n} of our recipes, so some counts may be a little low. Open this page again in a moment.`)
+  : null);
+
 // What is on the shopping list, by name and by ingredient, so a suggestion can say so.
 const listed = new Set<string>();
 const SECTION: Partial<Record<BottleType, SectionId>> = { spirit: 'spirits', liqueur: 'liqueurs', wine: 'wine', bitters: 'bitters' };
@@ -139,10 +143,12 @@ function headline(d: Unlocks) {
 function render() {
   if (!data) return;
   const items = rows(data);
+  const unread = unreadNote(data.recipes_unread);
   list.replaceChildren(
     ...(data.stale ? [h('div', { class: 'notice notice--warn' },
       `The book list can't be reached, so this is the last answer it gave${data.as_of ? ` (${timeAgo(data.as_of)})` : ''}.`)] : []),
     headline(data),
+    ...(unread ? [unread] : []),
     items.length ? h('div', { class: 'nb-rows' }, ...items) : emptyBlock(data));
   renderHidden(data);
 }
@@ -208,12 +214,13 @@ async function hide(b: { key: string; label: string }, hidden: boolean) {
   }
 }
 
-function answerSide(from: Source, title: string, side: WhatIfSide | null, missing: string) {
+function answerSide(from: Source, title: string, side: WhatIfSide | null, missing: string, unread?: number) {
   const body = !side ? h('p', { class: 'muted' }, missing)
     : side.on_shelf ? h('p', {}, `${side.label} is already on the shelf.`)
       : !side.unlocks ? h('p', {}, `${side.label} doesn't add a drink by itself.`)
         : h('details', { class: 'nb-side' }, h('summary', {}, h('b', {}, `+${drinksWord(side.unlocks)}`), ` with ${side.label}`), drinkList(side.drinks));
   return h('div', { class: 'nb-answer__side' }, h('h3', { class: 'cr-label' }, title), side && !side.on_shelf ? similarNote(side) : null, body,
+    side && !side.on_shelf ? unreadNote(unread) : null,
     side && !side.on_shelf ? h('div', {}, listButton(from, side, side.unlocks)) : null);
 }
 
@@ -228,7 +235,7 @@ async function ask() {
     const r = await whatIf(bottle, groceries.checked, mine.signal);
     if (mine.signal.aborted) return;
     answer.replaceChildren(h('div', { class: 'nb-answer' },
-      answerSide('ours', 'Our recipes', r.ours, `Bar Assistant has no ingredient called "${r.asked}", so none of our recipes ask for it.`),
+      answerSide('ours', 'Our recipes', r.ours, `Bar Assistant has no ingredient called "${r.asked}", so none of our recipes ask for it.`, r.recipes_unread),
       answerSide('books', 'The bar books', r.books, r.books_offline ? "The books can't be reached right now." : `No book recipe asks for "${r.asked}".`)));
   } catch (err) {
     if (!mine.signal.aborted) answer.replaceChildren(h('p', { class: 'form-error' }, friendlyError(err)));

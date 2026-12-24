@@ -39,9 +39,11 @@ export interface Unlocks {
   singles: BottleUnlock[];
   pairs: PairUnlock[];
   next_three: StepUnlock[];
+  /** Ours only: recipes the API has not read yet (it reads a few per visit), so counts can be a little low. */
+  recipes_unread?: number;
 }
 export interface WhatIfSide extends BottleUnlock { on_shelf: boolean }
-export interface WhatIf { asked: string; ours: WhatIfSide | null; books: WhatIfSide | null; books_offline: boolean }
+export interface WhatIf { asked: string; ours: WhatIfSide | null; books: WhatIfSide | null; books_offline: boolean; recipes_unread?: number }
 export interface BringItem { label: string; type: BottleType | null; source: Source; unlocks: number; drinks: { name: string; slug: string | null }[] }
 
 // The books list kinds in lower case ("sweet vermouth"), Bar Assistant doesn't.
