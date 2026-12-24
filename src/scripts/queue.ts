@@ -361,6 +361,7 @@ function coolDown(id: string, ms = COOL_MS) {
       b.classList.remove('is-cooling');
       if (!inflight.has(id) && !b.closest('[aria-busy="true"]')) b.disabled = false;
     }
+    if (id === SHEET) drawSheet();
   }, ms + 20);
 }
 
@@ -399,21 +400,50 @@ function itemActions(r: Round, i: Item) {
 const itemDialog = $<HTMLDialogElement>('#item-dialog')!;
 setupDialog(itemDialog);
 let sheetItem: string | null = null;
+let sheetDrawn = ''; // the actions on the open sheet
+let sheetFocus = ''; // the action that had the focus when it was redrawn or disabled
+const SHEET = 'item-sheet'; // its key in `cooling`
 itemDialog.addEventListener('close', () => { sheetItem = null; });
 
 function openItemSheet(itemId: string) {
-  const found = st && findItem(st, itemId);
+  if (!st || !findItem(st, itemId)) return;
+  sheetItem = itemId;
+  sheetDrawn = sheetFocus = '';
+  cooling.delete(SHEET);
+  drawSheet();
+  openDialog(itemDialog);
+}
+
+const actionId = (b: HTMLElement) => `${b.dataset.key} ${b.textContent}`; // "back" is one key with two meanings
+
+/**
+ * Bring the sheet up to date with its drink: a save that was running when it opened may have gone through, failed or lost to
+ * another device. The buttons are only replaced (and then held for a moment) when the drink's actions changed.
+ */
+function drawSheet() {
+  const found = st && sheetItem ? findItem(st, sheetItem) : null;
   if (!found) return;
   const { round: r, item: i } = found;
-  sheetItem = i.id;
   $('[data-item-title]', itemDialog)!.textContent = drinkName(i);
   $('[data-item-what]', itemDialog)!.textContent = `${i.for_name ? `For ${i.for_name} - ` : ''}${r.tab.name} #${r.tab.code} - ${BAR_LABEL[statusOf(i)]}, ordered ${shortAge(i.created_at)} ago`;
+  const buttons = () => $$<HTMLButtonElement>(':is([data-item-actions], [data-item-danger]) .btn', itemDialog);
+  const focused = buttons().find(b => b === document.activeElement);
+  if (focused) sheetFocus = actionId(focused);
   const { main, danger } = itemActions(r, i);
-  const busy = isPending(i.id);
-  for (const b of [...main, ...danger]) if (busy) b.setAttribute('disabled', '');
-  $('[data-item-actions]', itemDialog)!.replaceChildren(...main);
-  $('[data-item-danger]', itemDialog)!.replaceChildren(...danger);
-  openDialog(itemDialog);
+  const drawn = [i.made_name, ...[...main, ...danger].map(actionId)].join('|');
+  if (drawn !== sheetDrawn) {
+    if (sheetDrawn) coolDown(SHEET);
+    sheetDrawn = drawn;
+    $('[data-item-actions]', itemDialog)!.replaceChildren(...main);
+    $('[data-item-danger]', itemDialog)!.replaceChildren(...danger);
+  }
+  const busy = isPending(i.id) || isCooling(SHEET);
+  for (const b of buttons()) b.disabled = busy;
+  if (!busy && sheetFocus) {
+    // A disabled button cannot keep the focus: give it back, unless it went somewhere else in the meantime.
+    if (!itemDialog.contains(document.activeElement) || document.activeElement === itemDialog) buttons().find(b => actionId(b) === sheetFocus)?.focus();
+    sheetFocus = '';
+  }
 }
 
 function itemRow(i: Item) {
@@ -636,6 +666,13 @@ function render() {
   if ($<HTMLDialogElement>('#controls-dialog')?.open) renderControls();
   if (!st) return;
 
+  // The actions sheet belongs to one drink: keep it up to date, and close it if that drink left the queue.
+  if (sheetItem && itemDialog.open) {
+    const f = findItem(st, sheetItem);
+    if (!f || !isOpen(f.item.status)) itemDialog.close();
+    else drawSheet();
+  }
+
   if (!st.bar.open) {
     countsEl.replaceChildren();
     leaving.clear();
@@ -687,12 +724,6 @@ function render() {
     ? h('ol', { class: 'q-rounds', 'aria-label': 'Open rounds, priority first, then oldest first' }, ...cards)
     : stateBlock('empty', 'No drinks waiting', st.bar.paused ? 'Ordering is paused. Resume when you are ready.' : 'New rounds appear here with a chime. Priority first, then oldest.');
   body.replaceChildren(list, doneSection() ?? '');
-
-  // The actions sheet belongs to one drink: close it if that drink left the queue.
-  if (sheetItem && itemDialog.open) {
-    const f = findItem(st, sheetItem);
-    if (!f || !isOpen(f.item.status)) itemDialog.close();
-  }
 
   if (focusKey) body.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
