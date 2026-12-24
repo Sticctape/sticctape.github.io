@@ -143,11 +143,10 @@ export function setupTabDialog() {
         e.rpin.value = '';
         e.rpin.setAttribute('aria-invalid', 'true');
         e.rpin.focus();
-      } else if (c === 'locked') {
-        err.textContent = 'Too many wrong tries for this tab. Wait an hour or ask the bartender.';
       } else if (c === 'tab_banned') {
         err.textContent = 'This tab has been closed by the bar. Talk to the bartender.';
       } else {
+        // "locked" too: the API says how long, an hour for one tab or up to a day for the whole network.
         err.textContent = friendlyError(x);
       }
     } finally {
