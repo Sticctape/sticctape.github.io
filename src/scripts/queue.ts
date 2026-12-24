@@ -347,6 +347,8 @@ function thread(i: Item) {
       h('time', { class: 'q-thread__at', datetime: m.at }, clock(m.at)))));
 }
 
+/** The key of a held button that had the keyboard focus. A disabled button can't keep it, so it gets it back after the hold. */
+let focusLater = '';
 const isCooling = (id: string) => (cooling.get(id) ?? 0) > Date.now();
 
 /** Hold an item's (or round's) next-step button for a moment after it changed, then re-arm it in place. */
@@ -360,6 +362,10 @@ function coolDown(id: string, ms = COOL_MS) {
     for (const b of $$<HTMLButtonElement>(`[data-cool="${CSS.escape(id)}"]`, body)) {
       b.classList.remove('is-cooling');
       if (!inflight.has(id) && !b.closest('[aria-busy="true"]')) b.disabled = false;
+      if (!b.disabled && focusLater && b.dataset.key === focusLater && document.activeElement === document.body) {
+        b.focus({ preventScroll: true });
+        focusLater = '';
+      }
     }
     if (id === SHEET) drawSheet();
   }, ms + 20);
@@ -696,7 +702,7 @@ function render() {
   );
 
   // Keep focus on the same control across re-renders (keyboard and switch users).
-  const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.key;
+  const focusKey = document.activeElement === document.body ? focusLater : (document.activeElement as HTMLElement | null)?.dataset?.key;
 
   // A round that just finished keeps its spot for a moment, so the ticket below doesn't slide under a finger.
   const now = Date.now();
@@ -725,7 +731,10 @@ function render() {
     : stateBlock('empty', 'No drinks waiting', st.bar.paused ? 'Ordering is paused. Resume when you are ready.' : 'New rounds appear here with a chime. Priority first, then oldest.');
   body.replaceChildren(list, doneSection() ?? '');
 
-  if (focusKey) body.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+  const again = focusKey ? body.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`) : null;
+  again?.focus({ preventScroll: true });
+  // Only after a hold, not after the bartender's own press: a held Enter key would walk the drink on.
+  focusLater = again?.classList.contains('is-cooling') ? focusKey! : '';
 }
 
 function doneSection() {
