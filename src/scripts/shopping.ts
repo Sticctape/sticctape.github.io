@@ -33,6 +33,8 @@ let ctl: AbortController | null = null;
 let editor: { id: string; el: HTMLElement } | null = null;
 /** One id per tap on Got it, kept until the server answers: a retry must not buy it twice. */
 const taps = new Map<string, string>();
+/** How many to keep, tapped but not saved yet. The page shows these on top of what the server last said. */
+const asked = new Map<string, number | null>();
 
 // ---------------------------------------------------------------- changes
 
@@ -54,7 +56,10 @@ function change(run: () => Promise<Shopping>, say?: string, failed?: (err: unkno
       if (errCode(err) === 'gone') await getShopping().then(d => { if (isOwner()) data = d; }, () => {});
     } finally {
       waiting--;
-      if (!waiting) render();
+      if (!waiting) {
+        asked.clear();
+        render();
+      }
     }
   });
   return queue;
@@ -63,7 +68,7 @@ function change(run: () => Promise<Shopping>, say?: string, failed?: (err: unkno
 function got(l: ShoppingLine, qty: number) {
   const row = document.getElementById(l.id);
   if (row?.classList.contains('is-going')) return; // not disabled, so the focus stays put
-  const key = `${l.id}:${qty}`;
+  const key = `${l.id}:${qty}:${l.qty}`; // once it arrived the line asks for fewer, so the next tap is a new one
   const op = taps.get(key) ?? crypto.randomUUID();
   taps.set(key, op);
   row?.classList.add('is-going');
@@ -187,7 +192,7 @@ function renderBought() {
 // ---------------------------------------------------------------- what to keep
 
 function watch(ids: string[], target: number | null, say: string) {
-  for (const b of data!.bottles) if (ids.includes(b.id)) b.target = target;
+  for (const id of ids) asked.set(id, target);
   renderTargets(data!); // right away, so quick taps count up
   void change(() => setTargets(ids, target), say);
 }
@@ -208,11 +213,12 @@ function targetRow(b: Watched) {
 
 function renderTargets(d: Shopping) {
   const active = (document.activeElement as HTMLElement | null)?.dataset.k;
-  const off = d.bottles.filter(b => !b.target);
-  $('[data-sl-watched]')!.textContent = `${d.bottles.length - off.length} of ${d.bottles.length} bottles watched`;
-  targetsBox.replaceChildren(...(d.bottles.length ? [
+  const bottles = d.bottles.map(b => (asked.has(b.id) ? { ...b, target: asked.get(b.id) ?? null } : b));
+  const off = bottles.filter(b => !b.target);
+  $('[data-sl-watched]')!.textContent = `${bottles.length - off.length} of ${bottles.length} bottles watched`;
+  targetsBox.replaceChildren(...(bottles.length ? [
     off.length > 1 ? h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => watch(off.map(b => b.id), 1, `Keeping 1 of ${off.length} more bottles`)) }, `Keep 1 of the other ${off.length}`) : null,
-    ...byKind(d.bottles).map(k => h('div', { class: 'sl-kind' }, h('h3', {}, k.label), h('ul', { class: 'bt-list' }, ...k.bottles.map(targetRow)))),
+    ...byKind(bottles).map(k => h('div', { class: 'sl-kind' }, h('h3', {}, k.label), h('ul', { class: 'bt-list' }, ...k.bottles.map(targetRow)))),
   ].filter(x => x !== null) : [h('p', {}, 'No bottles yet. ', h('a', { href: '/bottles/#new' }, 'Add the first one'))]));
   if (active) focusKey(active);
 }
@@ -229,8 +235,8 @@ function focusKey(k: string) {
 
 function render() {
   if (!data || !isOwner()) return;
-  // A tap whose answer got lost: once its line is gone it did arrive, and the next time is a new purchase.
-  for (const k of taps.keys()) if (!data.lines.some(l => k.startsWith(`${l.id}:`))) taps.delete(k);
+  // A tap whose answer got lost: once it is under Just bought, or its line is gone, it did arrive, and the next time is a new purchase.
+  for (const [k, op] of taps) if (data.bought.some(b => b.id === op) || !data.lines.some(l => k.startsWith(`${l.id}:`))) taps.delete(k);
   const active = document.activeElement as HTMLElement | null;
   const key = active?.dataset.k;
   // A line that is about to go hands the focus to the one after it.
