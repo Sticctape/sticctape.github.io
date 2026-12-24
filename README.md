@@ -51,7 +51,10 @@ Mock controls for testing: `curl -X POST localhost:8787/__mock -d '{"down":true}
 3. `npm test` (tests in `test/`, run in Node by Vitest; put new ones there as `<name>.test.ts`). The link preview test
    runs the Worker on the built site, so it is skipped until you have built once.
 
-GitHub runs all three on every pull request (`.github/workflows/ci.yml`).
+4. `npm run e2e` (a real browser on this site and the real API together, with stand-ins for Bar Assistant, ntfy,
+   Spotify and the creator). It needs the InventoryAPI repository next to this one; see `e2e/README.md`.
+
+GitHub runs all of them on every pull request (`.github/workflows/ci.yml` and `e2e.yml`).
 
 ## Deploy (Cloudflare Workers static assets)
 
