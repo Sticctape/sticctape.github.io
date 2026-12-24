@@ -66,7 +66,7 @@ export interface BottleBody {
   style: string | null;
   abv: number | null;
   size_ml: number;
-  spares: number;
+  spares?: number;
   target?: number | null;
   listed: boolean;
   ingredient_id?: number | null;

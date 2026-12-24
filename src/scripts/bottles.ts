@@ -383,10 +383,12 @@ function renderEditor(b: Bottle | null) {
     if (upc && !/^\d{6,14}$/.test(upc)) return 'A barcode is 6 to 14 digits.';
     const out: BottleBody = {
       brand: f.brand.value, name: f.name.value, kind: f.kind.value as BottleKind, style: f.style.value.trim() || null,
-      abv, size_ml: ml, spares, listed: f.listed.checked, price_cents: price === null ? null : Math.round(price * 100),
+      abv, size_ml: ml, listed: f.listed.checked, price_cents: price === null ? null : Math.round(price * 100),
       bought_on: f.bought.value || null, upc: upc || null, notes: f.notes.value.trim() || null,
     };
     if (!b) out.level = Number(f.level.value);
+    // Only when the owner changed it: the countdown and the shopping list move spares while this form is open.
+    if (!b || spares !== b.spares) out.spares = spares;
     if (target !== (b?.target || null)) out.target = target;
     if (ingredients) {
       const want = f.ingredient.value.trim().toLowerCase();
