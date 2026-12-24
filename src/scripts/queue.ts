@@ -448,6 +448,7 @@ function roundCard(r: Round) {
   const isNew = (fresh.get(r.id) ?? 0) > Date.now();
   const drinks = st ? tabCount(st, r.tab.id) : r.tab.drinks_tonight;
   const hasCustom = r.items.some(i => i.type === 'custom' && isOpen(statusOf(i)));
+  const closed = r.items.filter(i => !isOpen(i.status) && !pending.has(i.id));
 
   // One-tap bulk action when 2+ open drinks share the same next step.
   let bulk: HTMLElement | null = null;
@@ -478,8 +479,22 @@ function roundCard(r: Round) {
     ),
     bulk,
     h('ol', { class: 'q-round__items' }, ...r.items.filter(i => isOpen(i.status) || pending.has(i.id)).map(itemRow)),
-    r.items.some(i => !isOpen(i.status)) ? h('p', { class: 'q-round__closed' },
-      r.items.filter(i => !isOpen(i.status)).map(i => `${drinkName(i)}: ${BAR_LABEL[i.status]}`).join(' - ')) : null,
+    closed.length ? h('ul', { class: 'q-round__closed' }, ...closed.map(closedRow)) : null,
+  );
+}
+
+/** Where Reopen puts a finished drink (the only ways back the server allows). */
+const reopen = (i: Item) => void changeStatus(i, i.status === 'completed' ? 'ready' : 'received');
+
+/** A finished drink on a ticket that still has open ones. The row keeps its height when Reopen runs out. */
+function closedRow(i: Item) {
+  const cool = isCooling(i.id);
+  const name = `${drinkName(i)}${i.for_name ? ` for ${i.for_name}` : ''}`;
+  return h('li', {},
+    h('span', {}, `${name}: ${BAR_LABEL[i.status]}`),
+    canReopen(i) ? btn('Reopen', `btn--sm${cool ? ' is-cooling' : ''}`, `reopen:${i.id}`, () => reopen(i), {
+      disabled: isPending(i.id) || cool, 'data-cool': i.id, 'aria-label': `Reopen: ${name}`,
+    }) : null,
   );
 }
 
@@ -487,7 +502,7 @@ function doneItemRow(r: Round, i: Item) {
   const k = (a: string) => `${a}:${i.id}`;
   const busy = isPending(i.id);
   const actions: HTMLElement[] = [];
-  if (canReopen(i)) actions.push(btn('Reopen', 'btn--sm', k('reopen'), () => void changeStatus(i, i.status === 'completed' ? 'ready' : 'received'), { disabled: busy }));
+  if (canReopen(i)) actions.push(btn('Reopen', 'btn--sm', k('reopen'), () => reopen(i), { disabled: busy }));
   if (i.type === 'custom' && i.status === 'completed') {
     actions.push(btn(i.made_name ? 'Change name' : 'What I made', 'btn--sm', k('made'), () => openMade(i), { disabled: busy }));
     if (isOwner()) {
