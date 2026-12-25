@@ -43,13 +43,13 @@ const asked = new Map<string, number | null>();
 
 let queue: Promise<void> = Promise.resolve();
 let waiting = 0;
+let unsure = false; // an answer got lost, or a line is gone: read the list again once nothing is waiting
 
 /** Changes run one after another, and the page is redrawn once the last one is in. */
 function change(run: () => Promise<Shopping>, say?: string, failed?: (err: unknown) => void) {
   waiting++;
   ctl?.abort(); // a refresh that started before this would bring back the old list
   queue = queue.then(async () => {
-    let lost = false;
     try {
       const next = await run();
       if (isOwner()) data = next;
@@ -57,19 +57,28 @@ function change(run: () => Promise<Shopping>, say?: string, failed?: (err: unkno
     } catch (err) {
       toast(staffError(err), 'error');
       failed?.(err);
-      lost = err instanceof ApiError && err.kind === 'network';
-      if (errCode(err) === 'gone') await getShopping().then(d => { if (isOwner()) data = d; }, () => {});
+      if (errCode(err) === 'gone' || (err instanceof ApiError && err.kind === 'network')) unsure = true;
     } finally {
       waiting--;
       if (!waiting) {
         asked.clear();
         render();
-        // The bar may have saved it and only the answer got lost. In the background: on a dead line the next tap must not wait for this.
-        if (lost) void load(true);
+        if (unsure) reread();
       }
     }
   });
   return queue;
+}
+
+/** Not part of the queue: with no signal it hangs too, and the next tap must not wait for it (it stops this one). */
+function reread() {
+  unsure = false;
+  const mine = ctl = new AbortController();
+  getShopping(mine.signal).then(d => {
+    if (mine.signal.aborted || !isOwner()) return;
+    data = d;
+    render();
+  }, () => {});
 }
 
 function got(l: ShoppingLine, qty: number) {
@@ -243,7 +252,11 @@ function focusKey(k: string) {
 function render() {
   if (!data || !isOwner()) return;
   // A tap whose answer got lost: once it is under Just bought, or its line is gone, it did arrive, and the next time is a new purchase.
-  for (const [k, op] of taps) if (data.bought.some(b => b.id === op) || !data.lines.some(l => k.startsWith(`${l.id}:`))) taps.delete(k);
+  for (const [k, op] of taps) {
+    const came = data.bought.find(b => b.id === op);
+    if (came) toast(`${came.label} did go through. It is under Just bought.`, 'success');
+    if (came || !data.lines.some(l => k.startsWith(`${l.id}:`))) taps.delete(k);
+  }
   const active = document.activeElement as HTMLElement | null;
   const key = active?.dataset.k;
   // A line that is about to go hands the focus to the one after it.
