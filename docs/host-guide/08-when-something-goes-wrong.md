@@ -364,9 +364,8 @@ While it lasts, a menu page that is opened fresh has no **Add to round** buttons
    minutes and try again.
 4. If it stays, take orders by voice and use the runbook. Cloudflare itself could have a problem: look at
    `https://www.cloudflarestatus.com`.
-5. On a very big night, also look for an email from Cloudflare about a daily limit. On Cloudflare's free plan the database can
-   be used up for the day, and then nothing with orders works on any phone until 7 PM Detroit time (8 PM in summer). The owner
-   can lift the limit within minutes: Cloudflare dashboard, **Workers & Pages**, **Plans**, Workers Paid, $5 a month.
+5. On a very big night, also look for an email from Cloudflare about a daily limit. When the database is used up for the day,
+   nothing with orders works on any phone until 7 PM Detroit time (8 PM in summer). Take orders by voice until then.
 
 A front page that is already open keeps the last status it knew. Reload it before you trust it.
 

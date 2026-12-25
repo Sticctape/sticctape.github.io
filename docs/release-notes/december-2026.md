@@ -180,9 +180,8 @@ Worth knowing before a party. A practice round with the iPad and a couple of pho
   scanning a printed QR code, and sending a drink link through real iMessage or Discord.
 - **Nobody had checked the nightly ratings** when this was written. The first run was set for 2026-12-25 at 5:43 AM Detroit
   (10:43 UTC). A drink that is renamed in Bar Assistant starts over with its guest rating.
-- **A very big party can still reach Cloudflare's daily database limit,** if the account is on the free plan. By estimate that takes
-  about 200 rounds with two queue screens open in one day. Orders then stop until 7 PM Detroit time (8 PM in summer), or until the
-  owner switches to Workers Paid, which costs $5 a month and works within minutes.
+- **A very big party can still reach Cloudflare's daily database limit.** By estimate that takes about 200 rounds with two queue
+  screens open in one day. Orders then stop until 7 PM Detroit time (8 PM in summer). A normal party stays well below it.
 - **"Turn on alerts" for guests has no recorded test on a real phone.** The push keys it needs on the server are
   set (checked 2026-12-24). On an iPhone the button only shows once the site is added to the Home Screen and opened from there.
   My tab now tells them the steps, and it updates by itself either way, as long as the page is open.
