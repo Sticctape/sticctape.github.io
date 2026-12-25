@@ -75,7 +75,7 @@ reviewing and trying to break things turned up, so that a full house on New Year
 - **Typing a name for a drink** no longer gets scrambled while the page updates.
 - **"Make it yours" is up to date,** also on a phone that has had the menu open for hours.
 - **A shared phone is really clean after signing out.** The next guest no longer sees the last guest's drinks or name.
-- **A phone that dies while sending a round** checks with the bar before it sends a changed one, so no drink is ordered twice.
+- **A phone that dies while sending a round** checks with the bar before it sends a changed one, and says which drinks did arrive.
 - **Somebody else typing wrong PINs** no longer locks you out of your tab. If a PIN is locked, the message says for how long.
 - **Create and Find are better at their job.** Find looks through more recipes and finds more. A drink without alcohol now has a
   few dashes of bitters in it at most. Allergies and "no ..." wishes in Create catch more, but that is **a help and not a
@@ -197,6 +197,8 @@ Worth knowing before a party. A practice round with the iPad and a couple of pho
 - **Things that can end up double.** The same phone alert can arrive twice when the home server is very slow. If opening a tab takes
   longer than 15 seconds and the guest tries again, an empty second tab can stay behind. A new bottle or party can be saved twice
   if the answer got lost and you save again. None of it loses an order.
+- **A drink can still come twice** in one rare case: the round got no answer, the guest changed it, and the phone's clock is more than 2
+  minutes fast.
 - **Merging two tabs** leaves created drinks and searches with the old tab.
 - **A bottle typed by brand alone on the shopping list** ("Cointreau", "Suze") lands under Mixers and gets no bottle record. Pick the
   section while you add it.

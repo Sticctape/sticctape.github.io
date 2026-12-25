@@ -138,14 +138,20 @@ This happens when the Wi-Fi is weak or the phone just changed networks.
 
 1. Wait. After 15 seconds the phone gives up by itself and says **We could not reach the bar. Your round is saved - tap Try
    again. It will not be sent twice.**
-2. Tap **Try again**. If the round did reach the bar the first time, you still get it only once. That also goes for a round
-   the guest changed in between: the phone checks first whether the earlier one arrived.
+2. Tap **Try again**. If the round did reach the bar the first time, you still get it only once.
+   If the guest changed the round in between, the phone first checks whether the earlier one arrived. If it did, they read
+   **Your earlier round did reach the bar after all**, with the names of those drinks. They should only send the rest if they
+   want it on top.
 3. Still nothing? Switch the phone from Wi-Fi to mobile data, or the other way around, and tap **Try again**.
 4. If you are not sure, look at the queue. A round that is on there arrived.
 
 Good to know:
 
-- Closing the page is fine too. The round stays on the phone.
+- Closing the page is fine too, and so is an empty battery. The round stays on the phone, and so does the note that it was
+  on its way.
+- **We could not check whether your earlier round reached the bar** has a **Send anyway** button. Look at the queue before they
+  tap it: if the drink is on there, sending it again makes it twice.
+- A phone whose clock runs more than 2 minutes fast can miss that the first round arrived. Then a drink can come twice.
 - Uploading a photo, saving a new party or bottle, and starting **Create** or **Find** may take up to 60 seconds before the
   page gives up.
 - Opening a tab has no such safety net. If that took too long and the guest tried again, an empty second tab with the same

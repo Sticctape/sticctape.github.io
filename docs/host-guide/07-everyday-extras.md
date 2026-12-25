@@ -284,7 +284,7 @@ What they can do under **Tab**:
 - Change the name and tap **Save name**.
 - Set a PIN with **Set PIN**. Once there is one, the buttons are **Change PIN** and **Remove PIN**.
 - Open another tab on this phone with **Switch to another tab**. That needs the other tab's code and PIN. The tab that was open before leaves this phone, so it needs a PIN too if they want to come back to it.
-- Take the tab off the phone with **Forget this phone**. They have to tap it twice. Without a PIN they can't open that tab again themselves. You can still merge it into a new one, see [Tabs](#tabs).
+- Take the tab off the phone with **Forget this phone**. They have to tap it twice. A round they have not sent yet goes away with it. Without a PIN they can't open that tab again themselves. You can still merge it into a new one, see [Tabs](#tabs).
 
 **Alerts with the page closed.** On most phones **Turn on alerts** is all it takes. An iPhone shows this instead: "Keep this page open: it chimes when your drink is ready. For a buzz with the page closed, set a PIN under Tab, add this site to your Home Screen, then sign in there and open your tab with its code and PIN." Nobody has tried that on a real iPhone yet.
 
