@@ -43,7 +43,7 @@ async function add(phone: Page, name: string): Promise<void> {
   await openCart(phone);
 }
 const send = (phone: Page) => phone.locator('[data-cart-send]').tap();
-const arrivedAfterAll = 'Your earlier round did reach the bar after all';
+const arrivedAfterAll = 'Your earlier round did reach the bar after all: Final Ward.';
 const stored = (phone: Page, key: string) => phone.evaluate(k => localStorage.getItem(k), key);
 
 test("the next guest does not find the last one's name or tab code", async ({ stack, open }) => {
@@ -144,7 +144,7 @@ test.describe('a page that dies while the round is on its way', () => {
     const devtools = await first.context().newCDPSession(first);
     void devtools.send('Page.crash').catch(() => {});
     await crashed;
-    return { phone: await open('/menu/', { sameVisitorAs: first }), ordered };
+    return { phone: await open('/menu/', { sameVisitorAs: first }), ordered, guest };
   }
   /** Takes the only drink out of the round and closes it again. */
   async function emptyCart(phone: Page): Promise<void> {
@@ -166,22 +166,17 @@ test.describe('a page that dies while the round is on its way', () => {
     expect(await ordered()).toEqual(['Final Ward', 'Painkiller']);
   });
 
-  test('a round of other drinks goes out on the first tap, and the lost one is not forgotten', async ({ stack, open }) => {
+  test('swapping it for another drink tells the guest that the first one is coming', async ({ stack, open }) => {
     const { phone, ordered } = await dieWhileSending(stack, open);
     await emptyCart(phone);
     await add(phone, 'Painkiller');
     await send(phone);
+    await expect(phone.locator('[data-cart-error]')).toContainText(arrivedAfterAll);
+    expect(await ordered()).toEqual(['Final Ward']);
+    await expect(phone.locator('.cart-item')).toContainText('Painkiller');
+    await send(phone);
     await expect(phone.getByText('Your drink is in the queue')).toBeVisible();
     expect(await ordered()).toEqual(['Final Ward', 'Painkiller']);
-    await phone.keyboard.press('Escape');
-
-    await add(phone, 'Final Ward');
-    await send(phone);
-    await expect(phone.locator('[data-cart-error]')).toContainText(arrivedAfterAll);
-    expect(await ordered()).toEqual(['Final Ward', 'Painkiller']);
-    // The guest has been told. If they do want another one, it goes out now.
-    await send(phone);
-    await expect.poll(ordered).toEqual(['Final Ward', 'Final Ward', 'Painkiller']);
   });
 
   test('putting the same drink in again asks before ordering a second one', async ({ stack, open }) => {
@@ -191,6 +186,45 @@ test.describe('a page that dies while the round is on its way', () => {
     await send(phone);
     await expect(phone.locator('[data-cart-error]')).toContainText(arrivedAfterAll);
     expect(await ordered()).toEqual(['Final Ward']);
+    await send(phone); // told, and they do want another one
+    await expect.poll(ordered).toEqual(['Final Ward', 'Final Ward']);
+  });
+
+  test('a lost round that was cancelled does not count', async ({ stack, open }) => {
+    const { phone, ordered, guest } = await dieWhileSending(stack, open);
+    const { body } = await stack.api('/rounds/mine', { as: guest.as, tab: guest.key });
+    expect((await stack.api(`/items/${body.open[0].items[0].id}`, { method: 'DELETE', as: guest.as, tab: guest.key })).status).toBe(200);
+    await emptyCart(phone);
+    await add(phone, 'Painkiller');
+    await send(phone);
+    await expect(phone.getByText('Your drink is in the queue')).toBeVisible();
+    expect(await ordered()).toContain('Painkiller');
+  });
+
+  test('when only the check fails, the guest can still order', async ({ stack, open }) => {
+    const { phone, ordered } = await dieWhileSending(stack, open);
+    await emptyCart(phone);
+    await add(phone, 'Painkiller');
+    const sendAnyway = phone.getByRole('button', { name: 'Send anyway' });
+    await phone.route('**/api/v2/rounds/mine', route => route.abort());
+    await send(phone);
+    await expect(phone.locator('[data-cart-error]')).toContainText('We still could not reach the bar');
+    await expect(sendAnyway).toBeHidden();
+    await phone.route('**/api/v2/rounds/mine', route => route.fulfill({ status: 500, json: { error: 'down' } }));
+    await phone.getByRole('button', { name: 'Try again' }).tap();
+    await expect(phone.locator('[data-cart-error]')).toContainText('could come twice');
+    expect(await ordered()).toEqual(['Final Ward']);
+    await sendAnyway.tap();
+    await expect(phone.getByText('Your drink is in the queue')).toBeVisible();
+    expect(await ordered()).toEqual(['Final Ward', 'Painkiller']);
+  });
+
+  test('forgetting the phone leaves nothing of that round for the next guest', async ({ stack, open }) => {
+    const { phone } = await dieWhileSending(stack, open);
+    await phone.goto('/orders/');
+    await forgetPhone(phone);
+    await expect(phone.getByText('This phone has forgotten your tab and the round you had not sent.')).toBeVisible();
+    expect(JSON.parse(await stored(phone, 'streeters.cart.v1') ?? '{}')).toEqual({ items: [], idem: null, unsure: null });
   });
 
   test('nor is it ordered twice when the sign-in has ended too', async ({ stack, open }) => {

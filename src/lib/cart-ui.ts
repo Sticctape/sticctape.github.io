@@ -444,13 +444,9 @@ export async function sendRound() {
   const key = lastAttempt?.sig === sig ? lastAttempt.key : idempotencyKey();
   // An earlier send got no answer and the round has changed since, so this one would go with a new key: the
   // server could no longer tell it is the same round. Check first whether that earlier one reached the bar.
-  // Only when a drink of that round is in this one too. Otherwise nothing can come out twice yet, and its note goes
-  // back after this send, for when the guest puts that drink in again.
+  // Also when this one has other drinks: a guest who swapped a drink must hear that the first one is coming.
   const unsure = unsureSend();
-  const changed = !!unsure && unsure.key !== key;
-  const shares = changed && sentItems.some(i => unsure.keys.includes(i.key) || unsure.drinks.includes(drinkSig(i)));
-  const older = changed && !shares ? unsure : null;
-  if (shares) {
+  if (unsure && unsure.key !== key) {
     const settled = await settleUnsure(unsure);
     if (settled !== 'not_sent') {
       sending = false;
@@ -466,11 +462,11 @@ export async function sendRound() {
   try {
     const round = await placeRound(toNewItems(sentItems), key);
     lastAttempt = null;
+    setUnsureSend(null);
     // Only now is the key spent. Remove just what was sent: anything added meanwhile (another tab) stays.
     const sentKeys = sentItems.map(i => i.key);
     if (cartItems().every(i => sentKeys.includes(i.key))) clearCart();
     else removeItems(sentKeys);
-    setUnsureSend(older);
     for (const k of sentKeys) flagged.delete(k);
     sent = round;
     addRound(round);
@@ -479,7 +475,7 @@ export async function sendRound() {
     lastAttempt = { sig, key };
     if (roundSig(cartItems()) === sig) keepIdempotencyKey(key);
     // Any other refusal means the server has no round for this key (it would have replayed it).
-    if (err instanceof ApiError) setUnsureSend(saysNothing(err) ? note : older);
+    if (err instanceof ApiError) setUnsureSend(saysNothing(err) ? note : null);
     handleSendError(err, sentItems);
   } finally {
     sending = false;
@@ -499,8 +495,8 @@ const CLOCK_SLACK_MS = 2 * 60 * 1000;
 
 /**
  * Did the send that got no answer reach the bar? Looks for a round on the tab that is not one we knew of, was
- * created after that send left, and has the same drinks. If so it counts as sent: its drinks leave the cart and
- * it shows on My tab, so changing the round can never send them twice.
+ * created after that send left, has the same drinks, and was not cancelled or declined as a whole. If so it counts as
+ * sent: its drinks leave the cart, it shows on My tab, and the guest is told before anything else goes out.
  */
 async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unknown'> {
   let rounds: Round[];
@@ -508,7 +504,15 @@ async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unkno
     const m = await myRounds();
     rounds = [...m.open, ...m.history.flatMap(n => n.rounds)];
   } catch (err) {
-    if (err instanceof ApiError && (err.kind === 'network' || err.kind === 'server')) {
+    if (err instanceof ApiError && err.kind === 'server') {
+      // The connection works and only this check fails, so the round may well get through: never a dead end.
+      problem('We could not check whether your earlier round reached the bar. Try again in a moment. If you send this one anyway, a drink you already ordered could come twice.', [
+        { label: 'Try again', primary: true, onClick: () => void sendRound() },
+        { label: 'Send anyway', onClick: () => { setUnsureSend(null); void sendRound(); } },
+      ]);
+      return 'unknown';
+    }
+    if (err instanceof ApiError && err.kind === 'network') {
       problem('We still could not reach the bar. Your round is saved - tap Try again. It will not be sent twice.', [{ label: 'Try again', primary: true, onClick: () => void sendRound() }]);
       return 'unknown';
     }
@@ -527,6 +531,7 @@ async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unkno
   const since = u.known ? u.at - CLOCK_SLACK_MS : u.at;
   const landed = rounds.find(r => !known.has(r.id)
     && Date.parse(r.created_at) >= since
+    && r.items.some(i => i.status !== 'cancelled' && i.status !== 'declined')
     && r.items.map(i => (i.type === 'menu' ? `menu:${i.cocktail_slug}` : 'custom')).sort().join() === want);
   setUnsureSend(null);
   if (!landed) return 'not_sent';
@@ -539,7 +544,8 @@ async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unkno
     sent = landed;
     showSent(landed);
   } else {
-    problem('Your earlier round did reach the bar after all, so those drinks were taken out of this one. Check what is left, then send it.');
+    const names = landed.items.map(i => (i.type === 'menu' ? i.cocktail_name : 'your custom request')).join(', ');
+    problem(`Your earlier round did reach the bar after all: ${names}. Send what is in this one only if you want it on top of that.`);
   }
   return 'sent';
 }
