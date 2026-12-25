@@ -16,7 +16,8 @@ export default defineConfig({
   retries: CI ? 1 : 0,
   // One test is a whole evening at the bar, so it gets more time than a click.
   timeout: 120_000,
-  expect: { timeout: 8_000 },
+  // The pages look for news every 5 seconds, and 10 seconds after a look that failed.
+  expect: { timeout: 20_000 },
   reporter: CI ? [['github'], ['list'], ['html', { open: 'never', outputFolder: '../playwright-report' }]] : [['list']],
   use: {
     actionTimeout: 8_000,
