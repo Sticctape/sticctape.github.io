@@ -22,6 +22,7 @@ In this chapter:
 - [Pause and resume](#pause-and-resume)
 - [Bump a round to the top](#bump-a-round-to-the-top)
 - [Undo and reopen](#undo-and-reopen)
+- [Phone alerts when it gets busy](#phone-alerts-when-it-gets-busy)
 - [The last-pour line](#the-last-pour-line)
 - [Help a guest](#help-a-guest)
 - [Close the bar](#close-the-bar)
@@ -35,6 +36,7 @@ better pick for an iPad that sits on the bar, because it can not open the owner 
 Guests will ask you for it, because a card can say "Ask at the bar for the password". Never give a guest the staff
 password.
 **Open:** `https://streeter.cc/queue/`
+**When:** early on the day of the party, before the first guests come.
 
 1. Plug the iPad in.
 2. In the iPad's own settings, set Auto-Lock to Never. The queue asks the iPad to stay awake by itself, but do not count
@@ -52,11 +54,14 @@ password.
    [chapter 8](08-when-something-goes-wrong.md#the-queue-has-lost-its-connection).
 8. Tap **Bar** at the top right, then **Test chime**. You should hear two soft bells.
 9. Close the box with the x in its corner.
+10. Sign in the phones you use for the bar too, and leave the iPad and the phones signed in for the night.
 
 ### Good to know
 
 - A staff or owner sign-in lasts 24 hours from the moment you type the password. Using the queue does not make it longer.
   Sign in on the day itself, so it does not run out in the middle of the party.
+- Why early: if somebody hammers the sign-in box with a script on the house Wi-Fi, signing in can be blocked for everybody
+  in the house. Whoever is signed in already keeps working.
 - After you reload the page, tap **Tap to start the queue** again. Browsers only allow sound after a tap.
 - **Bar** on the queue opens the **Bar controls** box. Opening, closing, pausing, the 86 list and signing out are all in
   there. If you are signed in as bar staff, the other pages of the site have a **Bar** button too, but that one is only
@@ -82,6 +87,8 @@ password.
 
 - Opening starts a new night. The 86 list and any pause from last time are cleared.
 - Tapping **Open the bar** twice, or on two devices, does no harm.
+- If you close the bar and open it again within a second, a second iPad can keep saying **The bar is closed** for a
+  moment. It catches up by itself within about half a minute, or sooner if you reload the page there.
 - If nothing happens for 4 hours, the bar closes itself. Any drinks still open are cancelled.
 
 ## Read a ticket
@@ -116,7 +123,7 @@ The numbers at the top of the page count your drinks: **new**, **asked**, **maki
 2. Make the drink.
 3. Put it on the bar and tap **Ready**. It changes to **Ready**, and the guest's phone tells them to come and get it.
 4. When they have taken it, tap **Picked up**. If there is more on the ticket, the drink moves to a small line at the
-   bottom, such as **Negroni: Done**.
+   bottom, such as **Negroni: Done**, with a **Reopen** button next to it for 10 minutes.
 5. When every drink on the ticket is finished, the ticket says **Round done** and moves to **Finished tonight** at the
    bottom of the page.
 
@@ -135,10 +142,13 @@ The numbers at the top of the page count your drinks: **new**, **asked**, **maki
 ### Good to know
 
 - The next button is locked for about a second after each tap, so a wet double tap does not skip a step.
+- When another device changes a ticket, **Start**, **Ready**, **Picked up** and **Reopen** on that ticket turn grey for
+  about a second, so your tap can not land on the wrong step. With several quick changes it can take up to three seconds.
 - A drink that stays on **Ready** for 30 minutes finishes by itself.
 - If nobody comes for a drink, tap **More** on it and then **No-show**.
 - The guest's page updates by itself. If they tapped **Turn on alerts** on **My tab**, their phone also buzzes when the
-  drink is ready, even with the page closed. On an iPhone that only works after they add the site to their Home Screen.
+  drink is ready, even with the page closed. On an iPhone that takes a few more steps: they set a PIN under **Tab**, add
+  the site to their Home Screen, sign in there and open their tab with its code and PIN. **My tab** tells them so.
   Guests without alerts have to keep the page open, or you call their name.
 - **Ready** is also the moment the drink's pours come off your bottle levels, if you keep count of bottles.
 
@@ -170,7 +180,8 @@ you pour.
 5. Tap **Save**. You should see **Saved:** and the name.
 6. Tap **Ready**, then **Picked up**, like any other drink.
 
-If you forgot, open **Finished tonight** at the bottom and tap **What I made** there.
+If you forgot, open **Finished tonight** at the bottom and tap **What I made** there. The drink only shows up there once the
+whole round is done.
 
 ### Ask the guest a question
 
@@ -234,6 +245,8 @@ To bring a drink back, do the same and switch it off again.
 - The quick way from a ticket: **More**, then **86 this drink**.
 - Drinks that were already ordered are not touched. Make them, or decline them.
 - Only this one drink is out. If you ran out of a bottle, 86 every drink that uses it.
+- Don't rename a drink in Bar Assistant during the night. If it was on the 86 list, guests can order it again under its new
+  name.
 - The list is cleared the next time you open the bar.
 - The **86** and **Pause** buttons are only there while the bar is open. If you know before the party that something is
   out, tap **Open the bar** first and then 86 the drink right away.
@@ -261,10 +274,13 @@ The guest does not see this.
 
 ## Undo and reopen
 
-**Right after a tap:** a bar appears at the bottom with what you just did and an **Undo** button. It stays for 10
-seconds.
+**Right after a tap:** a small bar appears with what you just did and an **Undo** button. On an iPad it sits at the bottom
+left, away from **Start** and **Ready**. On a phone it goes across the bottom. It stays for 10 seconds.
 
-1. Tap **Undo**. You should see **Undone:** and the step the drink is back on.
+1. Tap **Undo**. The button is grey for the first second, so that a quick tap on a ticket does not hit it by accident. You
+   should see **Undone:** and the step the drink is back on.
+
+If you tap quickly, up to three of these bars stack up, one for each thing you did.
 
 **A step back, any time before the drink is finished:**
 
@@ -273,17 +289,50 @@ seconds.
 
 **After a drink was finished, declined or cancelled:**
 
-1. Scroll down and tap **Finished tonight**.
-2. Find the drink and tap **Reopen**. A finished drink goes back to **Ready**. A declined or cancelled one goes back to
-   **New**.
+1. If another drink of the same round is still open, look at the bottom of its ticket. The drink has a small line there,
+   such as **Negroni: Done**. Tap **Reopen** next to it.
+2. If the whole round is done, scroll down, tap **Finished tonight**, find the drink and tap **Reopen** there.
+3. A finished drink goes back to **Ready**. A declined or cancelled one goes back to **New**.
 
 ### Good to know
 
 - **Reopen** is there for 10 minutes, and only while the bar is still open. After that, ask the guest to order it again.
+- **Finished tonight** shows the last 30 rounds.
 - **Undo** works for drink steps, **Bump up** and the 86 list. It does not work for a question you sent, a pause, or
   opening and closing the bar.
 - If someone else changed the same drink on another device, you see **updated by someone else. Check it and try again.**
   Look at the drink and tap again.
+
+## Phone alerts when it gets busy
+
+This part is for whoever has the phone that gets an alert for new rounds. That is set up once, on the owner's phone.
+
+**The queue always has every round, right away.** The phone is only an extra nudge. When it is busy, look at the iPad and
+not at the phone.
+
+On a normal night every round gives one alert called **New round**, with the guest's name, the tab code and the drinks. A
+round with a custom request says **New round - custom request**. When a lot comes in at once, the site holds some alerts
+back, so the phone doesn't buzz all night and the daily allowance of the alert service doesn't run out:
+
+| What happens | What the phone does |
+| --- | --- |
+| One tab sends many rounds in a row | It buzzes for the first 3 in 10 minutes, and for at most 8 in an hour. |
+| Everybody orders at once | It buzzes for the first 12 rounds in 5 minutes. |
+| Lots of tabs that have not been served a drink yet | It buzzes for 36 of their rounds in an hour, and for 90 in a day. Once a guest has been served, this one no longer counts for them. |
+| More than 165 alerts in 24 hours | At most one alert every 4.5 minutes. After 215, one an hour. Every alert then says so and ends with **Every order is in the queue.** |
+
+A round that was held back is not forgotten. The next alert names it after **Also waiting:**, or you get one called **More
+rounds waiting**, normally within about 5 minutes. Both give the guest's name and tab code, not the drinks. Look those up in
+the queue. A round is left out once none of its drinks is on **New** anymore, because the bar already started them or the
+guest cancelled.
+
+### Good to know
+
+- The 24 hours roll on, so a very busy evening can still slow the alerts down the next day.
+- If an alert could not be sent, because the homelab or the internet was down, the round is named in **More rounds
+  waiting** once alerts work again, for up to 6 hours.
+- If the homelab answers very slowly, the same alert can arrive more than once. The round is still in the queue only once.
+- No alerts at all? See [chapter 8](08-when-something-goes-wrong.md#no-phone-alert-for-a-new-round).
 
 ## The last-pour line
 
@@ -314,6 +363,21 @@ drinks you marked **Ready**, there is one pour or less left (60 ml or under).
 5. The first time, the site asks for a name. They type it under **Your name** and tap **Open my tab**. The PIN is
    optional. The round is then sent by itself.
 6. They should see **Sent to the bar**.
+
+If their phone can not reach the bar, it gives up after 15 seconds and says **We could not reach the bar. Your round is
+saved - tap Try again. It will not be sent twice.** That is true, so they can tap **Try again** as often as they like. If
+it was opening the tab that took so long, an empty second tab with the same name can be left behind. It does no harm, and
+the owner can delete it on `https://streeter.cc/stats/` under **Tabs**.
+
+### They can not create or find a drink
+
+A new guest can see **New guests have used up today's tries. Once the bar has made you a drink, you get your own.** or **The
+creator is busy with new guests.** on the pages where they look up or make up a cocktail. All guests who have not had a
+drink yet share one set of tries. The second message goes away by itself after a few minutes. If they do not want to wait,
+or if they see the first one:
+
+1. Have them order a drink from the menu, and make it.
+2. Tap **Ready** on it. From then on they have their own tries.
 
 ### They do not have a phone, or the battery is dead
 
@@ -356,7 +420,8 @@ away. The owner can do the rest later, even the next day.
 7. Tap **Merge**. You should see a message that starts with **Merged**.
 8. The guest's phone now shows their old drinks too. Ask them to set a PIN: **My tab**, **Tab**, **Set PIN**.
 
-Get the direction right. The old tab is deleted, and a merge can not be undone.
+Get the direction right. The old tab is deleted, and a merge can not be undone. Drinks the guest created or looked up with
+**Find** do not move along. Only what they ordered does.
 
 If the old phone was **lost or stolen**, read
 [the guest lost their phone](08-when-something-goes-wrong.md#a-guest-lost-their-phone) first, because a merge has a catch
@@ -364,7 +429,11 @@ there.
 
 ### They typed the wrong PIN too often, can not sign in, or can not order
 
-See [chapter 8](08-when-something-goes-wrong.md).
+- Wrong PIN: the message on their phone says how long it is locked. For one tab that is an hour. If it says **Too many wrong
+  PINs from this network**, PINs are off on the house Wi-Fi for up to a day. The steps are in
+  [chapter 8](08-when-something-goes-wrong.md#a-guest-is-locked-out-of-their-tab).
+- [They can not sign in](08-when-something-goes-wrong.md#a-guest-cant-sign-in).
+- [They can not order](08-when-something-goes-wrong.md#a-guest-cant-order).
 
 ## Close the bar
 
@@ -374,7 +443,8 @@ See [chapter 8](08-when-something-goes-wrong.md).
 2. Tap **Bar**, then **Close the bar**.
 3. If no drinks are open, a box asks **Close the bar?** Tap **Close the bar**.
 4. If drinks are still open, the box tells you how many and gives you three buttons:
-   - **Complete all and close** - they were made and drunk. They go into the guests' history as enjoyed.
+   - **Complete all and close** - they were made and drunk. They go into the guests' history as enjoyed. This also counts
+     drinks nobody started, and takes their pours off your bottles.
    - **Cancel all and close** - they were never made. Guests see **Bar closed**.
    - **Keep the bar open** - go back and finish them.
 
@@ -391,7 +461,8 @@ If you open the bar again later the same night, that counts as a new night. The 
 
 1. On the queue, tap **Bar**, then **Sign out**.
 2. If it asks **Also forget your tab on this phone?**, someone ordered from this iPad. Tap **Forget my tab**, unless it is
-   your own tab and you want to keep it there.
+   your own tab and you want to keep it there. The box says if the tab has a PIN. Without a PIN the tab can't be opened
+   again after you forget it.
 3. You should see **Signed out.** and then **Bar staff only**.
 4. Set Auto-Lock back to what it was in the iPad's settings, and lock the iPad.
 
@@ -405,7 +476,7 @@ selection.
 **Start of the night** (`https://streeter.cc/queue/`, staff password)
 
 1. Plug in, volume up, Auto-Lock on Never.
-2. Sign in, then **Tap to start the queue**.
+2. Sign in early, the bar's phones too, and stay signed in. Then **Tap to start the queue**.
 3. **Bar**, then **Test chime**.
 4. Party tonight? Owner switches it on at `https://streeter.cc/parties/`.
 5. **Open the bar**.
@@ -423,9 +494,9 @@ selection.
 | I want to | Tap |
 | --- | --- |
 | Move a whole round at once | **Start all**, **All ready**, **All picked up** (with the number of drinks) |
-| Fix a wrong tap | **Undo** at the bottom, within 10 seconds |
+| Fix a wrong tap | **Undo** at the bottom left, within 10 seconds |
 | Go one step back | **More**, **Back to new** or **Back to making** |
-| Bring back a finished drink | **Finished tonight**, **Reopen**, within 10 minutes and before you close the bar |
+| Bring back a finished drink | **Reopen** at the bottom of its ticket. Whole round done? **Finished tonight**, **Reopen**. Within 10 minutes and before you close the bar |
 | Ask about a custom drink | **More**, **Ask the guest** |
 | Write down what a custom was | **More**, **What I made** |
 | Say no, with a reason | **More**, **Decline** |
@@ -438,6 +509,8 @@ selection.
 | Put away the last-pour line | **Got it** |
 
 **Always read the red "Avoid:" line, and look for "No alcohol", before you pour.**
+
+**The queue always has every round, even when the phone stays quiet.**
 
 **The word at the top right:** **Live** or **Polling** is fine. **Reconnecting** or **Offline**: tap **Retry now** and
 check the Wi-Fi.
@@ -452,9 +525,12 @@ check the Wi-Fi.
 ## Not tried yet
 
 These were tested with automated checks and in browsers on a computer, but never on the live site or a real device, as far
-as the records show:
+as the records show. As of {{DEPLOY_DATE}}:
 
 - Working the queue signed in on the live site, from opening to closing the bar.
+- The queue in the real Safari browser, and on a real iPad held upright or sideways. That includes the place of the **Undo**
+  bar.
+- The phone alerts in a real rush. Holding alerts back was only tested on a computer.
 - The chime on a real iPad. It is built to sound with the silent switch on, and it may stop music that plays from the same
   iPad.
 - The iPad staying awake by itself. This is why the guide says to set Auto-Lock to Never. One of the project's own notes

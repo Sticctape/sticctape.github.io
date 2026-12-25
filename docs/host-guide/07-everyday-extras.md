@@ -46,7 +46,8 @@ Good to know:
 - There is no off switch. To hide the spot, remove the drink under **On the home page**. If an earlier drink started less than seven days ago, that one can come back, so remove it too.
 - The badge "Out of stock" is for you. Guests still see the drink on the home page.
 - Guests get **Add to round** on that card only when they are signed in, the bar is open, and the drink is on tonight's menu and not 86'd.
-- A home page that is already open keeps the old drink until it is reloaded.
+- A home page that is already open keeps the old drink of the week until it is reloaded. Tonight's menu on that page does follow by itself when you switch a party on or off.
+- If you tap **Sign out** with a drink half filled in, a box asks "Sign out without saving?" Tap **Keep editing** to go back.
 
 ## Best next bottle
 
@@ -65,6 +66,8 @@ This page tells you which bottle opens up the most new drinks, given what is on 
 4. The first row is already open. Tap another row to open it. It lists the drinks you would gain. "Make first" is something you have to prepare, like a syrup. "Pick up" is something from the grocery store.
 5. To buy it, tap **Add (the bottle) to the shopping list**. The button turns into a link that says the bottle is on the shopping list.
 6. Never want it? Tap **Stop suggesting (the bottle)**. That counts for the list you are looking at, **Our recipes** or **The bar books**. If the bottle also turns up in the other one, stop it there too. To undo it, open **Not suggested** at the bottom and tap **Suggest again**.
+
+The first time you open the page it can take a while. The page waits up to 45 seconds for the answer. If it says "Still reading (a number) of our recipes, so some counts may be a little low. Open this page again in a moment.", the site has not gone through all your recipes yet. Wait a minute and reload the page before you go shopping by the numbers.
 
 You can narrow the list:
 
@@ -101,6 +104,8 @@ Good to know:
 - The page goes by what Bar Assistant says is in stock, not by how full the bottles are. A change there takes about two minutes to show.
 - Don't add the numbers for your recipes and the books together. Some drinks are in both.
 - **Next three** is a good order to buy in. It is not a promise that no better three exist.
+- In **Best pair**, the bottle that already helps by itself is named first.
+- **The bar books** can suggest blanco tequila since {{DEPLOY_DATE}}. It never did before. Lime cordial counts as soon as you own it.
 
 ## Find and create a drink
 
@@ -114,7 +119,7 @@ Good to know:
 2. Type what you're after under **What are you in the mood for?**, or tap one of the ideas and change it.
 3. Leave **Only drinks we can make tonight** on to stick to what is on the shelf.
 4. Tap **Find it**.
-5. Wait. The page says "Usually 30 to 90 seconds". You can leave it and come back. The page also says the result will be under "Your creations". For **Find** that is not right: look under **Your searches**, at the bottom of the **Find** page.
+5. Wait. The page says "Usually 30 to 90 seconds. You can leave this page; it will be under Your searches." That list is at the bottom of the **Find** page.
 6. You get one to three recipes, just as they are printed, with the book they come from. Earlier ones stay under **Your searches** too.
 
 ### Create a new drink
@@ -131,10 +136,29 @@ Good to know:
 
 - "In line" with a number means others are ahead of you. The server works on one drink at a time.
 - To keep **Your creations** and **Your searches** past this sign-in, start a tab under **My tab** before you begin. Or write down a recipe you want to keep.
-- There is a daily limit for guests, friends and bar staff, and each of them can start at most four a minute. The limit per minute doesn't apply to the owner.
+- There is a limit per 24 hours. In the code it is 3 creations and 9 finds for a guest, 10 and 30 for a friend, 20 and 60 for bar staff, and none for the owner. The server can be set to other numbers, and that was not looked up. Everyone except the owner can start at most four a minute.
+- Guests who have not had a drink from the bar yet share their tries, see [New guests share their tries](#new-guests-share-their-tries).
 - The owner sees an extra **Model** box. The choices marked "paid, capped" cost real money, up to a daily and a monthly limit. Leave it on the default if you're not sure.
 - "The bar is having trouble right now. Try again shortly." means the home server that does this is not answering. The menu and ordering keep working without it.
 - A created drink is a suggestion from a computer. Read it before you pour, and taste it before you serve it.
+
+### New guests share their tries
+
+Opening a tab costs nothing, so somebody could open one after the other and keep the creator busy all night. That is why guests the bar has not served yet draw from one shared pot. A guest counts as served once you or your staff marked one of their drinks **Ready**. From then on they have their own tries.
+
+- The pot holds 8 creations in any 10 minutes, and a find counts as half a creation. In 24 hours it is 40 creations and 120 finds.
+- When the pot is empty for the moment, the guest sees "The creator is busy with new guests. Try again in a few minutes. Once the bar has made you a drink, you get your own tries."
+- When it is empty for the day, they see "New guests have used up today's tries. Once the bar has made you a drink, you get your own."
+- To help one guest right away, mark their first drink **Ready** on the queue.
+- Drinks that only finish because the bar closes don't count, also not with **Complete all and close**. Friends, bar staff and the owner are never in the pot.
+
+### No alcohol, allergies and strong drinks
+
+- **Ask Create for a drink without alcohol** and you get one with a few dashes of bitters at most. If it can't do that in three drafts, there is no drink, and the page says "That one did not come together". Word it differently and try again.
+- **One wish per request.** "My wife wants a mocktail but I want an old fashioned" is read as one drink without alcohol. And if somebody says it in an unusual way, a normal drink can still come out. So read the recipe before you hand it to a person who doesn't drink.
+- **Allergies are a help, not a guarantee.** Create looks out for "no nuts", "no dairy", "no egg", "no gluten" and the like, also in the garnish. But it only reads names. It doesn't know what is really in a bottle or what else was on the cutting board. Read the recipe and the label yourself, every time.
+- **Find checks neither.** It shows what the book prints, whatever the guest wrote about allergies or alcohol.
+- One glass holds about three standard drinks at most in a created drink. A normal strong classic, like an Old Fashioned at a full pour, is fine.
 
 ## The review board
 
@@ -180,6 +204,7 @@ Good to know:
 - For a night that ran past midnight, use **CSV for this night**. Picking one date would cut it in half.
 - The times in the file are in UTC. That is five hours ahead of Detroit in winter and four in summer.
 - The file has your guests' names in it. Keep it to yourself.
+- When you sign out, the page takes the names off the screen too.
 - To get back to the site, tap the logo at the top left.
 
 ## Tabs
@@ -197,12 +222,12 @@ To merge two tabs:
 
 1. Find the tab that should disappear and tap **Merge** next to it.
 2. In the box, search for the tab that should stay, and tap it.
-3. Tap **Merge**. All rounds, history and phones move over, and the first tab is deleted. Its code and PIN stop working, and drinks created or looked up on it no longer show under **Your creations** and **Your searches**.
+3. Tap **Merge**. All rounds, history and phones move over, and the first tab is deleted. Its code and PIN stop working. Drinks created or looked up on it stay with the old tab, so they no longer show under **Your creations** and **Your searches**.
 
 Good to know:
 
 - You can't see or reset a guest's PIN. If they are still on their tab on a phone, they can change it there under **My tab**. If not, let them start a new tab and merge the old one into it.
-- After five wrong PINs, nobody can open that tab on another phone for an hour. Phones already on it keep working. Waiting is the only fix, apart from starting a new tab. If several tabs say it at once, it is the longer lock, which can last up to a day. See [chapter 8](08-when-something-goes-wrong.md#a-guest-is-locked-out-of-their-tab).
+- After five wrong PINs for a tab, the phone that typed them can't open that tab for an hour. Other phones still can, until ten wrong PINs came in from everybody together. Phones already on the tab keep working. There is also a lock for the whole house that can last up to a day. The message on the phone says which one it is. See [chapter 8](08-when-something-goes-wrong.md#a-guest-is-locked-out-of-their-tab).
 - A ban is for one tab. Someone who starts a new tab can order again.
 
 ## Look through the library
@@ -243,6 +268,7 @@ This is what guests can do on their own page, so you can help when they ask.
 
 1. Sign in, open the account menu and tap **My tab**.
 2. Pick one of the three parts: **Now** shows drinks on the way, **History** shows every night before, and **Tab** has the settings.
+3. Leave the page open. It updates by itself, also when you open or close the bar, and it chimes when a drink is ready.
 
 What the buttons in **History** do:
 
@@ -259,6 +285,21 @@ What they can do under **Tab**:
 - Set a PIN with **Set PIN**. Once there is one, the buttons are **Change PIN** and **Remove PIN**.
 - Open another tab on this phone with **Switch to another tab**. That needs the other tab's code and PIN. The tab that was open before leaves this phone, so it needs a PIN too if they want to come back to it.
 - Take the tab off the phone with **Forget this phone**. They have to tap it twice. Without a PIN they can't open that tab again themselves. You can still merge it into a new one, see [Tabs](#tabs).
+
+**Alerts with the page closed.** On most phones **Turn on alerts** is all it takes. An iPhone shows this instead: "Keep this page open: it chimes when your drink is ready. For a buzz with the page closed, set a PIN under Tab, add this site to your Home Screen, then sign in there and open your tab with its code and PIN." Nobody has tried that on a real iPhone yet.
+
+**Changing a drink.** When a guest taps **Make it yours**, the site asks the bar what is still on offer. If you just switched it off or a bottle ran out, they see "(The drink) can't be changed right now. You can still add it as it is."
+
+### Signing out with a tab on the phone
+
+Handy when a phone is shared, or when a guest borrowed yours.
+
+1. Open the account menu and tap **Sign out**.
+2. If there is a tab on this phone, a box asks "Also forget your tab on this phone?" It also says if the tab has a PIN. Without one the guest can't open it again.
+3. Tap **Forget my tab** to take the tab off this phone, or **Keep it here** to leave it for the next sign-in.
+4. The drinks and the name disappear from the page either way.
+
+For a phone that goes to somebody else, pick **Forget my tab**.
 
 ## Guest thumbs
 
@@ -278,6 +319,8 @@ Good to know:
 
 - If a guest had the same drink twice, the thumb on the latest one counts.
 - Thumbs from a banned tab don't count.
+- If a drink drops below three thumbs, for example because you deleted or banned the tabs they came from, the nightly job takes its "Guests" rating away again.
+- If you rename a drink in Bar Assistant, its guest rating starts over.
 - A custom drink only counts if you told the queue what you made and it matched one of your recipes. See [Run the night](02-run-the-night.md).
 - Nothing warns you if the nightly job fails.
 
@@ -304,10 +347,12 @@ Good to know:
 ## Not tried yet
 
 - None of the owner pages in this chapter were used on the live site by the people who built them, and none on a real phone. They were tested on practice copies.
-- There is no record of **My tab** or the library being tried on a real phone.
+- There is no record of **My tab**, signing out with a tab, or the library being tried on a real phone.
+- The changes to **Create** and **Find** from {{DEPLOY_DATE}} were tested with made-up answers, not with the real model on the live server. Make one drink, one drink without alcohol and one search yourself before you count on them at a party.
+- The shared pot for new guests was tested on a computer, never with a house full of people.
 - A shared drink link was not sent through a real chat app.
-- The first nightly run that turns real thumbs into ratings had not happened yet when this was written (2026-12-24). It is due on 2026-12-25 at 5:43 AM Detroit time (10:43 UTC). To check it, look in Bar Assistant for ratings by "Guests" on drinks with thumbs from three or more guests.
+- The first nightly run that turns real thumbs into ratings was set for 2026-12-25 at 5:43 AM Detroit time (10:43 UTC). Nobody had checked it when this was written. To check it, look in Bar Assistant for ratings by "Guests" on drinks with thumbs from three or more guests.
 - Spotify was never connected for real. That it needs Premium, and your account on the app's user list, comes from the site's own notes and was not checked with Spotify.
-- The daily limits for creating and finding drinks were not looked up on the server.
+- The limits per 24 hours for creating and finding drinks come from the code. The settings on the server were not looked up.
 
 Next: [When something goes wrong](08-when-something-goes-wrong.md)

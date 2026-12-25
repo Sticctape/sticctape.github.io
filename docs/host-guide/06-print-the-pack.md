@@ -93,6 +93,8 @@ Notes you may see above **Print**:
 
 | Note | What to do |
 |---|---|
+| "Print it, then fold it in half along the marks so both sides face out." | There whenever the menu fits on the tent. It is steps 7 to 9 in short. |
+| "This party is hidden, so the code opens nothing until you switch the party on or let guests preview it." | Only the owner sees this. The tent is fine to print. See [Which menu does the code open?](#which-menu-does-the-code-open) |
 | "Half a page is too small for everything on this menu, so the descriptions are left off." | Nothing. It already made room. It may also say "descriptions and ingredients". |
 | "This menu is too long for half a page. Use the menu card instead." | Print the menu card and put QR cards on the tables. |
 
@@ -116,9 +118,9 @@ Then print as many as you need.
 | **Tonight's menu** | Whatever menu is on when somebody scans it | Yes, for any night. If a party is on while you print, the card carries that party's name and look, though. |
 | A party by name | That party's own menu | Only for that party |
 
-A party that is hidden shows nothing to guests until you switch it on or let them preview it. On the QR cards, the owner sees this above **Print**: "This party is hidden, so the code opens nothing until you switch the party on or let guests preview it." The cards are fine. They start working when you switch the party on. When you switch a hidden party off again, its cards go back to "This party menu isn't up".
+A party that is hidden shows nothing to guests until you switch it on or let them preview it. On the table tent and the QR cards, the owner sees this above **Print**: "This party is hidden, so the code opens nothing until you switch the party on or let guests preview it." The paper is fine. The codes start working when you switch the party on. When you switch a hidden party off again, they go back to "This party menu isn't up".
 
-All of this goes for the code and the password on the table tent too. The tent doesn't show the warning about a hidden party.
+All of this goes for the table tent as well, the password included.
 
 ### The guest password on the cards
 

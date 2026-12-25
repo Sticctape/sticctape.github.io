@@ -9,7 +9,7 @@ look at the switches once before the party, and again right after you switch a p
 You need: a phone signed in with any of the site's passwords (the guest password is fine), and the bar has to be open.
 Open: [streeter.cc/menu/](https://streeter.cc/menu/)
 
-1. Find a drink and tap **Make it yours**, next to **Add to round**. A sheet opens with the drink's name at the top.
+1. Find a drink and tap **Make it yours**, next to **Add to round**. The site asks the bar what is allowed right now, which can take a second or two. Then a sheet opens with the drink's name at the top.
 2. Pick what to change. There are up to three groups, and you can pick one thing in each:
    - **Sweetness**: "As made" or "Less sweet"
    - **Strength**: "Lighter", "As made" or "Stronger"
@@ -23,7 +23,9 @@ Open: [streeter.cc/menu/](https://streeter.cc/menu/)
 - A group only shows when it makes sense. "Less sweet" needs something sweet in the recipe. An alcohol-free drink never gets strength or a swap.
 - No **Make it yours** button? Then the guest isn't signed in, the bar is closed, the drink is out tonight, there is nothing to change on it, or you switched it off.
 - Custom requests don't have it. The guest writes what they want instead.
-- If a bottle runs out or you flip a switch while a guest is still choosing, nothing gets sent. The guest sees "... can't be changed like that anymore. The bar may have just run out of something." and a button **Drop that change and send**.
+- If the button is there but nothing can be changed anymore, the guest sees "... can't be changed right now. You can still add it as it is."
+- A round holds up to 6 drinks. With 6 in it, the guest sees "A round is up to 6 drinks. Send this one, then start another." and their round opens.
+- If a bottle runs out or you flip a switch while a guest is still choosing, nothing gets sent. The guest sees "... can't be changed like that anymore. The bar may have just run out of something." and a button **Drop that change and send**. **Change it** in the round then only shows what is left.
 
 ## What the bartender sees
 
@@ -50,6 +52,8 @@ Open: [streeter.cc/options/](https://streeter.cc/options/), or sign in, tap **Ow
 3. At the bottom is **Bottles to swap in**, grouped by kind. Turn off every bottle you don't want poured into someone's sour. You can do this any time, also before the party is switched on.
 4. Every switch saves the moment you flip it. After you flip a bottle, the drinks above update, so you can see what each one offers now. If saving fails, the switch jumps back and a message says why.
 
+If Bar Assistant has the same bottle twice, with the same words in another order, switching one off switches off both. You can turn the other one back on by itself. From then on each of the two has its own switch.
+
 ### Which switch wins
 
 A change is only offered when every switch in its way is on.
@@ -71,8 +75,8 @@ Go through the list before the party and turn off what you want to keep back.
 
 - A drink that says "Nothing to change on this one." has no switch.
 - A drink keeps its switch. If it comes back on another menu or a party menu, it is still set the way you left it.
-- Your switches count right away for new orders. A guest who already has the menu open keeps the old buttons until they reload the page, but the bar still refuses a change you switched off.
-- When you change what is in stock in Bar Assistant, it can take about five minutes to show here. A linked bottle you set to **Empty** on the Bottles page drops out right away, unless there is a spare or a second bottle of it.
+- Your switches count right away for new orders. **Make it yours** asks the bar when a guest taps it, so they see what is allowed now, even on a menu they opened an hour ago. If the bar doesn't answer within a second or two, they get what the page already had. The bar still refuses a change you switched off.
+- When you change what is in stock in Bar Assistant, it can take about five minutes to show here. A linked bottle you set to **Empty** on the Bottles page drops out right away, unless there is a spare or a second bottle of it. If Bar Assistant has it twice under two names, both drop out.
 
 ## How the ten swaps are picked
 
@@ -108,15 +112,15 @@ Open: [streeter.cc/options/](https://streeter.cc/options/)
 
 1. Turn off **Guests can change their drinks**. The list of drinks goes dim. That is all.
 2. Guests can still order every drink the normal way, and drinks already in the queue keep their labels. Make those as asked.
-3. A guest who still had **Make it yours** open gets the message from above when they send, and can tap **Drop that change and send**.
+3. A guest who still had **Make it yours** open, or has a changed drink in their round, sees "... can't be changed like that anymore. Changes are switched off right now." when they send. They tap **Drop that change and send** and get the drink the normal way.
 4. To bring it back, turn the switch on again. All drinks and bottles are the way you left them.
 
 ## Not tried yet
 
-These parts were built and tested with made-up data. As of 2026-12-24:
+These parts were built and tested with made-up data. As of {{DEPLOY_DATE}}:
 
 - Nobody has ordered a changed drink on the live site, or flipped a switch on the live Drink options page. Do one practice round before the party: open the bar, order something with a change, look at the ticket, then cancel the drink (**More**, then **Cancel drink**) and close the bar again (**Bar**, then **Close the bar**).
-- None of it was tried on a real iPhone or iPad.
+- None of it was tried on a real iPhone or iPad, or in the real Safari browser.
 - The list of real bottles under **Bottles to swap in** was not checked against the real shelf. Look for bottles that are missing or under the wrong kind.
 - The alert with changes in it was not checked on a real phone.
 - The limits (ten bottles, two of a kind) are defaults the owner hasn't confirmed yet. Changing them takes a small code change.

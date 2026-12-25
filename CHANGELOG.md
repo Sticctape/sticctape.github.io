@@ -7,18 +7,57 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 - **Dates are UTC and mean the day a change went live.** Michigan is five hours behind in winter, so something dated
   2026-12-21 may have landed here on the evening of the 20th.
-- **Changes are grouped by day, not by version number.** Everything from 2026-12-19 to 2026-12-24 is one release, "Streeters, December 2026". The
-  readable version is in the [release notes](docs/release-notes/december-2026.md). Tag: added when the release is complete.
+- **Changes are grouped by day, not by version number.** Everything from 2026-12-19 to {{DEPLOY_DATE}} is one release, "Streeters, December 2026". The
+  readable version is in the [release notes](docs/release-notes/december-2026.md). Tag: `{{RELEASE_TAG}}`.
 - **"Needs" at the end of a line** names the API change that has to be live first. A D1 migration is a database change.
-- **Not in here, because they were still open on 2026-12-24:** pull request 20 (removes the old Worker code), pull request 27
-  (a kiosk tablet for guests), pull request 29 (tests ordering end to end on every pull request) and pull request 30 (says how
-  long a PIN lock really lasts).
+- **Not in here, because they are still open:** pull request 20 (removes the old Worker code) and pull request 27 (a kiosk
+  tablet for guests). Neither is part of this release.
 - The hand-written site from before 2026-12-19 is kept under the tag
   [legacy-pages-2026-12](https://github.com/Sticctape/sticctape.github.io/tree/legacy-pages-2026-12). Its history is not listed.
 
 ## [Unreleased]
 
 Empty. Nothing is waiting to go live.
+
+## {{DEPLOY_DATE}}
+
+The last step of the release. It went live at {{SITE_TIME}} as version `{{SITE_VERSION}}`. To go back, the version before it is
+`0a167a05`.
+
+### Added
+
+- **Ordering is tested from the guest's phone to the bar's queue on every pull request.** A real browser uses the built site together with the real API, with stand-ins for Bar Assistant, the creator, ntfy and Spotify. `npm run e2e` runs the same tests by hand. Tests only, nothing was deployed for it. ([#29](https://github.com/Sticctape/sticctape.github.io/pull/29)) API half: [InventoryAPI 27](https://github.com/Sticctape/InventoryAPI/pull/27).
+- **Reopen, right on the ticket.** A drink that was finished by mistake can be brought back on its ticket for 10 minutes, also while the rest of the round is still open. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Sign out asks first.** On Party menus, Bottles and Drink of the week it asks before it throws away unsaved changes. If the owner's sign-in runs out, or somebody else signs in, the form is kept and comes back for the owner. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Shopping list: pick the section** while adding something by hand. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Table tents warn when the party is still hidden,** as the QR cards already did. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+
+### Changed
+
+- **Nothing hangs on "Sending..." for minutes.** Requests now have a time limit: 15 seconds, 60 for photos, a new party, a new bottle and starting Create or Find, 45 for Best next bottle. Only the stats CSV download has none. A round that got no answer stays on the phone with a **Try again** button, and a retry never orders twice. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **The Undo bar on the queue moved to the bottom left on an iPad,** so it no longer covers Start and Ready. It waits a moment before it takes a tap, so a quick second tap can't undo the last drink. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Buttons on a ticket pause for about a second when another device changes it,** so a tap can't land on the wrong step. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **"Make it yours" shows what a drink offers right now,** also on a phone that has had the menu open for hours. It says that the round is full before you pick anything. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **The home page and My tab follow the bar.** The home page follows a party that is switched on or off while it is open, and My tab follows the bar when it opens or closes. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32)) Goes with [InventoryAPI 30](https://github.com/Sticctape/InventoryAPI/pull/30), which keeps the bar status working when Bar Assistant is down.
+- **Best next bottle says when some recipes are still being read,** so a low count doesn't look final. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32)) Needs [InventoryAPI 30](https://github.com/Sticctape/InventoryAPI/pull/30).
+- **Honest words about alerts.** "We will buzz this phone" only shows on phones that can be buzzed, and iPhones get the steps for it. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **A refused round says why.** It names the drinks that ran out, not their web address, and says when drink changes are switched off. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **The Parties page says "The date has passed" from 6 AM,** not from midnight. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Create, Find and Review are no longer in the sitemap.** ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+
+### Fixed
+
+- **A locked PIN says how long the lock lasts.** The page always said to wait an hour, even when it could be a day. It now shows the message from the API. If the sign-in has ended by then, it says to sign in again. ([#30](https://github.com/Sticctape/sticctape.github.io/pull/30)) Goes with [InventoryAPI 28](https://github.com/Sticctape/InventoryAPI/pull/28) with D1 migration 0016, which has the new wording.
+- **Signing out on a shared phone really clears the last guest's drinks from the page.** The box also says when a tab has no PIN and can't be opened again. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Typing a name in the round.** The "For" box no longer scrambles what you type when the page updates, an open note stays open, and a change made in a second browser tab shows up in the first. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Signing in says so when the browser refuses to store anything,** where it used to fail without a word. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Long names stay on the screen, the header fits on an upright iPad,** and "London Fog" no longer looks like it starts with a pound sign. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **The box behind "More" on a queue ticket** no longer gets stuck with dead buttons. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Saving a bottle** no longer brings back a spare that was opened, or drops one that was bought, while the form was open. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **The shopping list after a lost connection.** It catches up by itself, says when a purchase did go through, counts a second "Only got 1", and puts a "keep on hand" number back when it could not be saved. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Drink options:** a bottle that is in Bar Assistant twice shows the same switch under both names right away. A hint on the Bottles page says that the shelf switch doesn't change the swaps. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32)) Needs [InventoryAPI 30](https://github.com/Sticctape/InventoryAPI/pull/30).
+- **Drink pages** no longer fail when a description is cut in the middle of an emoji, and stay quick while the bar's server hangs. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
+- **Find says that its results are under "Your searches",** which is where they are. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
 
 ## 2026-12-24
 

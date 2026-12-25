@@ -14,13 +14,13 @@ site, plus one small Worker for link previews. Every drink, tonight's menu and t
 
 | Page | What it does |
 | --- | --- |
-| `/` | Hero, live open / closed status, the drink of the week when one is running, tonight's menu preview, how ordering works, About |
+| `/` | Hero, live open / closed status, the drink of the week when one is running, tonight's menu preview (follows a party being switched on or off), how ordering works, About |
 | `/menu/` | Tonight's menu by category, with Add to round buttons for signed-in guests while the bar is open. `?m=<party>` opens one party's menu |
 | `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
 | `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec and a "Make a batch" calculator |
 | `/shelf/` | The bottles behind the bar, with photos, grouped by spirit. Public; no prices, levels or notes |
-| `/find/` | Describe a mood, get one to three recipes straight from the bar books, with book and page. Signed-in people; party guests need a tab |
-| `/create/` | Describe a drink and the creator builds a new one on a book recipe. Signed-in people; party guests need a tab |
+| `/find/` | Describe a mood, get one to three recipes straight from the bar books, with book and page. Signed-in people; party guests need a tab, and share their tries until the bar has served them |
+| `/create/` | Describe a drink and the creator builds a new one on a book recipe. Signed-in people; same rule for party guests as `/find/` |
 | `/creations/` | Created drinks the owner approved. Public sees ingredient names; friends, staff and owner see the full spec |
 | `/orders/` | My tab: drinks on the way, every night before, tab settings. Updates every 5 s while a drink is on the way (30 s otherwise), alerts when a drink is Ready |
 | `/tab/receipt/` | A joke receipt for one night or the whole tab, to print or share. Nothing to pay |
@@ -87,7 +87,7 @@ route `streeter.cc/api/v2/*`, so both live on one domain.
 4. Check home, menu, library, a cocktail, sign in, the queue. `npm run smoke` checks the live link previews. It only reads.
 5. Rollback: `npx wrangler rollback` goes back to an earlier version of this Worker. Taking the route out no longer brings
    the old site back: `main` holds the new one, and GitHub Pages only serves the `pages-redirect` branch, a page that
-   sends people to streeter.cc.
+   sends people to streeter.cc. Nobody has tried a rollback of this Worker for real.
 
 `public/_headers` adds security headers and long caching for hashed files; `public/_redirects` sends the old
 `*.html` URLs to their new homes. `public/CNAME` is left over from GitHub Pages.
@@ -103,7 +103,7 @@ address that runs the Worker (`run_worker_first` in `wrangler.toml`); the rest o
 - **It asks streeter-api** through the `API` service binding, without a login, and remembers the answer for 10 minutes
   (5 for a drink it doesn't know, 1 when the lookup failed).
 - **If anything goes wrong** (unknown drink, API down, no answer in 2 seconds) the page is served exactly as it was built,
-  with the generic picture.
+  with the generic picture. A slow answer still gets up to 10 seconds to arrive, so the next request has it.
 - **Chat apps remember previews** too. To see a change right away, add something to the address, like `&v=2`.
 - **To switch it off,** delete `run_worker_first` and deploy.
 
@@ -133,6 +133,8 @@ page that prints. No API of its own: it reads `/menu` or `/parties/<slug>/menu`.
   description (the party's blurb, else the start of Bar Assistant's). So anything typed in a description can end up on
   paper. The owner's copy of a menu has amounts in it, so never render a guest card from the menu itself.
 - **The guest password** is typed in on the page and lives in a variable. Don't store it, send it or put it in a URL.
+- **Notes above Print** come from each sheet's draw function. The tent and the QR cards share `codeNotes()`, which tells the
+  owner when the picked party is still hidden and the code opens nothing yet.
 - **Looks on paper** are the `pk-<theme>` classes in `src/styles/print.css` and the line art in `src/lib/print-art.ts`. A
   new party look needs an entry in both. Art is SVG because printers drop CSS backgrounds.
 - **Prep math** is in `src/lib/prep.ts`, on top of `planBatch`: ounces are added across drinks before rounding to bottles.
@@ -156,7 +158,9 @@ wine or bitters we had no record of becomes a new bottle, hidden from `/shelf/` 
 switched on. Best next bottle has an Add button on every suggestion.
 
 A tap sends an id that is reused when it has to be sent again (`taps` in `src/scripts/shopping.ts`), so bad store wifi can't buy
-a bottle twice. Section names are `SECTIONS` in `src/lib/shopping.ts`; the ids are in streeter-api's `src/shopping.ts`.
+a bottle twice. If the answer got lost but the tap did arrive, the list catches up and says so. Adding by hand has a **Section**
+picker; "Pick for me" sorts by name, and a brand alone ("Cointreau") ends up under Mixers, without a bottle record. Section names
+are `SECTIONS` in `src/lib/shopping.ts`; the ids are in streeter-api's `src/shopping.ts`.
 
 ## Party QR codes
 
@@ -168,15 +172,20 @@ types the party password once and can order all night (8 hour session). Never pu
 
 - `src/lib/api.ts`: every API call goes through it (only the stats CSV download in `src/lib/pos-api.ts` doesn't). Handles
   network errors, 401 (signs out and asks to sign in again), 429 (rate limited) and server errors with friendly messages.
-- `src/lib/session.ts`: the token and role in `localStorage`.
+  A call gives up after 15 seconds. Photos, a new party, a new bottle and starting Create or Find get 60, Best next bottle 45.
+- `src/lib/session.ts`: the token and role in `localStorage`. `src/lib/signout.ts`: every Sign out button. It asks about the tab
+  on this phone, and `guardForm()` keeps an owner page's unsaved form when the login runs out.
 - `src/lib/cart.ts` and `src/lib/cart-ui.ts`: the guest's round and its drawer. `src/lib/tab.ts`: My tab's data, polling
   and Ready alerts. `src/lib/pos-api.ts`: the calls behind both.
 - `src/lib/push.ts` and `public/sw.js`: Web Push alerts to the guest's phone. The service worker does not cache anything.
 - `src/lib/queue-feed.ts`: the bar queue's data source. A live WebSocket (`/api/v2/queue/ws`) with a 30 s poll as a
-  safety net. While the socket is down it polls `/queue` every 5 s and keeps trying to reconnect.
+  safety net. While the socket is down it polls `/queue` every 5 s and keeps trying to reconnect. `src/lib/queue-model.ts` has
+  the rules without the DOM, such as holding a ticket's buttons for a moment after another device changed it.
 - `src/lib/batch.ts`: batch math (scaling, water, bottle and fruit counts, warnings). No DOM and no API calls, so
   other pages can import `planBatch()`. It works from ingredient names, so add a word to its lists if something is
   sorted wrong. `src/lib/batch-ui.ts` draws it on the cocktail page.
+- Tests: `test/` has the unit tests (Vitest, no browser). The end-to-end tests live in `e2e/`: Playwright drives this site against
+  the real API from the InventoryAPI repository, with Bar Assistant, ntfy, Spotify and the creator faked.
 - Security: API data only reaches the page through `textContent` (never `innerHTML`); every page ships a strict
   Content Security Policy with no inline scripts (`security.csp` in `astro.config.mjs`).
 
@@ -185,6 +194,8 @@ types the party password once and can order all night (8 hour session). Never pu
 - Headings use GinAndTonic (`public/fonts/`). The bundled file is the **personal use** build: its digits are a
   licence stamp, so digits are excluded with `unicode-range` and fall back to a serif. Buy the commercial licence
   (Mans Greback) if the site ever becomes commercial, and drop in the full font to get its numbers back.
+- The heading font has a set of fancy letters (`ss01`) whose L reads like a pound sign. It is off everywhere except for the bar's
+  name on the receipt (`.receipt__brand`). Leave it that way: "London Fog" was hard to read with it.
 - Body text is Inter (self-hosted from `@fontsource-variable/inter`).
 - `mock/photos/` holds the old glass illustrations, recoloured for the dark theme (mock only; real photos come from
   Bar Assistant through the API); the mock serves them as

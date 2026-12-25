@@ -54,6 +54,8 @@ link the site can't tell which bottle a drink came from.
 5. Tap **Save**. You should see the message "Saved", and you are back at the list with "pours as ..." in the small print.
 6. Do the same for every bottle a recipe can use.
 
+If Bar Assistant has the same bottle twice, for example as "Vida Del Maguey" and "Del Maguey Vida", link the bottle to the one that guests are offered. That is the name you see in a drink's line under **Drink options**, in the list after "swap ... for". Swaps poured from the other one never count down.
+
 ### Step 3: check that nothing is left
 
 1. Turn on the switch **Needs a look** above the list. It shows only bottles that are not counted, not linked, or have a question waiting.
@@ -101,22 +103,27 @@ Open: [streeter.cc/bottles/](https://streeter.cc/bottles/)
 8. In **Pours as**, start typing and pick the ingredient. Without this, drinks won't come off the bottle.
 9. Fill in the rest if you want it: **Style (optional)**, **ABV % (optional)**, **Keep on hand** (see [chapter 4](04-shopping-list.md)), and under **Only you see this** the price, date, barcode and notes.
 10. Leave the switch **Show it on the public shelf page** on, or turn it off to keep the bottle to yourself.
-11. Tap **Add bottle**. You should land back on the list with the message "... is on the shelf".
+11. Tap **Add bottle**. You should land back on the list with the message "... is on the shelf". With a slow connection this can take up to a minute. Leave the page open until then.
 
 If something is missing, a red line above the button says what, for example "Pick what kind of bottle it is."
+
+If it says "We could not reach the bar. Check your connection and try again.", open the Bottles page in a second tab and look at the list before you tap **Add bottle** again. The bottle may be there already, and saving again would add it twice.
 
 ### Change, hide or delete a bottle
 
 1. In the list, tap the bottle's name or photo. The form opens.
 2. To change something, edit it and tap **Save**. You should see "Saved".
-3. To hide it from guests, turn off **Show it on the public shelf page** and tap **Save**. The list then says "not on the public shelf" under that bottle.
+3. To hide it from guests, turn off **Show it on the public shelf page** and tap **Save**. The list then says "not on the public shelf" under that bottle. This only hides it from the shelf page. Guests can still pick it as a swap in a drink. You switch that off under **Drink options**, see [chapter 5](05-drink-options.md#the-switches).
 4. To delete it, tap **Delete**, then **Delete** again in the box. This can't be undone. The photo, the notes, the level, the keep-on-hand number and the bottle's line on the shopping list all go too. For a bottle you just finished, don't delete it: tap **Empty** instead.
 
 ### Good to know
 
 - Photos can be JPEG, PNG or WebP. The site shrinks them on your device before sending. The photo is only sent when you save.
 - The form of an existing bottle has no "how full" field. You set the level with the five buttons on the list.
-- If you see "This bottle was changed somewhere else. Reload it and try again.", someone saved the same bottle on another device. The link next to it reloads the bottle and drops your changes.
+- If you see "This bottle was changed somewhere else. Reload it and try again.", someone saved the same bottle on another device, or your own save did go through and only the answer got lost. The link next to it reloads the bottle and drops your changes.
+- You can fix the brand or the notes of a bottle while the bar is running. Saving leaves the number of spares alone unless you changed that field yourself, so a spare that was opened or bought in the meantime still counts right.
+- If you correct **Size in ml**, the drinks already poured from that bottle are worked out again with the new size. It doesn't count as a recount.
+- If you sign out with unsaved changes, a box asks **Sign out without saving?** Tap **Keep editing** to go back and save. If the sign-in runs out while you type, sign in as owner again on the same page and save. Don't reload the page before that, or your changes are gone.
 
 ## Spares, and opening a new bottle
 
@@ -146,7 +153,7 @@ You need: the staff or owner password and the bar queue, at [streeter.cc/queue/]
 extra. This is what happens while you work the queue:
 
 1. You tap **Ready** on a drink (or **All 3 ready** for a whole round). The site looks up the recipe and takes its amounts off the bottles in the background. Nothing on the ticket shows this.
-2. If you tapped too early, tap **Undo** on the strip that appears for 10 seconds. Later than that, tap **More** on the drink, then **Back to making**. You get back exactly what the drink took. If the drink was already picked up, there is no **More** button anymore. Use [the steps below](#get-a-pour-back-after-the-drink-was-picked-up).
+2. If you tapped too early, tap **Undo** on the strip that appears for 10 seconds, at the bottom left on an iPad. Later than that, tap **More** on the drink, then **Back to making**. You get back exactly what the drink took. If the drink was already picked up, there is no **More** button anymore. Use [the steps below](#get-a-pour-back-after-the-drink-was-picked-up).
 3. For a custom request, tap **More**, then **What I made**, and pick a cocktail from the list. When it says "Linked to the bar recipe.", tap **Save**. Nothing counts until you do. That recipe is taken off once the drink is Ready, or right away if it already is. A name you made up yourself takes nothing off, because nobody knows what went in.
 4. When something you poured tonight is down to one 2 oz pour or less, a line appears at the top of the queue, like "Last pour of Campari." or "Rye should be empty." Tap **Got it** to hide it. It comes back when something else runs low.
 
@@ -155,11 +162,10 @@ extra. This is what happens while you work the queue:
 The site marks a drink as picked up by itself about 30 minutes after **Ready**, so this can happen without a tap. From
 the pickup you have 10 minutes, and the bar has to be open:
 
-1. Look at the ticket. If another drink of the same round is still open, finish that one first. Until then there is no button to reopen the picked-up one.
-2. Scroll to the bottom of the queue and tap **Finished tonight**.
-3. Find the drink and tap **Reopen**. It should be back in the queue as **Ready**.
-4. Tap **More** on it, then **Back to making**. Now the pour is back on the bottle.
-5. Making it after all? Tap **Ready** when it is done. If not, tap **More**, then **Cancel drink**, then **Cancel drink** again in the box that asks.
+1. Look at the ticket. If another drink of the same round is still open, the picked-up one has a small line at the bottom of the ticket, like "Negroni: Done". Tap **Reopen** next to it and go on with step 3.
+2. If the whole round is done, scroll to the bottom of the queue, tap **Finished tonight**, find the drink and tap **Reopen** there.
+3. The drink should be back in the queue as **Ready**. Tap **More** on it, then **Back to making**. Now the pour is back on the bottle.
+4. Making it after all? Tap **Ready** when it is done. If not, tap **More**, then **Cancel drink**, then **Cancel drink** again in the box that asks.
 
 Too late for that? Then the owner taps the right level for that bottle on the Bottles page.
 
@@ -174,7 +180,7 @@ Too late for that? Then the owner taps the right level for that bottle on the Bo
 - What you count by hand always wins. If you set a level after a drink was Ready, that drink no longer changes the bottle, not even with undo.
 - The "Last pour" line only shows for an ingredient when every bottle linked to it has been counted.
 - If a guest swapped the spirit, the pour comes off the bottle they picked. See [chapter 5](05-drink-options.md).
-- If the site can't read the recipe when you tap Ready, because the home server is down, it catches up by itself later. That works for drinks ordered in the last 24 hours.
+- If the site can't read the recipe when you tap Ready, because the home server is down, it catches up by itself later, about three drinks every five minutes. That works for drinks ordered in the last 24 hours, also for one you declined after it was Ready.
 
 ## Recount after a party
 
@@ -217,11 +223,11 @@ Assistant can't be reached, so this can't be changed right now." does linking ha
 
 ## Not tried yet
 
-These parts were built and tested with made-up data. Nobody has watched them happen for real as of 2026-12-24:
+These parts were built and tested with made-up data. Nobody has watched them happen for real as of {{DEPLOY_DATE}}:
 
 - Nobody has signed in as owner on the live site and tapped through the Bottles page or the Recount screen.
 - No real drink has been watched coming off a real bottle on the live site. That is why step 4 of the setup is there.
-- Nothing here was tried on a real iPhone or iPad. That includes adding a photo from an iPhone.
+- Nothing here was tried on a real iPhone or iPad, or in the real Safari browser. That includes adding a photo from an iPhone.
 - The questions about Bar Assistant stock were not tried against the real Bar Assistant.
 - The names of the two shelf buttons in Bar Assistant come from an older version of its page. They were not checked on the live one. In that version only an admin or moderator of the bar sees the bar shelf button.
 

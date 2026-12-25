@@ -3,10 +3,10 @@
 [Streeters](https://streeter.cc) is the site for one home cocktail bar: see what is on tonight, look through every drink the
 bar knows how to make, and order from your phone. Orders land in one queue made for an iPad behind the bar, and the
 drinks come live from the bar's own recipe book, Bar Assistant. The new site replaced the old hand-written one on
-2026-12-19, and most of what is below was added in the five days after that.
+2026-12-19, and most of what is below was added in the days after that.
 
-This page covers everything that was live on 2026-12-24 at 6:35 AM Detroit time (11:35 UTC). A second part, with later fixes,
-gets added when it goes live. Tag: added when the release is complete.
+This page covers the whole release, up to and including its last step on {{DEPLOY_DATE}}. What that step changed is in
+[its own part](#the-last-step) below. Tag: `{{RELEASE_TAG}}`.
 
 - Hosting? Start with the [host guide](../host-guide/README.md).
 - Want every single change? That is the [changelog](../../CHANGELOG.md).
@@ -51,13 +51,75 @@ gets added when it goes live. Tag: added when the release is complete.
 
 - The site is plain files on Cloudflare, plus one small piece of code for link previews. The API is separate, and Bar Assistant
   itself stays private. Photos that were already copied to Cloudflare keep showing when the homelab is off.
-- New-order alerts to the host's phone try the home connection first, then go direct, then retry for up to 30 minutes. An order
-  never waits for its alert.
+- New-order alerts to the host's phone try the home connection first, then go direct. If both fail, the round is named in a
+  later alert, for up to 6 hours. In a rush several rounds share one alert. An order never waits for its alert.
 - Guests' thumbs go to Bar Assistant once a night as one "Guests" rating per drink, once a drink has votes from three guests.
+  When fewer than three are left, the rating goes away again.
 - Bar Assistant, the orders database and the creator service are backed up every night, and a weekly check
   (first run due 2026-12-28) says when one of the home servers is behind on updates.
 - The two old Workers that ran the bar before this are switched off. They get deleted on 2027-01-02 if nothing comes up.
-- Every pull request on this repo now runs a type check, a build and the unit tests.
+- Every pull request on this repo now runs a type check, a build, the unit tests, and a set of browser tests that take an order
+  from the guest's phone to the bar's queue.
+
+## The last step
+
+Live since {{DEPLOY_DATE}}: the API at {{API_TIME}} (version `{{API_VERSION}}`), the site at {{SITE_TIME}} (version
+`{{SITE_VERSION}}`) and the creator service at {{CREATOR_TIME}}. There are hardly any new buttons in it. It fixes what a week of
+reviewing and trying to break things turned up, so that a full house on New Year's Eve doesn't trip over it.
+
+### What guests notice
+
+- **Ordering keeps working when the home server is down.** A freshly opened page used to lose its order buttons then.
+- **No more endless "Sending...".** After 15 seconds the phone says that it could not reach the bar and offers **Try again**. The
+  round is saved, and it is never sent twice.
+- **Typing a name for a drink** no longer gets scrambled while the page updates.
+- **"Make it yours" is up to date,** also on a phone that has had the menu open for hours.
+- **A shared phone is really clean after signing out.** The next guest no longer sees the last guest's drinks.
+- **Somebody else typing wrong PINs** no longer locks you out of your tab. If a PIN is locked, the message says for how long.
+- **Create and Find are better at their job.** Find looks through more recipes and finds more. A drink without alcohol now has a
+  few dashes of bitters in it at most. Allergies and "no ..." wishes in Create catch more, but that is **a help and not a
+  guarantee**: read the recipe and the label yourself.
+- **New guests share their tries on Create and Find** until the bar has made them a drink. After that they have their own.
+
+### What the host notices
+
+- **The phone slows down in a rush.** Rounds that didn't ring are named in the next alert, or in one called **More rounds
+  waiting**, normally within 5 minutes. Every round is on the queue right away, so work from the queue on a busy night.
+- **The queue is safer to tap.** The Undo bar no longer covers Start and Ready on an iPad, a finished drink can be reopened on its
+  ticket for 10 minutes, and buttons pause for a moment when another device changes the same ticket.
+- **Unsaved changes survive.** Signing out asks first on Party menus, Bottles and Drink of the week, and a sign-in that runs out no
+  longer empties the form.
+- **Small fixes on the owner pages:** the table tent warns when a party is still hidden, the shopping list lets you pick the
+  section and catches up after bad store Wi-Fi, saving a bottle no longer brings back a spare you opened, and Best next bottle
+  says when it has not read every recipe yet.
+- **Best next bottle can suggest blanco tequila** from the bar books, and lime cordial counts once you own it.
+
+### How to go back
+
+This is a job for a computer that is signed in to Cloudflare. Going back takes away what the
+site and the API brought in this part.
+
+1. In the folder of this repo, run `npx wrangler deployments list`. Look for the version id that starts with `0a167a05` and copy
+   the whole id.
+2. Run `npx wrangler rollback <the whole id>`. That puts the site back to the version from before.
+3. Do the same in the folder of [InventoryAPI](https://github.com/Sticctape/InventoryAPI), with the id that starts with
+   `0b77efd1`. That puts the API back.
+4. Leave D1 migration 0016 in place. The API from before runs fine with it.
+5. Open `https://streeter.cc`, sign in and look at the menu and the queue.
+
+The site and the API can go back one without the other. The creator service has its own way back, in the private runbook. **Nobody
+has tried a rollback for real.** Guest ratings that were removed because they had too few votes left do not come back by themselves.
+
+### What was tried, and what was not
+
+All of it was tested on a computer, in Chromium with phone and iPad screen sizes, with stand-ins for Bar Assistant, the creator,
+ntfy and Spotify. **Not tried by anyone when this was written:**
+
+- the live site while signed in
+- the real Safari browser, a real iPad or a real iPhone
+- a real rush on the phone alerts. A made-up New Year's Eve with 40 guests and 181 rounds went well on a computer.
+- going back with `wrangler rollback`
+- the changes to Create and Find with the real model on the live server
 
 ## Live since
 
@@ -83,6 +145,9 @@ Dates are UTC. In Detroit, Find went live on the evening of the 20th.
 | Make it yours and Drink options | 2026-12-23 | [25](https://github.com/Sticctape/sticctape.github.io/pull/25) |
 | A switch per bottle for swaps | 2026-12-24 | [28](https://github.com/Sticctape/sticctape.github.io/pull/28) |
 | Guests' thumbs sent to Bar Assistant | switched on 2026-12-24 | [InventoryAPI 19](https://github.com/Sticctape/InventoryAPI/pull/19) |
+| Clearer PIN messages, and limits against abuse | {{DEPLOY_DATE}} | [30](https://github.com/Sticctape/sticctape.github.io/pull/30), [InventoryAPI 28](https://github.com/Sticctape/InventoryAPI/pull/28) |
+| Fixes from the review of the week | {{DEPLOY_DATE}} | [32](https://github.com/Sticctape/sticctape.github.io/pull/32), [InventoryAPI 30](https://github.com/Sticctape/InventoryAPI/pull/30) |
+| Better Create and Find, "no alcohol" | {{DEPLOY_DATE}} | in the creator service |
 | Now playing | in place since 2026-12-23, shows nothing yet | [24](https://github.com/Sticctape/sticctape.github.io/pull/24), [26](https://github.com/Sticctape/sticctape.github.io/pull/26) |
 
 ## Not switched on yet
@@ -97,10 +162,8 @@ Dates are UTC. In Detroit, Find went live on the evening of the 20th.
 - **Stock in Bar Assistant is still changed by hand.** When you finish or buy a bottle, the site reminds you and links to the
   right place. It does not change Bar Assistant for you, on purpose.
 - **Not part of this release:** ordering from a shared kiosk tablet
-  ([27](https://github.com/Sticctape/sticctape.github.io/pull/27)), removing the old Worker code
-  ([20](https://github.com/Sticctape/sticctape.github.io/pull/20)), testing ordering end to end on every pull request
-  ([29](https://github.com/Sticctape/sticctape.github.io/pull/29)) and a clearer message when a PIN is locked
-  ([30](https://github.com/Sticctape/sticctape.github.io/pull/30)). All four pull requests are open.
+  ([27](https://github.com/Sticctape/sticctape.github.io/pull/27)) and removing the old Worker code
+  ([20](https://github.com/Sticctape/sticctape.github.io/pull/20)). Both pull requests are still open.
 
 ## Known gaps
 
@@ -112,16 +175,28 @@ Worth knowing before a party. A practice round with the iPad and a couple of pho
   drink of the week, party menus and the print pack were tested on local copies, nearly always with made-up data.
 - **No real devices.** There is no recorded test on a real iPad or iPhone, or in Safari. The same goes for a real printer,
   scanning a printed QR code, and sending a drink link through real iMessage or Discord.
-- **The nightly ratings had not run yet** when this was written. The first run is due 2026-12-25 at 5:43 AM Detroit (10:43 UTC).
+- **Nobody had checked the nightly ratings** when this was written. The first run was set for 2026-12-25 at 5:43 AM Detroit
+  (10:43 UTC). A drink that is renamed in Bar Assistant starts over with its guest rating.
 - **"Turn on alerts" for guests has no recorded test on a real phone.** The push keys it needs on the server are
   set (checked 2026-12-24). On an iPhone the button only shows once the site is added to the Home Screen and opened from there.
-  My tab updates by itself either way, as long as the page is open.
-- **If Bar Assistant is unreachable,** the menu still loads from a saved copy, but a freshly opened page cannot tell that the bar is
-  open, so it shows no order buttons. This comes from reading the code. It was not tried.
-- **The home page does not follow a party switch by itself.** Anyone who already has it open sees the old menu there until they
-  reload. The menu page and the queue do follow.
+  My tab now tells them the steps, and it updates by itself either way, as long as the page is open.
+- **If Bar Assistant is unreachable,** ordering, the menu and the queue keep working, but the Cocktails page and most drink
+  pages do not. When the whole home server is off, Create, Find and the gallery stop too. The front page doesn't show that
+  anything is wrong. This was tested on a computer. Nobody has switched the home server off on purpose to try it. If Bar Assistant is only slow, an older regular menu can show for about 30 seconds.
 - **A new bottle from the shopping list stays off the public shelf** until you turn on "Show it on the public shelf page". The
   hint on the page only mentions the brand and size.
-- **A guest with far too many wrong PINs is told to wait an hour** even when the lock lasts a day. They can
-  start a new tab, and the owner can merge the old one into it on the Stats page.
+- **Don't rename a drink in Bar Assistant during a party.** If it was on the 86 list, guests can order it again under its new name.
+- **Complete all and close** counts drinks that nobody started, and takes their pours off the bottles. **Cancel all and close**
+  doesn't.
+- **Things that can end up double.** The same phone alert can arrive twice when the home server is very slow. If opening a tab takes
+  longer than 15 seconds and the guest tries again, an empty second tab can stay behind. A new bottle or party can be saved twice
+  if the answer got lost and you save again. None of it loses an order.
+- **Merging two tabs** leaves created drinks and searches with the old tab.
+- **A bottle typed by brand alone on the shopping list** ("Cointreau", "Suze") lands under Mixers and gets no bottle record. Pick the
+  section while you add it.
+- **A bottle that is in Bar Assistant twice** only counts down when the bottle record is linked to the one that guests are offered.
+- **Closing the bar and opening it again within a second** can leave "The bar is closed" on a second iPad until its next refresh.
+- **Anyone can filter the library by glass and method,** also without a password, and so find out a drink's glass and method. The
+  recipe itself stays hidden.
+- **Some small buttons are 40 pixels tall.** 44 is easier to hit with a finger.
 - **The "About the bar" text on the home page is still placeholder copy.**

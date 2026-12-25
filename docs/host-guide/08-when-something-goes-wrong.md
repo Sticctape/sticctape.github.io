@@ -6,8 +6,8 @@ Three things to know before you start:
 
 - **A reload is safe on the iPad.** The orders are not stored on the iPad, so reloading the queue loses nothing. Tap
   **Tap to start the queue** again afterwards.
-- **A reload is not always safe on a guest's phone.** If you reload the front page and it says **Bar status unavailable
-  right now**, tell guests to stay on the menu page they have open. [Here is why](#bar-status-unavailable-right-now).
+- **A reload is fine on a guest's phone too**, as long as it has internet. The round they were putting together stays on the
+  phone.
 - **You can always run the bar by voice.** Nothing on this site is needed to pour a drink.
 
 Some fixes need a computer and commands. Those are in **the runbook**, a separate private document that Cody has. This
@@ -18,21 +18,23 @@ chapter tells you when you have reached that point.
 | What you see or hear | Go to |
 | --- | --- |
 | "The password does not work" | [A guest can't sign in](#a-guest-cant-sign-in) |
-| "It won't open my tab" or "too many wrong tries" | [A guest is locked out of their tab](#a-guest-is-locked-out-of-their-tab) |
+| "It won't open my tab" or "too many wrong PINs" | [A guest is locked out of their tab](#a-guest-is-locked-out-of-their-tab) |
 | "I lost my phone" | [A guest lost their phone](#a-guest-lost-their-phone) |
 | "I can't send my round" | [A guest can't order](#a-guest-cant-order) |
+| The button stays on **Sending...** | [It hangs on "Sending..."](#it-hangs-on-sending) |
 | "My phone did not tell me it was ready" | [A guest gets no alert](#a-guest-gets-no-alert) |
 | Somebody is ordering nonsense | [A guest is misbehaving](#a-guest-is-misbehaving) |
 | **Reconnecting**, **Offline** or **Polling** on the queue | [The queue has lost its connection](#the-queue-has-lost-its-connection) |
 | New rounds come in without a sound | [No chime](#no-chime) |
 | The iPad goes dark | [The iPad falls asleep](#the-ipad-falls-asleep) |
-| Your phone does not buzz for a new round | [No phone alert for a new round](#no-phone-alert-for-a-new-round) |
+| Your phone does not buzz for every new round, or not at all | [No phone alert for a new round](#no-phone-alert-for-a-new-round) |
 | The last-pour line or a bottle level is wrong | [The bottle countdown is wrong](#the-bottle-countdown-is-wrong) |
 | A drink is not on the menu | [A drink is missing from the menu](#a-drink-is-missing-from-the-menu) |
 | The party is on but guests see something else, or the other way around | [The wrong menu is showing](#the-wrong-menu-is-showing) |
 | **Bar status unavailable right now** on the front page | [Bar status unavailable right now](#bar-status-unavailable-right-now) |
 | Several things broke at once | [Bar Assistant or the homelab is down](#bar-assistant-or-the-homelab-is-down) |
 | **Create** or **Find** does nothing | [Create or Find does not answer](#create-or-find-does-not-answer) |
+| "New guests have used up today's tries" | [Create or Find does not answer](#create-or-find-does-not-answer) |
 | Paper comes out wrong | [Prints look wrong](#prints-look-wrong) |
 | You want something gone for tonight | [Switch something off for the night](#switch-something-off-for-the-night) |
 
@@ -44,7 +46,8 @@ chapter tells you when you have reached that point.
 | --- | --- | --- |
 | **That password did not work. Try again.** | A typo, or an old password. | Steps 1 to 4 below. |
 | **Enter the password.** | The box was empty. | Type it again. |
-| **Too many attempts, try again in a minute** | There were more than 60 tries in a minute from your house. Everybody on your Wi-Fi counts together. | Wait one minute. |
+| **Too many attempts, try again in a minute** | There were more than 60 tries in a minute from your house. Everybody on your Wi-Fi counts together. | Wait one minute. If it keeps coming back, see the note below the steps. |
+| **Your browser would not save the sign-in. Allow cookies for this site or free up some space, then try again.** | The password was right, but the browser refuses to keep it. That happens when the browser blocks cookies for this site or the phone is full. | Allow cookies for the site, or free up some space, then try again. |
 | **We could not reach the bar. Check your connection and try again.** | The phone has no internet. | Check the Wi-Fi, or switch to mobile data. |
 | **The bar is having trouble right now. Try again shortly.** | The site itself has a problem. | Try again after a minute. If it stays for everybody, use the runbook. |
 | **Your session has ended. Please sign in again.** | The sign-in ran out. Guest sign-ins last 8 hours. | Sign in again. The tab and the round are still there. |
@@ -58,38 +61,37 @@ chapter tells you when you have reached that point.
 
 Do not type the staff or owner password on a guest's phone. It stays signed in for 24 hours.
 
+**"Too many attempts" that does not go away** means that something on your Wi-Fi keeps trying passwords. It blocks signing in
+for everybody in the house while it runs, but whoever is signed in already keeps working. That is why the bar's iPad and
+phones should be signed in early and stay signed in. A guest can get in over mobile data.
+
 ## A guest is locked out of their tab
 
-This is about the 4 digit PIN that opens a tab on another phone. It is not the password.
+This is about the 4 digit PIN that opens a tab on another phone. It is not the password. The message on the phone tells you
+what is going on, so read it first:
 
-| The phone says | What it means |
-| --- | --- |
-| **That code and PIN do not match a tab. Check both and try again.** | Wrong code, wrong PIN, or the tab never had a PIN. |
-| **Too many wrong tries for this tab. Wait an hour or ask the bartender.** | One of two locks is on. See below. |
-| **This tab has been closed by the bar. Talk to the bartender.** | The tab was banned. See [A guest is misbehaving](#a-guest-is-misbehaving). |
-| **Too many attempts, try again in a minute** | More than 20 tries in one minute from your Wi-Fi, all guests together. This is not a lock. Wait one minute. |
-
-**The lock message can show the wrong waiting time.** There are two locks, and both show the same text:
-
-- **The one-hour lock:** 5 wrong PINs for one tab within an hour. Waiting an hour helps.
-- **The day-long lock:** 100 wrong PINs from one internet connection within 24 hours, over all tabs together. Your whole
-  house counts as one. The page still says "Wait an hour", but it can take up to a day.
-
-How to tell them apart: if only one tab is locked, it is the one-hour lock. If a second guest gets the message on their
-first try, it is the day-long one.
+| The phone says | What it means | What to do |
+| --- | --- | --- |
+| **That code and PIN do not match a tab. Check both and try again.** | Wrong code, wrong PIN, or the tab never had a PIN. | Check the code. It is on the guest's tickets. |
+| **Too many wrong PINs for this tab. Try again in an hour or ask the bartender.** | This tab is locked for an hour. Either this phone typed 5 wrong PINs for it, or all phones together typed 10. | Steps 1, 2 and 4 below. |
+| **Too many wrong PINs from this network. PINs are off here for up to a day: start a new tab, or ask the bartender.** | 100 wrong PINs came from your house within 24 hours, over all tabs together. | Steps 1, 3 and 4 below. |
+| **Too many attempts, try again in a minute** | More than 6 tries in a minute from this phone, or more than 20 from your Wi-Fi. This is not a lock. | Wait one minute. |
+| **This tab has been closed by the bar. Talk to the bartender.** | The tab was banned. | See [A guest is misbehaving](#a-guest-is-misbehaving). |
+| **Your sign-in ended. Close this, sign in again with the bar password, and try once more.** | The sign-in ran out in the meantime. | Do what it says. |
 
 **What to do now:**
 
 1. Do they still have the old phone? The tab still works there. A lock only stops opening it on a new phone. On the old
    phone they can open **My tab**, then **Tab**, and tap **Change PIN**. The old PIN is not asked for.
-2. For the one-hour lock, wait the hour, then try again with the right PIN.
-3. For the day-long lock, turn the Wi-Fi off on the phone and try again on mobile data. That counts as a different
+2. For the one-hour lock, wait the hour, then try again with the right PIN. If somebody else typed the wrong PINs, the owner
+   of the tab does not have to wait: on their own phone it still works, until there are 10 wrong ones in total.
+3. For the lock on your network, turn the Wi-Fi off on the phone and try again on mobile data. That counts as a different
    connection.
 4. If they do not want to wait, or do not know the PIN: let them start a new tab and merge the old one into it.
    [Chapter 2 has the steps](02-run-the-night.md#their-tab-is-gone-from-their-phone-or-they-have-a-new-phone).
 
-There is no button that lifts a lock or shows a PIN, not even for the owner. Trying again while it is locked does not make
-it longer.
+There is no button that lifts a lock or shows a PIN, not even for the owner. If it really has to be lifted, that needs the
+runbook. Trying again while it is locked does not make it longer.
 
 ## A guest lost their phone
 
@@ -116,28 +118,52 @@ Changing the PIN does not throw the old phone out.
 
 | The phone says or shows | What it means | What to do |
 | --- | --- | --- |
-| **Closed.** on the menu, or **The bar is closed** | Nobody opened the bar, or it closed itself after 4 quiet hours. | On the queue tap **Open the bar**. If it is open and the phone still says closed after a minute, see [Bar status unavailable right now](#bar-status-unavailable-right-now). |
+| **Closed.** on the menu, or **The bar is closed** | Nobody opened the bar, or it closed itself after 4 quiet hours. | On the queue tap **Open the bar**. If it is open and the phone still says closed after a minute, check the phone's internet and reload the page. |
 | **Orders are paused.** | Somebody paused ordering. | On the queue tap **Resume ordering**. |
 | **Just a preview for now.** | They are looking at a party that is not on. | Tap **Tonight's menu** on their phone, or [switch the party on](01-set-up-a-party.md#switch-it-on). |
 | **Sign in to order** | They are not signed in. | Sign in with the guest password. |
 | **Out tonight** | The drink is on the 86 list. | Pick another, or take it off the list on the queue under **86**. |
-| A drink **just ran out or came off the menu** | It was put on the 86 list, or the menu changed. | Tap **Remove it and send the rest**. |
-| **Drop that change and send** | A bottle or change they picked is no longer offered. | Tap it, or pick another drink. |
+| A drink **just ran out or came off the menu** | It was put on the 86 list, or the menu changed. The message names the drink. | Tap **Remove it and send the rest**. |
+| A drink **can't be changed like that anymore** | A bottle or change they picked is no longer offered, or you switched changes off. | Tap **Drop that change and send**, or pick another drink. |
 | **One custom request at a time.** | Their last custom is not finished. | Finish it on the queue first. |
-| They have plenty on the way already | A tab can have 8 open drinks. | Mark the finished ones **Picked up**. |
+| **You already have 8 drinks on the way**, or a message that says how many more they can add for now | A tab can have 8 open drinks. | Mark the finished ones **Picked up**. |
 | **A round is up to 6 drinks.** | The round is full. | Send it, then start another. |
-| Too many orders, try again in a minute | More than 6 rounds in a minute from one tab. | Wait a minute. |
-| **We could not reach the bar. Your round is saved - tap Try again. It will not be sent twice.** | The phone lost its connection. | Check the Wi-Fi, then tap **Try again**. |
-| No **Add to round** button anywhere, and no message | The page could not find out if the bar is open. | See [Bar status unavailable right now](#bar-status-unavailable-right-now). |
+| **Slow down - too many orders, try again in a minute** | More than 6 rounds in a minute from one tab. If a guest has not been served yet, it can also be more than 60 rounds in a minute from the whole house. | Wait a minute. |
+| **We could not reach the bar. Your round is saved - tap Try again. It will not be sent twice.** | The phone got no answer. | Check the Wi-Fi, then tap **Try again**. More [below](#it-hangs-on-sending). |
+| No **Add to round** button anywhere, and no message | The page could not find out if the bar is open. | Check the phone's internet and reload. Still the same? See [Bar status unavailable right now](#bar-status-unavailable-right-now). |
+
+### It hangs on "Sending..."
+
+This happens when the Wi-Fi is weak or the phone just changed networks.
+
+1. Wait. After 15 seconds the phone gives up by itself and says **We could not reach the bar. Your round is saved - tap Try
+   again. It will not be sent twice.**
+2. Tap **Try again**. If the round did reach the bar the first time, you still get it only once. That also goes for a round
+   the guest changed in between: the phone checks first whether the earlier one arrived.
+3. Still nothing? Switch the phone from Wi-Fi to mobile data, or the other way around, and tap **Try again**.
+4. If you are not sure, look at the queue. A round that is on there arrived.
+
+Good to know:
+
+- Closing the page is fine too. The round stays on the phone.
+- Uploading a photo, saving a new party or bottle, and starting **Create** or **Find** may take up to 60 seconds before the
+  page gives up.
+- Opening a tab has no such safety net. If that took too long and the guest tried again, an empty second tab with the same
+  name can be left behind. It does no harm. The owner can delete it under [Tabs](07-everyday-extras.md#tabs).
+- A new party or bottle can be saved twice if the answer got lost and you save again. Look at the list first.
 
 ## A guest gets no alert
 
 1. Ask if they had **My tab** open. With the page open, it chimes and shows a message when the drink is ready.
 2. To get a buzz with the page closed, they have to tap **Turn on alerts** on **My tab** and allow it.
-3. On an iPhone they first have to add the site to the Home Screen (in Safari: Share, then Add to Home Screen) and open it
-   from there. The Home Screen version may start signed out and without their tab. That was not tried on a real iPhone. To be
-   safe, have them set a PIN first (**My tab**, then **Tab**, then **Set PIN**) and remember their tab code, which is on the
-   same page. Then they can sign in there and tap **Open an existing tab**. If that is too much hassle, just call their name.
+3. On an iPhone there is no such button at first. **My tab** says what to do instead, in this order:
+   1. Set a PIN: **My tab**, then **Tab**, then **Set PIN**. Remember the tab code, which is on the same page.
+   2. Add the site to the Home Screen: in Safari tap Share, then Add to Home Screen.
+   3. Open it from the Home Screen and sign in there with the guest password.
+   4. Tap **Open an existing tab** and type the code and the PIN.
+   5. Tap **Turn on alerts** and allow it.
+
+   That was not tried on a real iPhone. If it is too much hassle, just call their name.
 4. If there is no **Turn on alerts** button, and the page does not say **Alerts are on for this phone.** either, their browser
    can not do it, or they blocked alerts for the site. Call their name instead.
 
@@ -227,18 +253,36 @@ Changing that needs the runbook. Auto-Lock on Never works either way.
 ## No phone alert for a new round
 
 This is the notification on the host's phone, from the ntfy app, with the title **New round** or **New round - custom
-request**. It is an extra. **The queue never depends on it.** If the round is on the queue, the order is fine.
+request**. It is an extra. **The queue never depends on it.** Every round is on the queue right away, also when the phone stays
+quiet. On a busy night, work from the queue page.
+
+### It buzzes for some rounds, but not for all
+
+That is on purpose. In a rush the phone does not ring for every round, so that it does not buzz all night and the alert
+service does not cut you off. Nothing is lost:
+
+- A round that did not ring is named in the next alert, after **Also waiting:**, or in an alert called **More rounds waiting**.
+  That normally comes within 5 minutes.
+- Those give you the guest's name and tab code, not the drinks. Look at the queue for the drinks.
+- A round is left out once none of its drinks is on New anymore. So is one that waited more than 6 hours.
+- After 165 alerts in 24 hours, the phone rings at most once every 4.5 minutes. After 215 it is once an hour. The alert
+  says so when that happens, for example **170 phone alerts in the last day, so now about one every 5 minutes. Every order is in
+  the queue.**
+
+The exact limits are in [chapter 2](02-run-the-night.md#phone-alerts-when-it-gets-busy).
+
+### It does not buzz at all
 
 1. Check that the round is really on the queue.
 2. Open the ntfy app on your phone. If the alert is in there but the phone did not buzz, it is a phone setting: allow
    notifications for ntfy, and check Do Not Disturb or Focus.
-3. If the alert is not in the app at all, wait. When sending fails, it is tried again every 5 minutes for up to half an
-   hour. Late ones say how late they are, like **(5 min ago)**.
+3. If the alert is not in the app, wait five to ten minutes. When an alert could not be sent, the round is named in **More rounds
+   waiting** as soon as alerts work again, up to 6 hours later.
 4. Still nothing? Remove the subscription to the ntfy topic in the app and add it again. That fixed it once before. You
    need the exact name of the topic for that, so copy it before you remove anything, and keep it private.
 5. If new rounds never arrive, use the runbook. Watch the queue on the iPad until then.
 
-The same alert can arrive twice. That is harmless.
+The same alert can arrive twice, mostly when the home server is slow. That is harmless. The round is on the queue only once.
 
 ## The bottle countdown is wrong
 
@@ -256,7 +300,9 @@ The levels are a guess from the recipes. Free pours, spills and tasting are not 
 | --- | --- |
 | A bottle never goes down | It has no level yet, or is not linked to an ingredient. See [chapter 3](03-bottles-and-stock.md#first-time-setup-do-this-before-the-party). |
 | A custom drink took nothing off | Customs only count when you picked a bar recipe under **What I made**. |
-| It went down although you did not make the drink | It was marked **Ready**. **Undo**, or **More** and **Back to making**, puts it back. |
+| It went down although you did not make the drink | It was marked **Ready**. **Undo**, or **More** and **Back to making**, puts it back. Or you closed the bar with **Complete all and close**. That counts every open drink as made, also the ones nobody started. **Cancel all and close** does not. |
+| It did not move while the home server was down | It catches up by itself once the server is back, a few drinks every five minutes. It goes back 24 hours. |
+| It never goes down although it is linked | The ingredient may be in Bar Assistant twice. Link the bottle to the one that your recipes and the swaps use. |
 | Dashes and garnishes are not counted | They never are. |
 
 You can not switch the countdown off for a night. It never blocks a drink, so you can ignore it.
@@ -290,80 +336,74 @@ not load tonight's menu**, tap **Try again**, then see
 | The right party has the badge, one guest sees something else | They scanned an old card, or have an old page open. Let them open `https://streeter.cc/menu/`. |
 | A guest sees **Just a preview for now.** | They are on a party that is not on. Tap **Tonight's menu** on their phone. |
 | A guest sees **This party menu isn't up** | Their QR code is for a party that is hidden or deleted, or its link was changed. Tap **See tonight's menu**. |
-| The front page shows the old party | Reload it. The menu page updates by itself, the front page does not. |
+| The front page shows the old party | Wait a minute. Both the front page and the menu page follow by themselves. If it still shows the old one, check that phone's internet and reload. |
+| The regular menu looks like an older version | When Bar Assistant is slow, the site uses its saved copy for about 30 seconds. Reload after a minute. A party menu does not have this. |
 
 2. Check on a phone: open `https://streeter.cc/menu/` and look at the heading.
 
 ## Bar status unavailable right now
 
-You see this on the front page when you open or reload it. The site asks the Bar Assistant server at home for the bar's
-details, and it did not answer. Almost always it means that
-[the homelab is down](#bar-assistant-or-the-homelab-is-down).
+You see this on the front page when it could not find out whether the bar is open. **It no longer means that the homelab is
+down.** The site answers this question from Cloudflare, without the server at home. So it is one of two things:
 
-**This matters more than it looks.** A menu page that is opened while this is going on does not know that the bar is open,
-so it shows the drinks **without any order buttons**. The bar itself is still open, and the queue still works.
+- That phone has no internet.
+- The site's own server, or its database, is not answering. That is rare, and then the queue has trouble too.
 
-| Guest's page | Can they order? |
-| --- | --- |
-| The menu was already open, and the bar was open too, before it happened | Yes, as before |
-| The menu was opened or reloaded afterwards | They see the menu, but there is no **Add to round** |
-| The menu was opened before you opened the bar, and still says **Closed.** | No. Reload that one page. It has no **Add to round** then either, but the way around in step 3 works. |
+While it lasts, a menu page that is opened fresh has no **Add to round** buttons, because it does not know that the bar is open.
 
-**An open page keeps showing the last thing it knew.** If you open, pause or close the bar, change the 86 list or switch a
-party while this is going on, phones that already have the menu open do not show it. The bar still turns a round away when
-it is closed or paused, or when a drink is out.
+1. Open any other website on the same phone. If that fails too, fix the Wi-Fi or switch to mobile data, and reload.
+2. If other websites work, open `https://streeter.cc/` on a second phone, over mobile data. If it says there that the bar
+   is open or closed, the problem is the first phone or your Wi-Fi.
+3. If it says the same on both, look at the word at the top right of [the queue](#the-queue-has-lost-its-connection). Wait two
+   minutes and try again.
+4. If it stays, take orders by voice and use the runbook. Cloudflare itself could have a problem: look at
+   `https://www.cloudflarestatus.com`.
 
-**What to do now:**
-
-1. Tell guests: **do not reload, close or leave the menu page.** Every link on the site loads a new page. So after they
-   send a round they should tap **Keep browsing**, not **Follow it on My tab**. The menu page also chimes and shows a
-   message when their drink is ready.
-2. If you have a menu page open on your own phone from before, keep it. You can order for others from it, with their name
-   in the **For** box.
-3. For a guest without order buttons, there is a way around:
-   1. Check that they are signed in.
-   2. Tap the glass icon at the top of the page. **Your round** opens.
-   3. Tap **Custom request**.
-   4. Type the name of the drink under **Anything else? (optional)**.
-   5. Tap **Add to my round**, then **Send round of 1 to the bar**.
-   6. On the iPad it comes in as **Custom**. A guest can have one of these open at a time.
-4. Or take orders by voice until it is back.
-5. Get the homelab back. See the next part.
-6. To see if it is back, open `https://streeter.cc/` in a new browser tab, or reload it there. Do not trust a front page
-   that was already open: it keeps showing the old status. When a fresh one says **The bar is open - ordering is live**,
-   everybody can reload.
+A front page that is already open keeps the last status it knew. Reload it before you trust it.
 
 ## Bar Assistant or the homelab is down
 
 The site itself does not run in your house. The recipes (Bar Assistant) and the drink creator do. So when the home server
-or your home internet is down, part of the site keeps going.
+or your home internet is down, some things stop. **Ordering keeps working**, also on pages that are opened or reloaded while
+it is down.
 
-**How to tell:** reload the front page. It says **Bar status unavailable right now**. Searching the cocktail library fails
-too. A party in the editor may say **Bar Assistant can't be reached**, but it can also look normal, because the site uses a
-saved copy.
+**How to tell:** the front page does not show it. It looks normal and says **The bar is open - ordering is live**. Look here
+instead:
+
+1. Open `https://streeter.cc/cocktails/`, on any phone.
+2. Type part of a drink's name in **Search by name**.
+3. If it says **Could not load the library**, Bar Assistant is not answering. If you get drinks, it is fine. (Type something. In
+   the first few minutes the plain list can still come from a short-lived copy.)
 
 | Still works | Does not work |
 | --- | --- |
-| Signing in | **Add to round** on menu pages that are opened fresh. See the part above. |
-| Ordering from a menu page that was already open while the bar was open | Searching the cocktail library. Drink pages may not open. |
+| Signing in, and opening a tab | The **Cocktails** page: **Could not load the library** |
+| Ordering, on every page, also after a reload | Most drink pages: **Could not load this cocktail** |
 | Reading the menu. It comes from a saved copy (up to 7 days old). A party also has the recipes that were saved with it. | Adding new drinks to a party |
+| Custom requests | **Create**, **Find** and the gallery with created drinks, when the whole home server is down |
 | The whole queue: tickets, 86, pause, opening and closing the bar | Linking a drink to a bar recipe under **What I made**. A typed name still works. |
 | **My tab**, tabs, stats | **Save to Bar Assistant**. It is not set up yet anyway. |
-| Switching a party on and off. The stock warnings can be old, or the box says that stock was not checked. | **Create** and **Find** |
-| Alerts to your phone. They take another way. | Up-to-date stock warnings |
+| Switching a party on and off. The stock warnings can be old, or the box says **Bar Assistant can't be reached, so stock was not checked.** | Up-to-date stock warnings |
+| Alerts to your phone. If your home internet is down they take another way. | The bottle countdown. It catches up later by itself, for drinks from the last 24 hours. |
+| Drink photos that were shown before | |
+
+If the server is not off but only very slow, the first page can take about 6 seconds. After that the site uses the saved copies
+right away for a while. A search or a drink page can take up to 15 seconds before it gives up.
 
 **What to do now:**
 
-1. Leave the bar open and keep going. Tell guests not to reload or leave the menu page.
+1. Leave the bar open and keep going. Guests can carry on as usual. If somebody asks for a drink that is not on the menu, let them
+   send a **Custom request**.
 2. Is it your internet? Turn off the Wi-Fi on your phone and open the queue. If that works but the iPad says **Offline**,
    your home internet is down. Connect the iPad to a phone's hotspot.
 3. If the internet is fine, check that the home server has power and is running.
 4. If it has power and is still not answering, starting it again needs the runbook. If nobody who knows it is around, you
    can finish the night without it.
-5. Afterwards, reload `https://streeter.cc/` and check that it says that the bar is open or closed, and not **Bar status
-   unavailable right now**.
+5. Afterwards, search on the **Cocktails** page again. When you get drinks, it is back.
 
-This table comes from reading the code. Nobody has pulled the plug on purpose to try it.
+Nobody has pulled the plug on purpose to try this. The table comes from the code and from tests on a computer, where Bar
+Assistant was switched off or made to hang. One thing to know: a page can only come from a saved copy if somebody opened it
+within the last 7 days while the server was up. So open the menu once on the day of the party.
 
 ## Create or Find does not answer
 
@@ -375,16 +415,20 @@ order from the menu and send a custom request.
 | **Sign in to create a drink** or **Sign in to search the books** | Not signed in. | Sign in. |
 | **Start a tab first** | Party guests need a tab for this. | Tap **Start a tab**. |
 | **Working on it**, or **In line** with a number | It is busy. A drink usually takes 30 to 90 seconds. | Wait. |
-| **Still working** | It took longer than 4 minutes. | Leave it. A new drink shows up under **Your creations** on the **Create** page. A **Find** shows up under **Your searches** on the **Find** page, even though the page says "Your creations". |
-| **That one did not come together** | It could not finish this one. | Word it differently and try again. |
-| **Too many requests, try again in a minute** | Too many starts in a minute, by this guest or the whole house. | Wait a minute. |
+| **Still working** | It took longer than 4 minutes. | Leave it. A new drink shows up under **Your creations** on the **Create** page, a search under **Your searches** on the **Find** page. |
+| **That one did not come together** | It could not finish this one. For a drink without alcohol it means that no draft came out without it. | Word it differently and try again. If every try ends like this, for everybody, the computer that runs the model is probably off. That needs the runbook. |
+| **Too many requests, try again in a minute** | More than 4 starts in a minute by this guest. For guests who have not been served yet, it can also be more than 20 from the whole house. | Wait a minute. |
+| **The creator is busy with new guests. Try again in a few minutes. Once the bar has made you a drink, you get your own tries.** | Guests who have not been served yet share their tries, and those are used up for the moment. | Tap **Ready** on their first drink, then have them try again. Or wait a few minutes. |
+| **New guests have used up today's tries. Once the bar has made you a drink, you get your own.** | The same, but for the whole day. | Tap **Ready** on their first drink. From then on they have their own tries. |
 | A message about a **daily limit** | This guest used up today's tries. | Try again tomorrow, or send a custom request to the bar. |
 | **The bar is having trouble right now. Try again shortly.** | The creator server is off, full or not reachable. | Steps below. |
 
 1. Wait two minutes and try again.
-2. Reload the front page. If it says **Bar status unavailable right now**, the whole homelab is down. See
+2. Search for a drink on the **Cocktails** page. If it says **Could not load the library**, the whole homelab is down. See
    [the part above](#bar-assistant-or-the-homelab-is-down).
 3. If only Create and Find are down, starting that server again needs the runbook. It can wait until tomorrow.
+
+How the shared tries work is in [chapter 7](07-everyday-extras.md#new-guests-share-their-tries).
 
 A created drink that is not in the gallery is not a fault. The owner has to approve it first. See
 [chapter 7](07-everyday-extras.md#the-review-board).
@@ -406,6 +450,7 @@ First check the print box of your browser: **Letter paper, portrait, 100% scale*
 | You only see **Tonight's menu** to choose from | You are signed in as staff. Only the owner can pick a party there. |
 | **That party is gone** | It was deleted, or its link changed. Tap **Use tonight's menu**. After that the owner can pick another party in the **Menu** box. |
 | The password on the card is wrong | The page prints what you typed and does not check it. Type it again and print again. |
+| "This party is hidden, so the code opens nothing until you switch the party on or let guests preview it." | A reminder for the owner, not a fault. Print it anyway. The code works once the party is on. |
 | The QR code opens **This party menu isn't up** | The party is hidden. Switch it on, or turn on **Let guests preview it before the party**. If the party's link was changed after printing, print new cards. |
 | **Could not load the menu** | Tap **Try again**. If it stays, see [Bar Assistant or the homelab is down](#bar-assistant-or-the-homelab-is-down). |
 | It looks wrong from the iPad | Print from a computer, or save it as a PDF there first. |
@@ -440,16 +485,20 @@ Write these down first. They save a lot of time:
 
 ## Not tried yet
 
-This chapter was written from the code and from tests on a computer. These things were never seen on the live site or a real
-device, as far as the records show:
+This chapter was written from the code and from tests on a computer. As of {{DEPLOY_DATE}}, these things were never seen on the
+live site or a real device, as far as the records show:
 
-- The homelab being down during a party, and the custom request way around it.
-- The one-hour and the day-long PIN lock, and getting past the second one with mobile data.
+- Anything on the live site while signed in, after the last update of {{DEPLOY_DATE}}.
+- The site in the real Safari browser, on a real iPad or on a real iPhone.
+- The homelab being down during a party.
+- The one-hour lock and the lock for the whole network, and getting past the second one with mobile data.
+- A phone that hangs on **Sending...** on real, bad Wi-Fi.
 - Banning a tab and merging tabs.
 - The queue coming back after the iPad slept or lost its Wi-Fi.
 - The chime with the silent switch on, and the iPad staying awake by itself.
-- Late phone alerts with the minutes in the title. Normal alerts did reach the ntfy app. Whether they pop up on the screen
-  was not confirmed.
+- A real rush of orders on the phone alerts, **More rounds waiting** included. Normal alerts did reach the ntfy app before the
+  update. Whether they pop up on the screen was not confirmed.
+- The shared tries for new guests on **Create** and **Find**.
 - Alerts to guests' phones. The server side is set up (checked 2026-12-24), but nobody has seen one arrive on a real phone.
 - Printing from a real iPad or on a real printer.
 

@@ -57,7 +57,7 @@ In this chapter:
 18. Use the up and down arrows to change the order. The small x takes a drink off.
 19. Tap **Add section** for another group, name it, and repeat steps 13 to 18.
 20. Tap **Create party**. The button says **Saving...**, then you should see the message **Saved**. The title at the top
-    changes to **New Year's Eve**.
+    changes to **New Year's Eve**. With a slow connection this can take up to a minute. Leave the page open until then.
 
 The party now exists, but guests can not see it. Later changes work the same way: open the party from the list, change it,
 tap **Save**. The page says **Unsaved changes** until you do.
@@ -73,7 +73,10 @@ tap **Save**. The page says **Unsaved changes** until you do.
 | **The last day must be on or after the first day** | Fix the two dates. |
 | **Can't reach the cocktail library, so new drinks can't be added right now. Nothing was saved.** | The Bar Assistant server is not answering. Try again in a few minutes. See [chapter 8](08-when-something-goes-wrong.md#bar-assistant-or-the-homelab-is-down). |
 | **This party was changed somewhere else. Reload it and try again.** | The party is open in another tab or on another device. Tap **Reload (drops your changes)** and do your last change again. |
+| **We could not reach the bar. Check your connection and try again.** | Nobody can say if it was saved. For a new party, open `https://streeter.cc/parties/` in a second tab first and look at the list. If the party is there, carry on with that one. If you save again without looking, you can end up with the same party twice. For a party that was already in the list, just tap **Save** again. If it then says the party was changed somewhere else, your first try probably did go through: tap **Reload (drops your changes)** and check. |
+| **Your session has ended. Please sign in again.** | Sign in as owner right there, then save. Your changes are still on the page. Do not reload it before that. |
 | **Leave without saving?** | Tap **Keep editing** to stay, or **Leave** to throw the changes away. |
+| **Sign out without saving?** | You tapped **Sign out** with unsaved changes. Tap **Keep editing** to go back and save, or **Sign out** to throw them away. |
 
 ### Good to know
 
@@ -82,6 +85,9 @@ tap **Save**. The page says **Unsaved changes** until you do.
 - **Not in the library anymore** means the drink was deleted from the recipe library. Guests do not see it.
 - The dates are only text on the menu. Nothing switches on or off by itself.
 - Drinks come from the recipe library in Bar Assistant. A drink that is not in there has to be added there first.
+- If somebody signs in on your device with another password while you have unsaved changes, the page says **Owner only**
+  and **Sign in with the owner password to get back to your unsaved changes.** Do that on the same page and your form
+  comes back.
 
 ## Preview it
 
@@ -179,8 +185,8 @@ party off first.**
 
 ### Good to know
 
-- Nothing switches off by itself. If you forget, the list reminds you the next time you look: **The date has passed, but
-  this is still tonight's menu.**
+- Nothing switches off by itself. If you forget, the list reminds you from 6 AM the morning after the last day: **The date
+  has passed, but this is still tonight's menu.**
 - Drinks that guests already ordered stay in the queue.
 - Switching the party off does not close the bar, and closing the bar does not switch the party off. Do both at the end
   of the night.
@@ -212,8 +218,10 @@ What happens to the regular menu:
 - While a party is on, guests can only order drinks from the party menu, plus custom requests. Someone who still has a
   regular drink in their round gets a message that it **just ran out or came off the menu**, with a button to
   remove it and send the rest.
-- The front page shows the party's name, its tagline and its first four drinks. It keeps the normal look of the site, and
-  someone who already has it open has to reload it.
+- The front page shows the party's name, its tagline and its first four drinks. It keeps the normal look of the site.
+  Someone who already has it open sees the change by itself within about a minute.
+- If Bar Assistant is slow to answer, an older version of the regular menu can show for about 30 seconds. The party menu
+  does not have that problem.
 
 ## Day before checklist
 
@@ -257,7 +265,7 @@ and the guest password.
 16. The phone asks for a tab. Type `Practice` in **Your name**, leave the PIN empty, and tap **Open my tab**. You should
     see **Sent to the bar**. Tap **Follow it on My tab**.
 17. The iPad should chime and show **New round from Practice**. If you use the phone alert for new rounds, your own phone
-    should buzz too.
+    should buzz too, with the title **New round**.
 18. On the iPad tap **Start**. The guest phone should change to **In the works**.
 19. Tap **Ready**. The guest phone should say **Ready - come grab it**, and chime.
 20. Tap **Picked up**. The guest phone should say **Nothing on the way**.
@@ -276,21 +284,24 @@ and the guest password.
 
 ### On the day itself
 
-26. On the iPad's queue tap **Bar**, then **Sign out**, and sign in again. A staff or owner sign-in lasts 24 hours from the
-    moment you typed the password, so yesterday's may run out in the middle of the party. If the iPad already says **Bar
-    staff only**, just sign in.
-27. Switch the party on, then go to [chapter 2](02-run-the-night.md).
+26. Early in the day, before the first guests come: on the iPad's queue tap **Bar**, then **Sign out**, and sign in again. A
+    staff or owner sign-in lasts 24 hours from the moment you typed the password, so yesterday's may run out in the middle
+    of the party. If the iPad already says **Bar staff only**, just sign in.
+27. Do the same on the phones you use for the bar, and leave the iPad and the phones signed in. If somebody hammers the
+    sign-in box with a script on the house Wi-Fi, signing in can be blocked for everybody in the house. Whoever is signed
+    in already keeps working.
+28. Switch the party on, then go to [chapter 2](02-run-the-night.md).
 
 ## Not tried yet
 
-The people who built this tested it with automated checks and in browsers on a computer. These things were never tried on
-the live site or a real device, as far as the records show. The practice run above covers most of them.
+The people who built this tested it with automated checks and in browsers on a computer. As of {{DEPLOY_DATE}} these things
+were never tried on the live site or a real device, as far as the records show. The practice run above covers most of them.
 
 - Building a party and switching it on and off, signed in, on the live site.
 - Scanning a printed QR card with a real phone.
 - An order from a real iPhone, worked on the real iPad.
-- How the party looks on a real iPhone or iPad.
-- Open menus on guest phones changing over by themselves when you switch a party on or off.
+- How the party looks on a real iPhone or iPad, and in the real Safari browser.
+- Open menus and an open front page on guest phones changing over by themselves when you switch a party on or off.
 
 ---
 

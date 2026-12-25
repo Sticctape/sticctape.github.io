@@ -40,16 +40,19 @@ To sign in:
 To sign out:
 
 1. Tap the button at the top right (it says **Owner**, **Bar**, **Friend** or **Guest**), then **Sign out**. On the bar queue it is **Bar**, then **Sign out**.
-2. If a tab is open on that device, a box asks "Also forget your tab on this phone?" On a shared iPad or phone tap **Forget my tab**. On your own phone tap **Keep it here**.
-3. You should see "Signed out."
+2. Owner only: if you changed something on **Party menus**, **Bottles** or **Drink of the week** and didn't save it, a box asks **Sign out without saving?** Tap **Keep editing** to go back and save it, or **Sign out** to drop the changes.
+3. If a tab is open on that device, a box asks "Also forget your tab on this phone?" On a shared iPad or phone tap **Forget my tab**. On your own phone tap **Keep it here**.
+4. You should see "Signed out."
 
-Forgetting the tab also drops drinks you haven't sent yet. To open the tab again you need its code and PIN, so a tab without a PIN can't be opened again.
+Forgetting the tab also drops drinks you haven't sent yet. To open the tab again you need its code and PIN, so a tab without a PIN can't be opened again. The box tells you if the tab has a PIN.
 
 Good to know:
 
 - The time counts from the moment you sign in. Using the site does not make it longer. If it runs out while a page is open, you see "Your session has ended. Please sign in again." If you come back later, you are simply signed out, without a message.
+- If the owner sign-in runs out while you are filling in a party, a bottle or the drink of the week, your changes stay on the page. Sign in as owner again right there, then save. Don't reload the page before that, or they are gone. If somebody signs in with another password in between, the form goes off the screen and comes back when the owner signs in on that same page.
 - A wrong password says "That password did not work. Try again."
-- On party night, sign in on the iPad shortly before the doors open. 24 hours is then plenty.
+- If it says "Your browser would not save the sign-in. Allow cookies for this site or free up some space, then try again.", the password was right but the browser can't remember it. That happens when the browser blocks cookies for this site, or when the phone is full.
+- On party day, sign in the iPad and the bar's own phones early, before the first guests come, and leave them signed in. 24 hours is plenty for one night. The reason: if somebody on the house Wi-Fi hammers the sign-in box with a script, signing in can be blocked for everybody in the house for as long as it goes on. Whoever is signed in already just keeps working.
 - Don't put the friend, bar staff or owner password on anything you print.
 
 ## What each role can see and do
@@ -71,7 +74,7 @@ A guest does see the full recipe of a drink they looked up with **Find** or crea
 
 ## Every page
 
-The links in the top row are there for everyone. On a phone they sit in a row of their own, under the logo. The rest is in the **account menu**: sign in, then tap the button at the top right with your role on it. You only see the entries you may use.
+The links in the top row are there for everyone. On a phone, and on most iPads held upright, they sit in a row of their own under the logo. The rest is in the **account menu**: sign in, then tap the button at the top right with your role on it. You only see the entries you may use.
 
 | Page | Address | Who can use it | How to get there |
 |---|---|---|---|
@@ -108,12 +111,12 @@ Good to know:
 You need the iPad and the bar staff or owner password. A line marked "owner" needs the owner password.
 
 1. Owner, only if there is a party menu: account menu, **Party menus**, then **Switch on** next to the party, and **Switch on** again in the box.
-2. Plug the iPad in, turn the volume up and set Auto-Lock to Never in its settings. Then open https://streeter.cc/queue/ on it and sign in.
+2. Early in the day: plug the iPad in, turn the volume up and set Auto-Lock to Never in its settings. Then open https://streeter.cc/queue/ on it and sign in. Sign in the phones you use for the bar too, and leave everything signed in.
 3. Tap the big **Tap to start the queue** button. That turns on the chime for new rounds.
 4. Tap **Open the bar**. From now on guests can order.
 5. Put the QR cards out. Guests scan one, type the guest password and pick their drinks. The first time they send a round, the site asks for their name to open a tab. The PIN is optional.
 6. A new round chimes and shows up as a ticket. Tap **Start** on a drink when you begin making it.
-7. Tap **Ready** when it is made, and **Picked up** when the guest has it. Wrong button? **Undo** stays on screen for 10 seconds.
+7. Tap **Ready** when it is made, and **Picked up** when the guest has it. Wrong button? **Undo** stays at the bottom of the screen for 10 seconds. After that, a finished drink has a **Reopen** button for 10 minutes.
 8. Out of something? Tap **86** at the top and tap the drink. It shows as "Out tonight" and nobody can order it.
 9. Too busy? Tap **Pause**, then **Pause** again in the box. The message for guests is optional. Guests then see that orders are paused. Tap **Resume** when you have caught up.
 10. Done: tap **Bar**, then **Close the bar**, and **Close the bar** again in the box. If drinks are still open, the box asks instead: **Complete all and close** counts them as served, **Cancel all and close** cancels them. If there was a party menu, the owner also taps **Switch off** on the party page, and **Switch off** again in the box. Last, on the iPad's queue tap **Bar**, then **Sign out**. If you skip that, anyone who picks up the iPad can work the queue until the sign-in runs out.
@@ -130,7 +133,7 @@ Do these in order, a few days before the first party. All of it needs the owner 
 4. **Build the party menu.** Account menu, **Party menus**, then **New party**. Use **Preview** to look at it. See [Set up a party](01-set-up-a-party.md).
 5. **Print the cards.** Account menu, **Print pack**. Print one page first and scan it with your own phone before you print the rest. If the party is still hidden, the phone says "This party menu isn't up" until you sign in on it as owner or bar staff. That is normal: guests see the menu once you switch the party on. See [Print the pack](06-print-the-pack.md).
 6. **Set up the iPad.** Set Auto-Lock to Never in the iPad's settings for the night, whatever the queue says about the screen. Then open the queue, start it, and tap **Bar**, then **Test chime**. See [Run the night](02-run-the-night.md#get-the-ipad-ready).
-7. **Do a dry run.** If you built a party menu, switch it on first and go through **Drink options** for its drinks (step 3). Then open the bar, sign in on a phone with the guest password, send one drink (type a name when the site asks for one), and take it all the way to **Picked up**. If your own phone has the ntfy app set up for this bar, check that an alert called "New round" arrives there. The test drink comes off your bottle levels like a real one. You can only put it back within 10 minutes, and before you close the bar. After that, close the bar and switch the party off again. The [practice run in chapter 1](01-set-up-a-party.md#practice-run-one-order-start-to-finish) has every tap. Right below it is how to put the pour back and how to keep the practice drink out of your stats.
+7. **Do a dry run.** If you built a party menu, switch it on first and go through **Drink options** for its drinks (step 3). Then open the bar, sign in on a phone with the guest password, send one drink (type a name when the site asks for one), and take it all the way to **Picked up**. If your own phone has the ntfy app set up for this bar, check that an alert called "New round" arrives there. On a busy night some rounds share one alert, so [the queue is what counts, not the phone](02-run-the-night.md#phone-alerts-when-it-gets-busy). The test drink comes off your bottle levels like a real one. You can only put it back within 10 minutes, and before you close the bar. After that, close the bar and switch the party off again. The [practice run in chapter 1](01-set-up-a-party.md#practice-run-one-order-start-to-finish) has every tap. Right below it is how to put the pour back and how to keep the practice drink out of your stats.
 
 Step 7 matters most. Several of these pages have not been used on the live site by a signed-in person yet, so find the surprises before the guests do.
 
@@ -149,8 +152,11 @@ Step 7 matters most. Several of these pages have not been used on the live site 
 
 ## Not tried yet
 
+As of {{DEPLOY_DATE}}:
+
 - The people who built this never signed in on the live site to try the owner and bar staff pages. They were tested on practice copies.
-- Nothing was tried on a real iPhone or iPad.
+- Nothing was tried on a real iPhone or iPad, or in the real Safari browser.
+- The phone alerts were never tried with a real rush of orders.
 - Whether the iPad's screen really stays awake with the queue open is not confirmed. Setting Auto-Lock to Never is the safe choice.
 
 Next: [Set up a party](01-set-up-a-party.md)

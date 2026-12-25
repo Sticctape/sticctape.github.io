@@ -28,7 +28,7 @@ Open: [streeter.cc/shopping/](https://streeter.cc/shopping/)
 2. Tap **+** next to a bottle to set how many you want: 1, 2 and so on, up to 24.
 3. Tap **-** to go down. Below 1 it says **Off** again, which means nobody watches that bottle.
 4. If you want at least one of everything, tap **Keep 1 of the other 12** at the top of the panel (the number is however many are still off). Then step the exceptions up or down.
-5. Every tap saves right away. You should see the count next to **What to keep on hand** change, like "9 of 16 bottles watched". Bottles that are already below their number show up in the list above.
+5. Every tap saves right away. You should see the count next to **What to keep on hand** change, like "9 of 16 bottles watched". Bottles that are already below their number show up in the list above. If a change could not be saved, a message says so and the number jumps back to what it was.
 
 You can set the same number in a bottle's own form on the Bottles page. The field is called **Keep on hand**.
 
@@ -55,8 +55,9 @@ You need: the owner password. Open: [streeter.cc/shopping/](https://streeter.cc/
 
 1. Type what you need in **Add something**, for example "Limes". The box suggests bottles you already have.
 2. Set **How many**, from 1 to 24. It starts at 1.
-3. Tap **Add**. You should see it appear in the list under a section.
-4. Check the section. The site guesses it from the name. If it is wrong, tap the name of the line, pick another **Section** and tap **Save**.
+3. Leave **Section** on **Pick for me**, or pick one yourself. Pick it yourself for a bottle you type in by its brand only, like "Cointreau" or "Suze". The site doesn't know those names, puts them under **Mixers and pantry**, and then **Got it** makes no bottle on your shelf.
+4. Tap **Add**. You should see it appear in the list under a section.
+5. Check the section. If it is wrong, tap the name of the line, pick another **Section** and tap **Save**.
 
 ### Good to know: sections
 
@@ -80,6 +81,8 @@ Open: [streeter.cc/next-bottle/](https://streeter.cc/next-bottle/), or tap **Own
 3. You should see the button turn into a link, "... is on the shopping list". Tap it to go to the list.
 4. On the list, the line has a note that says why, like "+3 drinks".
 
+If the page says "Still reading 12 of our recipes, so some counts may be a little low. Open this page again in a moment." (with its own number), wait a moment and reload before you decide what to buy.
+
 The same button is under the answer when you check a bottle you don't have with **Eyeing a bottle at the store?** and **Check it**.
 
 ## In the store: Got it
@@ -88,8 +91,8 @@ You need: your phone, signed in as owner, with a signal. Open: [streeter.cc/shop
 
 1. When something is in your cart, tap **Got it** on its line. If the line asks for more than one, the button says **Got 2** (or whatever the number is) and means all of them.
 2. You should see the line fade and leave the list, and the thing appear under **Just bought**.
-3. If you only got one of several, don't tap **Got 2**. Tap the name of the line, then **Only got 1**. One goes to **Just bought** and the rest stays on the list. Got two of three? Do it twice.
-4. If a message says it could not reach the bar, tap **Got it** again. The same tap never counts twice.
+3. If you only got one of several, don't tap **Got 2**. Tap the name of the line, then **Only got 1**. One goes to **Just bought** and the rest stays on the list. Got two of three? Do it twice. Each tap counts as its own bottle.
+4. If a message says it could not reach the bar, wait a second. If it then says the bottle **did go through**, you are done. If the line is still there with the same number, tap again. That does not count twice. With bad signal it can take up to 15 seconds before the message comes.
 
 ### What it does to your shelf
 
@@ -103,6 +106,7 @@ You need: your phone, signed in as owner, with a signal. Open: [streeter.cc/shop
 
 - Buying here does not tell Bar Assistant. For a bottle that is linked to its ingredient, **Just bought** reminds you: "Bar Assistant still has ... as out." Tap **Change it there** and mark it in stock, or its drinks stay out of stock. [Chapter 3](03-bottles-and-stock.md#what-the-page-asks-about-bar-assistant-stock) says which button. A brand-new bottle has no link yet when you typed it in by hand, so there is no reminder until you link it.
 - The page loads the list again when you come back to it, for example when you take your phone out of your pocket.
+- Two people can shop from the same list. If you both tap **Got it** on the same line, it counts once, and the second phone says "That is no longer on the list".
 
 ## After buying a bottle the bar never had
 
@@ -150,10 +154,10 @@ You need: the owner password. Open: [streeter.cc/shopping/](https://streeter.cc/
 
 ## Not tried yet
 
-These parts were built and tested with made-up data. As of 2026-12-24:
+These parts were built and tested with made-up data. As of {{DEPLOY_DATE}}:
 
 - Nobody has signed in as owner on the live site and used the list there.
-- It was not tried on a real iPhone, and not in a real store with bad signal.
+- It was not tried on a real iPhone or in the real Safari browser, and not in a real store with bad signal.
 - The reminder that Bar Assistant still has something as out was not tried against the real Bar Assistant.
 - The rule for when a bottle counts as low, the 750 ml for a new bottle and the week for "Not this week" are defaults the owner hasn't confirmed yet. Changing one takes a small code change.
 
