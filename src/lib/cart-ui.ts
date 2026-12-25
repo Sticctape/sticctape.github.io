@@ -10,7 +10,7 @@ import { openOptionsDialog } from './options-dialog';
 import { getTabKey, myRounds, placeRound } from './pos-api';
 import { pushEnabled } from './push';
 import { customSummary, tabCode } from './pos-ui';
-import type { CustomSpec, Round } from './pos-types';
+import type { CustomSpec, Item, Round } from './pos-types';
 import { canOrder, getSession, onSessionChange } from './session';
 import { openSignIn } from './signin';
 import { addRound, hasOpenCustom, onTab, tabMissing, tabState } from './tab';
@@ -456,9 +456,7 @@ export async function sendRound() {
   }
   // Noted before it leaves, not when it fails: the page can die while it is on its way (a reload, an empty battery)
   // and it may still arrive. A retry keeps the note of the first try, with its time and known rounds.
-  const note = unsure?.key === key ? unsure
-    : { key, at: Date.now(), keys: sentItems.map(i => i.key), drinks: sentItems.map(drinkSig), known: knownRoundIds() };
-  setUnsureSend(note);
+  if (unsure?.key !== key) setUnsureSend({ key, at: Date.now(), keys: sentItems.map(i => i.key), drinks: sentItems.map(drinkSig), known: knownRoundIds() });
   try {
     const round = await placeRound(toNewItems(sentItems), key);
     lastAttempt = null;
@@ -474,8 +472,9 @@ export async function sendRound() {
   } catch (err) {
     lastAttempt = { sig, key };
     if (roundSig(cartItems()) === sig) keepIdempotencyKey(key);
-    // Any other refusal means the server has no round for this key (it would have replayed it).
-    if (err instanceof ApiError) setUnsureSend(saysNothing(err) ? note : null);
+    // Any other refusal means the server has no round for this key (it would have replayed it). Never put the note
+    // back here: the phone may have been forgotten meanwhile.
+    if (err instanceof ApiError && !saysNothing(err) && unsureSend()?.key === key) setUnsureSend(null);
     handleSendError(err, sentItems);
   } finally {
     sending = false;
@@ -490,6 +489,7 @@ const knownRoundIds = () => {
   const m = tabState().mine;
   return m ? [...m.open, ...m.history.flatMap(n => n.rounds)].map(r => r.id) : null;
 };
+const isComing = (i: Item) => i.status !== 'cancelled' && i.status !== 'declined';
 /** Rounds can be stamped by the server a little before this device's clock says the send left. */
 const CLOCK_SLACK_MS = 2 * 60 * 1000;
 
@@ -531,7 +531,7 @@ async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unkno
   const since = u.known ? u.at - CLOCK_SLACK_MS : u.at;
   const landed = rounds.find(r => !known.has(r.id)
     && Date.parse(r.created_at) >= since
-    && r.items.some(i => i.status !== 'cancelled' && i.status !== 'declined')
+    && r.items.some(isComing)
     && r.items.map(i => (i.type === 'menu' ? `menu:${i.cocktail_slug}` : 'custom')).sort().join() === want);
   setUnsureSend(null);
   if (!landed) return 'not_sent';
@@ -544,7 +544,7 @@ async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unkno
     sent = landed;
     showSent(landed);
   } else {
-    const names = landed.items.map(i => (i.type === 'menu' ? i.cocktail_name : 'your custom request')).join(', ');
+    const names = landed.items.filter(isComing).map(i => (i.type === 'menu' ? i.cocktail_name : 'your custom request')).join(', ');
     problem(`Your earlier round did reach the bar after all: ${names}. Send what is in this one only if you want it on top of that.`);
   }
   return 'sent';
@@ -684,6 +684,8 @@ export function setupCart() {
   for (const b of $$('[data-open-cart]')) b.addEventListener('click', openCart);
   onCart(() => {
     if (sent && cartItems().length) sent = null;
+    // Nothing left that a message could be about, and the phone may go to the next guest.
+    if (d && !sending && !cartItems().length) $('[data-cart-error]', d)!.replaceChildren();
     if (d?.open) render();
     renderBadges();
   });
