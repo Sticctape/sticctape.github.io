@@ -189,13 +189,12 @@ test('Got it puts the bottle on the shelf, once, even when the store has bad sig
   const phone = await open('/shopping/', { as: 'owner', device: 'phone' });
   const stock = async (id: string) => { const b = await bottle(stack, id); return { open: b.level_ml, spares: b.spares }; };
 
-  await test.step('the answer gets lost on the way back: tapping again does not buy a second one', async () => {
-    let answers = 0;
-    await phone.route('**/shopping/bought', async r => {
-      if (answers++) return r.continue();
-      await r.fetch(); // the purchase arrives, but the phone never hears about it
-      return r.abort();
-    });
+  /** The next purchase arrives, but the phone never hears about it. */
+  const loseAnswer = () => phone.route('**/shopping/bought', async r => { await r.fetch(); await r.abort(); }, { times: 1 });
+
+  await test.step('the answer gets lost and the signal stays away: tapping again does not buy a second one', async () => {
+    await loseAnswer();
+    await phone.route('**/api/v2/shopping', r => r.abort(), { times: 1 }); // the page looks what the bar has, and can't
     const onlyOne = async () => { await openLine(phone, 'Millstone Straight Rye'); await phone.getByRole('button', { name: 'Only got 1' }).tap(); };
     await onlyOne();
     await expect(toast(phone, 'We could not reach the bar')).toBeVisible();
@@ -206,7 +205,7 @@ test('Got it puts the bottle on the shelf, once, even when the store has bad sig
     await expect(row(phone, 'Millstone')).toContainText('2 left, keeping 3');
     expect(await stock(rye.id)).toEqual({ open: 750, spares: 1 });
     await expect(phone.locator('.sl-bought__row')).toHaveCount(1);
-    await phone.unroute('**/shopping/bought');
+    await expect(toast(phone, 'did go through')).toHaveCount(0);
   });
 
   await test.step('with none left, the new bottle is the open one, and the focus moves to the next line', async () => {
@@ -221,8 +220,14 @@ test('Got it puts the bottle on the shelf, once, even when the store has bad sig
     await expect(row(phone, 'Juniper')).toContainText('None left, keeping 1');
     expect(await stock(gin.id)).toEqual({ open: 0, spares: 0 });
     await expect(phone.locator('.sl-bought__row', { hasText: 'Juniper' })).toHaveCount(0);
+  });
+
+  await test.step('only the answer gets lost: the page looks again and says that it did go through', async () => {
+    await loseAnswer();
     await got(phone, 'Juniper').tap();
+    await expect(toast(phone, 'Juniper Lane London Dry did go through')).toBeVisible();
     await expect(row(phone, 'Juniper')).toHaveCount(0);
+    await expect(phone.locator('.sl-bought__row', { hasText: 'Juniper' })).toHaveCount(1);
     expect(await stock(gin.id)).toEqual({ open: 1000, spares: 0 });
   });
 
@@ -343,13 +348,10 @@ test('the list fits every screen and every finger, and only the owner gets to se
   });
 });
 
-// Known bug, not in the shopping list itself: from 760 to about 855 px wide the site header does not fit once someone is
-// signed in. The page is wider than the screen and the account button hangs over the edge. The header only wraps to two
-// rows below 760 px (.site-header__row in src/styles/global.css). Remove test.fail() when that is fixed.
+// Not about the list itself: the site header once did not fit an iPad held upright when somebody was signed in.
 test('a tablet held upright shows the whole page, account button included', async ({ open }) => {
   const tablet = await open('/shopping/', { as: 'owner', device: 'tablet-portrait' });
   await expect(tablet.locator('main')).toContainText('Nothing to buy yet');
-  test.fail();
   for (const width of [768, 820, 834]) {
     await tablet.setViewportSize({ width, height: 1100 });
     await expectNoSidewaysScroll(tablet, `the list on a ${width} px screen`);

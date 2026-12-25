@@ -38,6 +38,10 @@ export interface BarAssistantOptions {
   nasty?: boolean;
 }
 
+/** Laravel's e(). */
+const HTML: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+const escaped = (text: string | null) => text?.replace(/[&<>"']/g, c => HTML[c]!) ?? null;
+
 export class FakeBarAssistant extends FakeServer {
   readonly cocktails: BaCocktail[] = [];
   /**
@@ -112,9 +116,11 @@ export class FakeBarAssistant extends FakeServer {
     return c.makeable && c.ingredients.every(i => i.optional || have.has(i.ingredient.id));
   }
 
+  /** The drink as the real one sends it: these three texts come escaped for HTML ("Ashley&#039;s"). */
   private shown(c: BaCocktail) {
     const { makeable: _makeable, ...rest } = c;
-    return { ...rest, images: c.images.map(i => ({ ...i, url: `${this.url}/uploads/${i.file_path}` })), in_bar_shelf: this.inShelf(c) };
+    const texts = { description: escaped(c.description), instructions: escaped(c.instructions), garnish: escaped(c.garnish) };
+    return { ...rest, ...texts, images: c.images.map(i => ({ ...i, url: `${this.url}/uploads/${i.file_path}` })), in_bar_shelf: this.inShelf(c) };
   }
 
   protected async handle(req: FakeRequest): Promise<FakeReply | void> {

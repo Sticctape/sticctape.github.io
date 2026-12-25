@@ -37,6 +37,15 @@ function tally(answers: { status: number; body: { code?: string } | null }[]): R
   }
   return out;
 }
+/** The bartender makes this drink and marks it ready: from then on its guest is somebody the bar has served. */
+async function serve(stack: Stack, drink: { id: string; version: number }): Promise<void> {
+  let { version } = drink;
+  for (const status of ['making', 'ready']) {
+    const r = await stack.api(`/items/${drink.id}/status`, { method: 'POST', as: 'staff', body: { status, version } });
+    expect(r.status, r.text).toBe(200);
+    version = r.body.item.version;
+  }
+}
 const newRoundAlerts = (stack: Stack) => stack.ntfy.alerts.filter(a => a.title.startsWith('New round'));
 
 test('silly tab names are cleaned or refused, and a PIN is exactly four digits', async ({ stack }) => {
@@ -87,16 +96,33 @@ test('silly tab names are cleaned or refused, and a PIN is exactly four digits',
   });
 });
 
-test('five wrong PINs lock the tab for an hour, even if the next one is right', async ({ stack, open }) => {
+test('five wrong PINs lock out whoever typed them, not the guest whose tab it is', async ({ stack, open }) => {
   const start = async (name: string, pin: string) => (await stack.api('/tabs', { method: 'POST', as: 'customer', body: { name, pin } })).body.tab;
   const pinned = await start('Pinned', '4821'), other = await start('Other', '4821');
-  const recover = (code: string, pin: string) => stack.api('/tabs/recover', { method: 'POST', as: 'customer', body: { code, pin } });
+  /** A login of its own, like every phone has. */
+  const signedIn = async () => (await stack.api('/login', { method: 'POST', body: { password: PASSWORDS.customer } })).body.token as string;
+  const [guesser, helper, owner] = [await signedIn(), await signedIn(), await signedIn()];
+  const recover = (code: string, pin: string, token = guesser) => stack.api('/tabs/recover', { method: 'POST', token, body: { code, pin } });
 
   await test.step('the sixth try is not even looked at', async () => {
+    await roomInThisMinute(5);
     const tries = [];
-    for (let i = 0; i < 7; i++) tries.push(await recover(pinned.code, String(1000 + i)));
-    expect(tries.map(t => `${t.status} ${t.body.code}`)).toEqual([...Array(5).fill('401 bad_pin'), ...Array(2).fill('429 locked')]);
+    for (let i = 0; i < 5; i++) tries.push(await recover(pinned.code, String(1000 + i)));
+    expect(tally(tries)).toEqual({ '401 bad_pin': 5 });
     expect(tally([await recover(pinned.code, '4821')]), 'the right PIN').toEqual({ '429 locked': 1 });
+    expect(tally([await recover(other.code, '4821')]), 'and six tries a minute is all one login gets').toEqual({ '429 rate_limited': 1 });
+  });
+
+  await test.step('on their own phone the guest still gets in', async () => {
+    const r = await recover(pinned.code, '4821', owner);
+    expect([r.status, r.body.tab?.name], r.text).toEqual([200, 'Pinned']);
+  });
+
+  await test.step('five more from somebody else lock the PIN for everyone', async () => {
+    const tries = [];
+    for (let i = 0; i < 5; i++) tries.push(await recover(pinned.code, String(2000 + i), helper));
+    expect(tally(tries)).toEqual({ '401 bad_pin': 5 });
+    expect(tally([await recover(pinned.code, '4821', owner)])).toEqual({ '429 locked': 1 });
   });
 
   const phone = await open('/orders/', { device: 'phone', as: 'customer' });
@@ -106,11 +132,11 @@ test('five wrong PINs lock the tab for an hour, even if the next one is right', 
     await dialog.getByLabel('Tab code').fill(`#${pinned.code}`);
     await dialog.getByLabel('PIN', { exact: true }).fill('4821');
     await dialog.getByRole('button', { name: 'Open my tab' }).tap();
-    await expect(dialog.getByRole('alert').filter({ hasText: /./ })).toHaveText(/^Too many wrong (tries|PINs) for this tab\..* an hour or ask the bartender\.$/);
+    await expect(dialog.getByRole('alert').filter({ hasText: /./ })).toHaveText('Too many wrong PINs for this tab. Try again in an hour or ask the bartender.');
   });
 
   await test.step('other tabs still open', async () => {
-    const r = await recover(other.code, '4821');
+    const r = await recover(other.code, '4821', owner);
     expect([r.status, r.body.tab?.name]).toEqual([200, 'Other']);
   });
 
@@ -239,14 +265,14 @@ test('the same round sent twice, or five times at once, is made once', async ({ 
 
 test('nobody can flood the bar: drinks, rounds, tabs and passwords all have a ceiling', async ({ stack }) => {
   // About 200 requests, all inside one minute on the clock, so the sums below are exact.
-  await roomInThisMinute(15);
+  await roomInThisMinute(25);
   await openBar(stack);
   const [greg, hank, ivy] = [await newGuest(stack, 'Greg'), await newGuest(stack, 'Hank'), await newGuest(stack, 'Ivy')];
 
   await test.step('a tab has at most eight drinks on the way', async () => {
     const [first] = await greg.order(...Array(6).fill('final-ward'));
     const tooMany = await greg.send(Array(3).fill('painkiller'));
-    expect([tooMany.status, tooMany.body]).toEqual([429, { error: 'You already have 8 drinks on the way', code: 'too_many_open' }]);
+    expect([tooMany.status, tooMany.body]).toEqual([429, { error: 'You have 6 drinks on the way and can add 2 more for now', code: 'too_many_open' }]);
     expect(await openDrinks(stack, greg), 'a round that does not fit is refused as a whole').toHaveLength(6);
     await greg.order('painkiller', 'painkiller');
     expect(tally([await greg.send(['painkiller'])])).toEqual({ '429 too_many_open': 1 });
@@ -261,12 +287,13 @@ test('nobody can flood the bar: drinks, rounds, tabs and passwords all have a ce
     expect(await openDrinks(stack, table)).toHaveLength(12);
   });
 
+  let ivysDrink: { id: string; version: number } | undefined;
   await test.step('six rounds a minute from one tab, and the next guest is still served', async () => {
     const burst = [];
     for (let i = 0; i < 8; i++) burst.push(await hank.send(['final-ward']));
     expect(burst.map(b => b.status)).toEqual([201, 201, 201, 201, 201, 201, 429, 429]);
     expect(burst[7]!.body).toEqual({ error: 'Slow down - too many orders, try again in a minute', code: 'rate_limited' });
-    await ivy.order('final-ward');
+    [ivysDrink] = await ivy.order('final-ward');
   });
 
   let tabs: string[] = [];
@@ -278,7 +305,7 @@ test('nobody can flood the bar: drinks, rounds, tabs and passwords all have a ce
     expect((await start(ELSEWHERE)).status, 'another address is not held back').toBe(201);
   });
 
-  await test.step('sixty rounds a minute from one address, however many tabs it has', async () => {
+  await test.step('sixty rounds a minute from the new guests on one address', async () => {
     // 5 rounds from Greg, 2 from the big table, 6 from Hank and 1 from Ivy got past the limit per tab: 14 of the 60.
     // An unknown drink is refused only after the limits, so it counts like any other round but leaves no drinks behind.
     const send = (tab: string, headers?: Record<string, string>) => stack.api('/rounds', {
@@ -288,17 +315,56 @@ test('nobody can flood the bar: drinks, rounds, tabs and passwords all have a ce
     const flood = await Promise.all([...tabs, ...tabs].map(tab => send(tab)));
     expect(tally(flood)).toEqual({ '409 unavailable': 46, '429 rate_limited': 6 });
     expect(tally([await send(tabs[0]!, ELSEWHERE)]), 'another address is not held back').toEqual({ '409 unavailable': 1 });
+
+    expect(tally([await send(ivy.key)]), 'Ivy is still waiting for a first drink').toEqual({ '429 rate_limited': 1 });
+    await serve(stack, ivysDrink!);
+    expect(tally([await send(ivy.key)]), 'a guest the bar has served is not held back by the others').toEqual({ '409 unavailable': 1 });
   });
 
-  await test.step('twenty PIN tries and sixty passwords a minute from one address', async () => {
-    const pins = await Promise.all(Array.from({ length: 23 }, () => stack.api('/tabs/recover', { method: 'POST', as: 'customer', body: { code: '????', pin: '1' } })));
-    expect(tally(pins)).toEqual({ '400 bad_request': 20, '429 rate_limited': 3 });
-    // The staff and the guest login of this test were the first two.
+  await test.step('six PIN tries a minute from one login, twenty from one address', async () => {
+    const pins = (token: string, tries: number) => Array.from({ length: tries }, () => stack.api('/tabs/recover', { method: 'POST', token, body: { code: '????', pin: '1' } }));
+    const logins: string[] = [];
+    for (let i = 0; i < 4; i++) logins.push((await stack.api('/login', { method: 'POST', body: { password: PASSWORDS.customer } })).body.token);
+    expect(tally(await Promise.all(pins(logins[0]!, 8)))).toEqual({ '400 bad_request': 6, '429 rate_limited': 2 });
+    expect(tally(await Promise.all(logins.slice(1).flatMap(login => pins(login, 5))))).toEqual({ '400 bad_request': 14, '429 rate_limited': 1 });
+  });
+
+  await test.step('sixty passwords a minute from one address', async () => {
+    // The staff and the guest login of this test and the four above were the first six.
     const guess = (password: string, headers?: Record<string, string>) => stack.api('/login', { method: 'POST', body: { password }, headers });
     const guesses = await Promise.all(Array.from({ length: 63 }, (_, i) => guess(`guess ${i}`)));
-    expect(tally(guesses)).toEqual({ '401': 58, '429': 5 });
+    expect(tally(guesses)).toEqual({ '401': 54, '429': 9 });
     expect((await guess(PASSWORDS.owner)).status, 'the right password has to wait too').toBe(429);
     expect((await guess(PASSWORDS.owner, ELSEWHERE)).status).toBe(200);
+  });
+});
+
+test('a guest who keeps ordering cannot keep the phone buzzing, and no round is forgotten', async ({ stack }) => {
+  await openBar(stack);
+  const [greg, ann] = [await newGuest(stack, 'Greg'), await newGuest(stack, 'Ann')];
+  const held = async () => (await stack.sql<{ n: number }>('SELECT COUNT(*) AS n FROM held_rounds'))[0]!.n;
+
+  await test.step('three alerts in a row from one tab, the rest is held back', async () => {
+    for (let i = 0; i < 5; i++) await greg.order('final-ward');
+    await expect.poll(held).toBe(2);
+    await expect.poll(() => newRoundAlerts(stack).length).toBe(3);
+    expect((await stack.api('/queue', { as: 'staff' })).body.open, 'the queue has them all').toHaveLength(5);
+  });
+
+  await test.step('the next guest\'s alert goes out at once and names who else is waiting', async () => {
+    await ann.order('painkiller');
+    await expect.poll(() => newRoundAlerts(stack).at(-1)?.body).toBe(`Ann #${ann.code}: Painkiller\nAlso waiting: Greg #${greg.code} (2 rounds)`);
+    await expect.poll(held).toBe(0);
+  });
+
+  await test.step('on a quiet night the five-minute job names them, once', async () => {
+    await greg.order('final-ward');
+    await expect.poll(held).toBe(1);
+    await stack.cron();
+    expect(stack.ntfy.alerts.slice(4).map(a => [a.title, a.body])).toEqual([
+      ['More rounds waiting', `1 round came in while phone alerts were held back:\nGreg #${greg.code}`],
+    ]);
+    expect(await held(), 'off the list').toBe(0);
   });
 });
 
@@ -418,8 +484,7 @@ test('staff buttons need a staff login, owner pages the owner\'s, and a forged l
     expect(await wrongly(OWNER, 'staff', [403]), 'staff').toEqual([]);
   });
   await test.step('without a login there is nothing at all', async () => {
-    // The creator's owner pages say 403 to strangers too. No answer is the point, not the number.
-    expect(await wrongly([...STAFF, ...OWNER], undefined, [401, 403])).toEqual([]);
+    expect(await wrongly([...STAFF, ...OWNER], undefined, [401])).toEqual([]);
     expect((await stack.api('/tabs', { method: 'POST', body: { name: 'Nobody' } })).status).toBe(401);
   });
   await test.step('"what to bring" is for friends of the bar, not for every guest', async () => {
@@ -535,7 +600,7 @@ test('the cocktail creator takes a few honest wishes a minute, and only the owne
   stack.ba.setStock('Green Chartreuse', false);
   const zed = await newGuest(stack, 'Zed'), yan = await newGuest(stack, 'Yan');
   const WISH = 'a nice gin sour please';
-  const ask = (who: { tab?: string; as?: Role }, body: unknown = { brief: WISH }) => stack.api('/creator/creations', { method: 'POST', ...who, body });
+  const ask = (who: { tab?: string; as?: Role; headers?: Record<string, string> }, body: unknown = { brief: WISH }) => stack.api('/creator/creations', { method: 'POST', ...who, body });
   const guest = (g: Guest) => ({ as: 'customer' as const, tab: g.key });
 
   await test.step('what it does not take never reaches the creator', async () => {
@@ -575,16 +640,28 @@ test('the cocktail creator takes a few honest wishes a minute, and only the owne
     expect((await ask(guest(yan))).status).toBe(202);
   });
 
-  await test.step('at most twenty a minute from one address, however many tabs it has', async () => {
+  await test.step('new guests share eight every ten minutes, however many tabs they open', async () => {
     const tabs = [await newGuest(stack, 'T1'), await newGuest(stack, 'T2'), await newGuest(stack, 'T3'), await newGuest(stack, 'T4')];
     const flood = await Promise.all(tabs.flatMap(t => Array.from({ length: 4 }, () => ask(guest(t)))));
-    expect(flood.filter(r => ![202, 429].includes(r.status)).map(r => r.text)).toEqual([]);
-    // Zed and Yan had five of the twenty. Guests the bar has not served yet may get fewer, never more.
-    const taken = 5 + flood.filter(r => r.status === 202).length;
-    expect(taken).toBeGreaterThanOrEqual(8);
-    expect(taken).toBeLessThanOrEqual(20);
+    // Zed and Yan had five of the eight. They also used five of the twenty tries a minute that one address gets.
+    expect(tally(flood)).toEqual({ '202': 3, '429 new_guest_limit': 12, '429 rate_limited': 1 });
     expect((await ask({ as: 'owner' })).status, 'the owner has no limit').toBe(202);
-    expect(stack.creator.sent).toHaveLength(taken + 1);
+    expect(stack.creator.sent).toHaveLength(9);
+  });
+
+  await test.step('a guest the bar has made a drink for has their own', async () => {
+    await openBar(stack);
+    const regular = await newGuest(stack, 'Regular');
+    const [drink] = await regular.order('painkiller');
+    // From another address, because this one has had its twenty tries a minute.
+    expect(tally([await ask({ ...guest(regular), headers: ELSEWHERE })]), 'before the drink').toEqual({ '429 new_guest_limit': 1 });
+    await serve(stack, drink!);
+    expect(tally([await ask(guest(regular))]), 'after it, also from the busy address').toEqual({ '202': 1 });
+  });
+
+  await test.step('ten minutes later there is room for new guests again', async () => {
+    await stack.sql('UPDATE creator_uses SET at = at - ?', 11 * 60_000);
+    expect(tally([await ask({ ...guest(await newGuest(stack, 'Late')), headers: ELSEWHERE })])).toEqual({ '202': 1 });
   });
 
   await test.step('a wish is only for the guest who made it, and only the owner puts one up for everyone', async () => {

@@ -110,6 +110,25 @@ test('a link to an unknown drink, or one from another bar, gives nothing away', 
   });
 });
 
+test('an apostrophe or an & in a drink\'s words reads as one everywhere', async ({ stack, open }) => {
+  // Bar Assistant sends these texts escaped for HTML.
+  stack.ba.cocktail('amelia').garnish = 'A sailor\'s knot & "luck"';
+  const ASHLEY = 'Dark rum, lime and raspberry. Ashley\'s house daiquiri.';
+
+  await test.step('on the menu', async () => {
+    const phone = await open('/menu/', { device: 'phone', as: 'customer' });
+    await expect(phone.locator('.card', { hasText: 'Dark rum, lime and raspberry' }).locator('.card__desc')).toHaveText(ASHLEY);
+  });
+  await test.step('in the recipe', async () => {
+    const page = await open('/cocktail/?s=amelia', { as: 'friend' });
+    await expect(page.locator('.detail__method')).toHaveText(stack.ba.cocktail('amelia').instructions!);
+    await expect(page.locator('.detail__body')).toContainText('A sailor\'s knot & "luck"');
+  });
+  await test.step('in a link', async () => {
+    expect((await lookLikeAChatApp(stack, '/cocktail/?s=ashleys-ideal-daiquiri')).tag('og:description')).toBe(ASHLEY);
+  });
+});
+
 test.describe('hostile names', () => {
   test.use({ stackOptions: { ba: { nasty: true } } });
 

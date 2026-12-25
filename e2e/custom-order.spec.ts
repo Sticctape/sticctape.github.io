@@ -57,7 +57,7 @@ async function sendAs(phone: Page, name: string, drinks: number): Promise<void> 
   await expect(phone.locator('.cart__sent-title')).toHaveText(drinks === 1 ? 'Your drink is in the queue' : `Your round of ${drinks} is in the queue`);
 }
 
-/** More > (an action) on a drink of the queue, once the last change to it is saved (see the known bug further down). */
+/** More > (an action) on a drink of the queue, once the last change to it is saved. */
 async function more(queue: Page, drink: Locator, action: string): Promise<void> {
   await expect(drink).not.toHaveAttribute('aria-busy', 'true');
   await drink.getByRole('button', { name: /^More for/ }).click();
@@ -270,12 +270,8 @@ test('one endless word cannot hide the allergy note on the ticket or stretch the
     await form.getByRole('button', { name: 'Add to my round' }).tap();
     const item = phone.locator('.cart-item');
     await item.getByLabel('For').fill(word(40));
-    // News from the bar draws the round again, and that closes a note box that is still empty. So open it until it stays.
-    await expect(async () => {
-      const add = item.getByRole('button', { name: 'Add a note' });
-      if (await add.isVisible()) await add.tap({ timeout: 1000 });
-      await item.getByLabel('Note').fill(word(120), { timeout: 1000 });
-    }).toPass({ timeout: 10_000 });
+    await item.getByRole('button', { name: 'Add a note' }).tap();
+    await item.getByLabel('Note').fill(word(120));
     await expectTextInside(item, ['.cart-item__quote', '.cart-item__avoid']);
     await expectNoSidewaysScroll(phone, 'the round');
     await sendAs(phone, 'Mike', 1);
@@ -324,9 +320,6 @@ test('one endless word cannot hide the allergy note on the ticket or stretch the
 });
 
 test('a long name without spaces fits on the guest\'s own phone, for the tab and for a drink', async ({ stack, open }) => {
-  // BUG, remove test.fail() when it is fixed: these names never break, because .tab-head__name, .cart__tab and
-  // .cart__sent-list in src/styles/pos-guest.css have no overflow-wrap. 40 letters make My tab twice as wide as the
-  // phone, squeeze the Close button of the round down to a sliver, and run out of the "in the queue" list.
   const NAME = 'W'.repeat(40);
   await openBar(stack);
   const phone = await open('/menu/', { device: 'phone', as: 'customer' });
@@ -335,18 +328,16 @@ test('a long name without spaces fits on the guest\'s own phone, for the tab and
   await phone.locator('.cart-item').getByLabel('For').fill(NAME);
   await sendAs(phone, NAME, 1);
   await expect(phone.locator('.cart__sent-list li')).toHaveText(`Final Ward for ${NAME}`);
-  test.fail();
   await expectTextInside(phone.locator('.cart__sent'), ['.cart__sent-list li']);
   const close = await phone.locator('#cart-drawer').getByRole('button', { name: 'Close' }).boundingBox();
   expect.soft(close!.width, 'the Close button of the round is wide enough to tap').toBeGreaterThanOrEqual(40);
+  await expectNoSidewaysScroll(phone, 'the round');
   await phone.goto('/orders/');
   await expect(phone.locator('.tab-head__name')).toHaveText(NAME);
   await expectNoSidewaysScroll(phone, 'My tab');
 });
 
 test('the big button on a ticket has room for its label while the guest is thinking about a question', async ({ stack, open }) => {
-  // BUG, remove test.fail() when it is fixed: "Start anyway" is wider than its button on an iPad (.q-btn--next in
-  // src/styles/pos-bar.css), so the letters stick out on both sides.
   await openBar(stack);
   const [drink] = await (await newGuest(stack)).order({ type: 'custom', custom: { base: 'gin' } });
   const asked = await stack.api(`/items/${drink!.id}/ask`, { method: 'POST', as: 'staff', body: { message: 'Lemon or lime?', version: drink!.version } });
@@ -359,14 +350,10 @@ test('the big button on a ticket has room for its label while the guest is think
     range.selectNodeContents(el);
     return Math.round(range.getBoundingClientRect().width - el.getBoundingClientRect().width);
   });
-  test.fail();
   expect(spill, 'pixels the label is wider than the button').toBeLessThanOrEqual(0);
 });
 
 test('the buttons behind the three dots wake up when the change before them is saved', async ({ stack, open }) => {
-  // BUG, remove test.fail() when it is fixed: opened while a change is still being saved, the sheet shows every button
-  // switched off and is not drawn again afterwards (openItemSheet and render in src/scripts/queue.ts), so the bartender
-  // has to close it and open it once more.
   await openBar(stack);
   await (await newGuest(stack)).order({ type: 'custom', custom: { base: 'gin' } });
   const ipad = await openQueue(open, 'tablet');
@@ -379,11 +366,10 @@ test('the buttons behind the three dots wake up when the change before them is s
   await expect(drink.locator('.status')).toHaveText('Making');
   await drink.getByRole('button', { name: /^More for/ }).click();
   const ask = ipad.locator('#item-dialog').getByRole('button', { name: 'Ask the guest', exact: true });
-  await expect(ask).toBeVisible();
+  await expect(ask, 'the change is not saved yet').toBeDisabled();
   save();
   await expect.poll(async () => (await customOnQueue(stack)).status, 'the change is saved').toBe('making');
   await expect(drink).not.toHaveAttribute('aria-busy', 'true');
-  test.fail();
   await expect(ask).toBeEnabled();
 });
 
