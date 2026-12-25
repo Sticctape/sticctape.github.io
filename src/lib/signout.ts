@@ -11,17 +11,17 @@ import { openSignIn } from './signin';
 import { setTab, tabState } from './tab';
 
 /**
- * Forget the tab on this device: tell the API (drops the key and this phone's alerts there), then locally the
- * tab key, the cached tab, the remembered name and the push binding; with `round`, the unsent round too.
+ * Forget the tab on this device: the unsent round (and the note of one that got no answer), then tell the API (drops
+ * the key and this phone's alerts there), then the tab key, the cached tab, the remembered name and the push binding.
  * Needs the session still in place (the API call is signed in).
  */
-export async function forgetTabHere(opts: { round?: boolean } = {}) {
+export async function forgetTabHere() {
+  clearCart();
   const endpoint = await currentPushEndpoint();
   try {
     await forgetThisDevice(endpoint);
   } catch { /* forgetThisDevice clears the key locally either way */ }
   await dropPush();
-  if (opts.round) clearCart();
   setTab(null);
 }
 
@@ -68,7 +68,7 @@ export async function signOut() {
         cancel: 'Keep it here',
         danger: true,
       });
-      if (forget) await forgetTabHere({ round: true });
+      if (forget) await forgetTabHere();
     }
     clearSession();
     if (unsaved) form!.reset();

@@ -1,6 +1,7 @@
 // My tab (/orders/): what is on the way right now, every night before, and the tab's settings.
 import { ApiError, friendlyError, getMenu } from '../lib/api';
 import { barState, onBar } from '../lib/bar';
+import { cartItems } from '../lib/cart';
 import { addToRound, startCustom } from '../lib/cart-ui';
 import { $, $$, h, stateBlock, toast } from '../lib/dom';
 import { cancelItem, getTabKey, rateItem, replyToItem, updateMyTab } from '../lib/pos-api';
@@ -535,9 +536,10 @@ function renderSettings(s: TabState) {
       return;
     }
     forget.disabled = true;
+    const unsent = cartItems().length > 0;
     await forgetTabHere();
     void renderPush();
-    toast('This phone has forgotten your tab.');
+    toast(`This phone has forgotten your tab${unsent ? ' and the round you had not sent' : ''}.`);
     renderAll(tabState());
   });
   const device = card('This phone',

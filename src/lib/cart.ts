@@ -29,7 +29,7 @@ interface CartState {
   items: CartItem[];
   /** Idempotency-Key for the next POST /rounds. Kept until it succeeds, dropped when the round changes. */
   idem: string | null;
-  /** A send that failed without an answer (network / 5xx): it may have reached the bar. See cart-ui sendRound. */
+  /** A send without an answer so far (on its way, network / 5xx, page closed): it may have reached the bar. See cart-ui sendRound. */
   unsure?: UnsureSend | null;
 }
 

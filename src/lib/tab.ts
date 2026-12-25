@@ -38,7 +38,7 @@ const state: TabState = { tab: getTabKey() ? cachedTab() : null, mine: null, loa
 const lastStatus = new Map<string, ItemStatus>();
 let timer: number | undefined;
 let failures = 0;
-let inflight: Promise<void> | null = null;
+let inflight: { key: string; done: Promise<void> } | null = null;
 let wantIdlePolling = false;
 
 export const tabState = () => state;
@@ -80,16 +80,20 @@ export const openItems = (m: MyRounds | null = state.mine) =>
 export const hasOpenCustom = () => openItems().some(i => i.type === 'custom');
 
 export function refreshTab(): Promise<void> {
-  if (inflight) return inflight;
-  if (!getTabKey() || !canOrder(getSession()?.role)) {
+  const key = getTabKey();
+  if (inflight?.key === key) return inflight.done;
+  if (!key || !canOrder(getSession()?.role)) {
     state.loaded = true;
     state.mine = null;
     emit();
     return Promise.resolve();
   }
   const startedAt = Date.now();
-  inflight = myRounds()
+  // "Forget my tab", or another guest's tab, while this was on its way: the answer is not about this phone's tab.
+  const stale = () => getTabKey() !== key;
+  const done = myRounds()
     .then(fresh => {
+      if (stale()) return;
       failures = 0;
       // A cancel / reply / rating may have landed while this poll was in flight: never let the older copy win.
       // Item versions only go up, so keeping the higher version per item is always right.
@@ -101,6 +105,7 @@ export function refreshTab(): Promise<void> {
       setTab(m.tab);
     })
     .catch(err => {
+      if (stale()) return;
       if (err instanceof ApiError && err.code === 'tab_required') return tabMissing();
       if (err instanceof ApiError && err.code === 'tab_banned') {
         state.problem = 'banned';
@@ -111,12 +116,14 @@ export function refreshTab(): Promise<void> {
       state.error = err;
     })
     .finally(() => {
+      if (inflight?.done !== done) return; // the next tab's own request has taken over
       inflight = null;
       state.loaded = true;
       emit();
       schedule();
     });
-  return inflight;
+  inflight = { key, done };
+  return done;
 }
 
 /** When this page added a round it just placed (ms), see keepNewerItems. */
