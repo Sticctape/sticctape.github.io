@@ -37,11 +37,12 @@ export function partyDates(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>): string 
   return `${short(from)} - ${short(day(p.ends_on))}`;
 }
 
-/** True once the last day of the party is over. */
+/** True once the last night of the party is over: like nightLabel, the hours before 6 am still belong to it. */
 export function partyIsPast(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>, now = new Date()): boolean {
   const last = p.ends_on ?? p.starts_on;
   if (!last) return false;
   const end = day(last);
   end.setDate(end.getDate() + 1);
+  end.setHours(6);
   return now >= end;
 }

@@ -157,7 +157,7 @@ html:is(.theme-nye, .theme-tiki, .theme-spooky, .theme-winter) {
 @media (min-width: 560px) { .pm-picker__search { grid-template-columns: 1fr auto; align-items: center; gap: var(--sp-4); } }
 .pm-picker__results { overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--sp-2)); padding-inline: var(--sp-2); }
 .pm-pick { list-style: none; padding: 0; }
-.pm-pick__ing { color: var(--c-text-muted); font-size: var(--step--1); line-height: 1.4; }
+.pm-pick__ing { color: var(--c-text-muted); font-size: var(--step--1); line-height: 1.4; overflow-wrap: anywhere; }
 
 .pm-qr { padding: var(--sp-3); border-radius: var(--r-md); background: #fff; }
 .pm-qr svg { width: 100%; height: auto; }

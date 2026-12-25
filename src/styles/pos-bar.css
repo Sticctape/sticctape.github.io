@@ -68,7 +68,7 @@ body:has(.q) .btn:active:not(:disabled), body:has(.own) .btn:active:not(:disable
 :is(.q, .q-sheet) :is(.status--completed, .status--declined, .status--cancelled)::before { content: none; }
 
 /* ---- rounds: one ticket per round, oldest first, so new rounds land at the end and nothing above moves */
-.q-body { padding-bottom: calc(var(--sp-9, 6rem) + 5rem + env(safe-area-inset-bottom)); }
+.q-body { padding-bottom: calc(var(--sp-9, 6rem) + 10rem + env(safe-area-inset-bottom)); } /* the last ticket can scroll clear of three undo bars */
 .q-rounds { list-style: none; padding: 0; display: grid; gap: var(--sp-4); align-items: start; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .q-rounds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1700px) { .q-rounds { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -101,7 +101,10 @@ body:has(.q) .btn:active:not(:disabled), body:has(.own) .btn:active:not(:disable
 .q-prio.is-on { --btn-bg: var(--c-accent-soft); --btn-bd: var(--c-accent); color: var(--c-accent-strong); }
 .q-round__bulk { width: 100%; min-height: 3.5rem; --btn-bd: rgb(217 168 91 / 0.55); color: var(--c-accent-strong); font-size: var(--step-0); }
 .q-round__items { list-style: none; padding: 0; display: grid; gap: var(--sp-3); }
-.q-round__closed { font-size: var(--step--1); color: var(--c-text-faint); }
+.q-round__closed { list-style: none; padding: 0; display: grid; gap: var(--sp-1); font-size: var(--step--1); color: var(--c-text-faint); }
+/* Room for Reopen is kept after it runs out, so no name re-wraps and the tickets below stay put. */
+.q-round__closed li { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: var(--sp-3); align-items: center; min-height: 3rem; overflow-wrap: anywhere; }
+.q-round__closed .btn { min-height: 3rem; padding: 0; border-radius: var(--r-md); }
 
 /* ---- items: details left, the one next-step button in the same place on every drink */
 .q-item {
@@ -145,12 +148,12 @@ body:has(.q) .btn:active:not(:disabled), body:has(.own) .btn:active:not(:disable
 .q-item__actions { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: var(--sp-2); align-content: start; }
 .q-item__actions .q-btn { min-height: 4rem; border-radius: var(--r-md); }
 .q-item__actions .q-btn.btn--primary { grid-column: auto; } /* pages.css spans it across the row */
-.q-btn--next { font-size: var(--step-1); font-weight: 800; letter-spacing: 0.03em; }
+.q-btn--next { font-size: var(--step-1); font-weight: 800; letter-spacing: 0.03em; white-space: normal; line-height: 1.1; padding-inline: var(--sp-3); }
 .q-btn--more { padding: 0; font-size: var(--step--1); }
 /* Each next step gets its own colour too, so "Ready" never looks like "Start" at a glance. */
 .q-btn--to-ready { --btn-bg: linear-gradient(180deg, #f6d28e, #e0a94f); }
 .q-btn--to-completed { --btn-bg: linear-gradient(180deg, #a7e2b4, #72bf85); --btn-fg: #0d1a10; box-shadow: var(--inset-hi), 0 6px 20px -8px rgb(143 209 158 / 0.6); }
-.q-btn.is-cooling, .q-round__bulk.is-cooling { opacity: 0.45; transition: opacity 0.2s; }
+.q-btn.is-cooling, .q-round__bulk.is-cooling, .q-round__closed .is-cooling { opacity: 0.45; transition: opacity 0.2s; }
 
 /* Wide tickets (landscape iPad, portrait iPad in one column): button column on the right, top-aligned with the name. */
 @container (min-width: 27rem) {
@@ -206,7 +209,7 @@ body:has(.q) .modal__close { width: 3rem; height: 3rem; }
 body:has(.q) dialog .switch { min-height: 3rem; font-size: var(--step-0); }
 
 /* undo toasts (bottom, above everything but dialogs) */
-.q-undo { position: fixed; z-index: 150; left: 50%; transform: translateX(-50%); bottom: calc(var(--sp-4) + env(safe-area-inset-bottom)); display: grid; gap: var(--sp-2); width: min(30rem, calc(100vw - 1.5rem)); }
+.q-undo { position: fixed; z-index: 150; left: max(var(--sp-3), env(safe-area-inset-left)); right: max(var(--sp-3), env(safe-area-inset-right)); bottom: calc(var(--sp-4) + env(safe-area-inset-bottom)); display: grid; gap: var(--sp-2); pointer-events: none; }
 .q-undo__item {
   position: relative; overflow: hidden;
   display: flex; align-items: center; gap: var(--sp-3);
@@ -214,17 +217,29 @@ body:has(.q) dialog .switch { min-height: 3rem; font-size: var(--step-0); }
   border-radius: var(--r-md);
   background: var(--c-surface-3); border: 1px solid var(--c-line-strong); box-shadow: var(--shadow-lg);
   animation: rise var(--dur-3) var(--ease-out);
+  pointer-events: auto;
 }
+.q-undo__item.is-new { pointer-events: none; } /* just popped up: a tap that was meant for the ticket still lands there */
 .q-undo__text { flex: 1; font-size: var(--step-0); font-weight: 600; overflow-wrap: anywhere; }
 .q-undo__btn { min-height: 3.25rem; min-width: 6rem; border-radius: var(--r-md); color: var(--c-accent-strong); --btn-bd: rgb(217 168 91 / 0.6); font-size: var(--step-0); }
 .q-undo__bar { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--c-accent); transform-origin: left; animation: q-undo-bar 10s linear forwards; }
 @keyframes q-undo-bar { to { transform: scaleX(0); } }
+/* Wide tickets have their buttons on the right (see the container query above). The bars stay over the drink details, left of
+   those buttons and of the middle of "Start all", with Undo on the outer edge. */
+@media (min-width: 520px) {
+  .q-undo { left: max(var(--sp-2), env(safe-area-inset-left)); right: calc(50vw + 1rem); max-width: 24rem; }
+  .q-undo__item { flex-direction: row-reverse; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2); }
+}
+@media (min-width: 900px) { .q-undo { right: calc(50vw + 16.75rem); max-width: 18rem; } } /* two columns: the left ticket's details */
 /* Info toasts never eat a tap meant for a ticket underneath. */
 body:has(.q) > .toasts, body:has(.q) > .toasts .toast { pointer-events: none; }
 body:has(.q) > .toasts .toast { font-size: var(--step-0); }
-body:has(.q-undo:not(:empty)) > .toasts { bottom: calc(var(--sp-5) + 5rem + env(safe-area-inset-bottom)); }
-body:has(.q-undo .q-undo__item + .q-undo__item) > .toasts { bottom: calc(var(--sp-5) + 10rem + env(safe-area-inset-bottom)); }
-/* Landscape iPad: messages go to the bottom-right corner, away from the middle of the tickets. */
+@media (max-width: 899px) {
+  body:has(.q-undo:not(:empty)) > .toasts { bottom: calc(var(--sp-5) + 5rem + env(safe-area-inset-bottom)); }
+  body:has(.q-undo__item:nth-child(2)) > .toasts { bottom: calc(var(--sp-5) + 10rem + env(safe-area-inset-bottom)); }
+  body:has(.q-undo__item:nth-child(3)) > .toasts { bottom: calc(var(--sp-5) + 15rem + env(safe-area-inset-bottom)); }
+}
+/* Landscape iPad: messages go to the bottom-right corner, away from the middle of the tickets and from the undo bars. */
 @media (min-width: 900px) {
   body:has(.q) > .toasts { left: auto; right: max(var(--sp-4), env(safe-area-inset-right)); transform: none; width: min(24rem, 40vw); }
 }

@@ -10,8 +10,9 @@ import {
 } from '../lib/party-api';
 import { qrPng, qrSvg } from '../lib/qr';
 import { confirmAction, downloadObjectUrl, errCode, staffError } from '../lib/queue-ui';
-import { getSession, onSessionChange } from '../lib/session';
+import { getSession } from '../lib/session';
 import { openSignIn } from '../lib/signin';
+import { guardForm } from '../lib/signout';
 import type { Cocktail, PartyTheme } from '../lib/types';
 
 // Same limits as streeter-api (src/parties.ts).
@@ -405,6 +406,11 @@ async function save(): Promise<Party | null> {
     if (draft !== d) return p;
     shown = p.id;
     history.replaceState(null, '', `#${p.id}`);
+    if (getSession() && !isOwner()) { // someone else signed in meanwhile: it is saved, not for their eyes, and opens again for the owner
+      setDirty(false);
+      void route();
+      return null; // or "Switch on" would go on to ask them
+    }
     openEditor(p);
     toast(p.live ? 'Saved. Guests see it within half a minute.' : 'Saved', 'success');
     return p;
@@ -543,6 +549,5 @@ setupDialog(picker);
 
 window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 window.addEventListener('hashchange', () => void route());
-// Signing out or an expired login must not throw away unsaved work: the editor stays until it is saved or left.
-onSessionChange(() => { if (!dirty) void route(); });
+guardForm(host, () => dirty, () => { dirty = false; void route(); });
 void route();

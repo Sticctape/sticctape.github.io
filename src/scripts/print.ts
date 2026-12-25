@@ -295,6 +295,13 @@ function fitText(el: HTMLElement, max: number, min: number, lines: number) {
 
 const NO_DRINKS = 'There are no drinks on this menu yet.';
 
+/** For the sheets with a QR code. */
+function codeNotes(): string[] {
+  const p = parties.find(x => x.slug === source);
+  return p && !p.live && !p.listed
+    ? ['This party is hidden, so the code opens nothing until you switch the party on or let guests preview it.'] : [];
+}
+
 /** Puts the sheets in the preview and returns what the person should know before printing. */
 type Draw = (out: HTMLElement, l: Look) => string[];
 
@@ -360,6 +367,7 @@ const drawFold: Draw = (out, l) => {
   fitText(small, 26, 14, 1);
   for (const [n, t] of tries.entries()) {
     if (fitList(room, menuUnits(parts, t), 14, 8.5, [1, 2, 3], { center: true })) return [
+      ...codeNotes(),
       'Print it, then fold it in half along the marks so both sides face out.',
       ...(n ? [`Half a page is too small for everything on this menu, so the ${t.left} are left off.`] : []),
     ];
@@ -375,9 +383,7 @@ const drawQr: Draw = (out, l) => {
   const cards = Array.from({ length: opt.qrSize === 'sign' ? 1 : 4 }, card);
   out.replaceChildren(paper(l, opt.qrSize === 'sign' ? 'pk-sign' : 'pk-cards', ...cards.map(c => c.el)));
   for (const c of cards) fitText(c.title, opt.qrSize === 'sign' ? 52 : 22, opt.qrSize === 'sign' ? 22 : 11, opt.qrSize === 'sign' ? 2 : 1);
-  const p = parties.find(x => x.slug === source);
-  return p && !p.live && !p.listed
-    ? ['This party is hidden, so the code opens nothing until you switch the party on or let guests preview it.'] : [];
+  return codeNotes();
 };
 
 function amountText(r: PrepRow) {
