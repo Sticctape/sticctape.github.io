@@ -90,7 +90,8 @@ function renderGate(s: TabState) {
   main.hidden = !!block;
   const t = s.mine?.tab ?? s.tab;
   head.hidden = !t || !signedIn || !key;
-  if (t) {
+  if (!t || head.hidden) head.replaceChildren();
+  else {
     head.replaceChildren(
       h('span', { class: 'tab-head__name' }, t.name),
       h('span', { class: 'tab-code' }, tabCode(t.code)),
@@ -117,7 +118,7 @@ async function renderPush() {
   if (!(await pushConfigured())) return host.replaceChildren();
   if (support === 'ios-home-screen') {
     return host.replaceChildren(h('p', { class: 'notice push-cta' },
-      h('span', {}, 'On iPhone, add this site to your Home Screen to get a buzz when your drink is ready. Until then, keep this page open - it chimes.')));
+      h('span', {}, 'Keep this page open: it chimes when your drink is ready. For a buzz with the page closed, set a PIN under Tab, add this site to your Home Screen, then sign in there and open your tab with its code and PIN.')));
   }
   if (support === 'denied') return host.replaceChildren();
   if (await pushEnabled()) return host.replaceChildren(h('p', { class: 'push-on' }, 'Alerts are on for this phone.'));
@@ -287,10 +288,11 @@ function renderNow(s: TabState) {
     badge.textContent = String(count);
     badge.hidden = !count;
   }
-  const sig = rounds.map(r => `${r.id}:${r.items.map(itemSig).join(',')}`).join(';');
+  // With nothing on the way the block talks about the bar, so it changes when the bar opens or closes.
+  const sig = rounds.length ? rounds.map(r => `${r.id}:${r.items.map(itemSig).join(',')}`).join(';') : `none ${barState()?.open ?? '?'}`;
   if (sig === nowSig && nowHost.childElementCount) return;
   const structure = (x: string) => x.split(';').map(r => r.split(':')[0] + r.split(':')[1]?.split(',').length).join();
-  const sameShape = nowSig && structure(sig) === structure(nowSig);
+  const sameShape = rounds.length && nowSig && structure(sig) === structure(nowSig);
   nowSig = sig;
   if (!rounds.length) {
     const bar = barState();
@@ -555,6 +557,8 @@ function renderAll(s: TabState) {
     nowSig = '';
     historySig = '';
     settingsFor = '';
+    // Not just out of sight: the phone may go to the next guest.
+    for (const box of [nowHost, historyHost, settingsHost, $('[data-now-count]')!]) box.replaceChildren();
     return;
   }
   nowNotice();

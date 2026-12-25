@@ -189,6 +189,29 @@ export function counts(st: QueueState) {
   return c;
 }
 
+// ---------------------------------------------------------------- changes made on another device
+
+/** Open rounds whose buttons another device changed: a drink got a new status, or the ticket was bumped. `mine` = a request from this device is in flight. */
+export function changedElsewhere(prev: QueueState, next: QueueState, mine: (id: string) => boolean): string[] {
+  const before = new Map([...prev.open, ...prev.done].map(r => [r.id, r] as const));
+  return next.open.filter(r => {
+    const old = before.get(r.id);
+    if (!old) return false;
+    if (old.priority !== r.priority && !mine(r.id)) return true;
+    return r.items.some(i => { const o = old.items.find(x => x.id === i.id); return o && o.status !== i.status && !mine(i.id); });
+  }).map(r => r.id);
+}
+
+export interface Hold { from: number; last: number; until: number }
+/**
+ * Hold a ticket's buttons for `ms` after a change. Changes in quick succession stretch the hold, but never past three times
+ * `ms`: after that the ticket stays usable until it has been left alone for `ms`.
+ */
+export function nextHold(h: Hold | undefined, now: number, ms: number): Hold {
+  const from = h && now >= h.last && now - h.last < ms ? h.from : now;
+  return { from, last: now, until: Math.min(now + ms, from + 3 * ms) };
+}
+
 const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 /** "Last pour of Campari. Rye should be empty." or '' when nothing is running low. */
 export function lowText(low: LowStock[]) {

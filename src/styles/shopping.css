@@ -1,6 +1,6 @@
 /* The shopping list (/shopping/). Rows and lists come from bottles.css. */
 .sl { padding-bottom: var(--sp-8); }
-.sl-add { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; gap: var(--sp-3); align-items: end; }
+.sl-add { display: grid; grid-template-columns: minmax(0, 1fr) 6rem; gap: var(--sp-3); align-items: end; }
 .sl-add .btn { min-height: 3rem; }
 [data-sl-lines] { outline: none; margin-top: var(--sp-5); }
 
@@ -55,6 +55,5 @@
   .sl-row { gap: var(--sp-2) var(--sp-3); }
   .sl-got { min-width: 5.5rem; padding-inline: var(--sp-3); }
   .sl-add { grid-template-columns: minmax(0, 1fr) 5rem; }
-  .sl-add .btn { grid-column: 1 / -1; }
   .sl-keep { padding-inline: var(--sp-4); }
 }

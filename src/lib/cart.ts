@@ -60,7 +60,7 @@ function sane(i: unknown): i is CartItem {
   const it = i as CartItem;
   if (!it || typeof it.key !== 'string' || typeof it.for_name !== 'string' || typeof it.notes !== 'string') return false;
   if (it.type === 'menu') return typeof it.slug === 'string' && typeof it.name === 'string';
-  if (it.type === 'custom') return !!it.custom && typeof it.custom === 'object' && Array.isArray(it.custom.vibes);
+  if (it.type === 'custom') return !!it.custom && typeof it.custom === 'object' && Array.isArray(it.custom.vibes) && it.custom.vibes.every(v => typeof v === 'string');
   return false;
 }
 

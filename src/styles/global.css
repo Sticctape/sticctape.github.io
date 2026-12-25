@@ -18,7 +18,6 @@ body {
   font-family: var(--font-body);
   font-size: var(--step-0);
   line-height: var(--leading);
-  font-feature-settings: 'ss01', 'cv11';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -194,7 +193,7 @@ main { flex: 1; }
 }
 .account-menu a:hover, .account-menu button:hover { background: var(--c-accent-soft); }
 
-@media (max-width: 759px) {
+@media (max-width: 899px) {
   .site-header__row { flex-wrap: wrap; gap: 0 var(--sp-3); }
   .brand img { height: 28px; }
   .main-nav { order: 3; flex-basis: 100%; min-width: 0; margin-inline: calc(-1 * var(--sp-2)); }
@@ -309,11 +308,11 @@ main { flex: 1; }
 /* ---------------------------------------------------------------- sections */
 .section { padding-block: clamp(3rem, 2rem + 4vw, 6rem); }
 .section-head { display: flex; align-items: end; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-6); }
-.section-head h2 { font-family: var(--font-display); font-weight: 400; font-size: var(--step-4); letter-spacing: 0.01em; }
-.section-head p { color: var(--c-text-muted); max-width: 40rem; margin-top: var(--sp-2); }
+.section-head h2 { font-family: var(--font-display); font-weight: 400; font-size: var(--step-4); letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.section-head p { color: var(--c-text-muted); max-width: 40rem; margin-top: var(--sp-2); overflow-wrap: anywhere; }
 .page-head { padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem) var(--sp-6); }
-.page-head h1 { font-family: var(--font-display); font-weight: 400; font-size: var(--step-5); letter-spacing: 0.01em; margin-top: var(--sp-2); }
-.page-head .lede { color: var(--c-text-muted); font-size: var(--step-1); max-width: 38rem; margin-top: var(--sp-3); line-height: 1.5; }
+.page-head h1 { font-family: var(--font-display); font-weight: 400; font-size: var(--step-5); letter-spacing: 0.01em; margin-top: var(--sp-2); overflow-wrap: anywhere; }
+.page-head .lede { color: var(--c-text-muted); font-size: var(--step-1); max-width: 38rem; margin-top: var(--sp-3); line-height: 1.5; overflow-wrap: anywhere; }
 
 .rule { height: 1px; border: 0; background: linear-gradient(90deg, transparent, var(--c-line-strong), transparent); }
 
@@ -375,12 +374,12 @@ main { flex: 1; }
 picture { display: contents; }
 .card__main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .card__body { display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-5); align-content: start; flex: 1; }
-.card__title { font-family: var(--font-display); font-weight: 400; font-size: var(--step-2); letter-spacing: 0.01em; line-height: 1.05; }
+.card__title { font-family: var(--font-display); font-weight: 400; font-size: var(--step-2); letter-spacing: 0.01em; line-height: 1.05; overflow-wrap: anywhere; }
 .card__link { color: var(--c-text); text-decoration: none; }
 .card__link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
 .card__link:focus-visible { outline: none; }
 .card:has(.card__link:focus-visible) { outline: 2px solid var(--c-focus); outline-offset: 3px; }
-.card__desc { color: var(--c-text-muted); font-size: var(--step--1); line-height: 1.5; }
+.card__desc { color: var(--c-text-muted); font-size: var(--step--1); line-height: 1.5; overflow-wrap: anywhere; }
 .card__ingredients { color: var(--c-text-faint); font-size: var(--step--1); line-height: 1.5; }
 .card__actions { position: relative; z-index: 2; padding: 0 var(--sp-4) var(--sp-4); margin-top: calc(-1 * var(--sp-2)); }
 .card--plain { padding: var(--sp-2); }
@@ -485,7 +484,7 @@ dialog::backdrop { background: rgb(5 3 2 / 0.7); backdrop-filter: blur(4px); -we
   display: grid;
   gap: var(--sp-4);
 }
-.modal__title { font-family: var(--font-display); font-weight: 400; font-size: var(--step-3); }
+.modal__title { font-family: var(--font-display); font-weight: 400; font-size: var(--step-3); overflow-wrap: anywhere; }
 .modal__lede { color: var(--c-text-muted); font-size: var(--step--1); margin-top: calc(-1 * var(--sp-2)); }
 .modal__close { position: absolute; top: var(--sp-3); right: var(--sp-3); }
 .modal__actions { display: flex; gap: var(--sp-3); justify-content: flex-end; flex-wrap: wrap; }
@@ -518,8 +517,9 @@ dialog::backdrop { background: rgb(5 3 2 / 0.7); backdrop-filter: blur(4px); -we
   box-shadow: var(--shadow-lg);
   padding-top: env(safe-area-inset-top);
 }
-.drawer__head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--c-line); }
+.drawer__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--c-line); }
 .drawer__head h2 { font-family: var(--font-display); font-weight: 400; font-size: var(--step-3); }
+.drawer__head .icon-btn { flex: none; }
 .drawer__body { flex: 1; overflow-y: auto; padding: var(--sp-4) var(--sp-5); }
 .drawer__foot { padding: var(--sp-4) var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--c-line); }
 @media (prefers-reduced-motion: no-preference) { .drawer[open] .drawer__panel { animation: slide-in var(--dur-3) var(--ease-out); } }

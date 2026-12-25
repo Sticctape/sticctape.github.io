@@ -35,7 +35,7 @@ const oneLine = (s: string) => s.replace(/[\s\p{Cc}]+/gu, ' ').trim();
 
 function shorten(s: string, max: number) {
   if (s.length <= max) return s;
-  const cut = s.slice(0, max - 3);
+  const cut = s.slice(0, max - 3).replace(/[\uD800-\uDBFF]$/, ''); // never half an emoji: the Worker can't write that
   const space = cut.lastIndexOf(' ');
   return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,.;:-]+$/, '')}...`;
 }
