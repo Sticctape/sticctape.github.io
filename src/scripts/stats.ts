@@ -64,6 +64,7 @@ async function loadNights() {
   nightsEl.replaceChildren(h('li', {}, stateBlock('loading', 'Loading nights...')));
   try {
     nights = await listNights();
+    if (!isOwner()) return clear();
   } catch (err) {
     nightsEl.replaceChildren(h('li', {}, stateBlock('error', 'Could not load nights', staffError(err), { label: 'Try again', onClick: () => void loadNights() })));
     return;
@@ -375,8 +376,22 @@ $<HTMLFormElement>('[data-merge-form]')!.addEventListener('submit', e => {
 
 // ---------------------------------------------------------------- boot
 
+/** Guest names leave the page with the login, not just the screen. */
+function clear() {
+  for (const c of [statsCtl, tabsCtl, mergeCtl]) c?.abort();
+  clearTimeout(tabTimer);
+  clearTimeout(mergeTimer);
+  nights = [];
+  tabs = mergeCandidates = [];
+  renaming = mergeFrom = mergeInto = null;
+  renameDialog.close();
+  mergeDialog.close();
+  for (const i of [tabQ, renameInput, mergeQ]) i.value = '';
+  for (const box of [nightsEl, summaryEl, tabsEl, mergePick, mergeNote, $('[data-rename-what]')!, $('[data-merge-what]')!]) box.replaceChildren();
+}
+
 function boot() {
-  if (!renderGate()) return;
+  if (!renderGate()) return clear();
   void loadNights();
   void loadTabs();
 }

@@ -1,5 +1,5 @@
 // Owner side of party menus (/api/v2/parties). Contract: InventoryAPI README, "Party menus".
-import { api, photo } from './api';
+import { api, CREATE_TIMEOUT_MS, photo } from './api';
 import type { PartyInfo, PartyTheme } from './types';
 
 export interface PartySummary extends PartyInfo {
@@ -42,7 +42,7 @@ const withPhotos = ({ party }: { party: Party }): Party => ({
 
 export const listParties = (signal?: AbortSignal) => api<{ parties: PartySummary[] }>('/parties', { signal }).then(r => r.parties);
 export const getParty = (id: string, signal?: AbortSignal) => api<{ party: Party }>(path(id), { signal }).then(withPhotos);
-export const createParty = (body: PartyBody) => api<{ party: Party }>('/parties', { method: 'POST', body }).then(withPhotos);
+export const createParty = (body: PartyBody) => api<{ party: Party }>('/parties', { method: 'POST', body, timeoutMs: CREATE_TIMEOUT_MS }).then(withPhotos);
 export const saveParty = (id: string, version: number, body: PartyBody) =>
   api<{ party: Party }>(path(id), { method: 'PATCH', body: { ...body, version } }).then(withPhotos);
 export const setPartyLive = (id: string, live: boolean) =>

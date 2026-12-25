@@ -1,4 +1,5 @@
 // /shopping/ (owner): what to buy, made for a phone in a store aisle.
+import { ApiError } from '../lib/api';
 import { bottleImage } from '../lib/bottle-ui';
 import { byKind, listBottles, type OwnerShelf } from '../lib/bottles';
 import { $, h, stateBlock, toast } from '../lib/dom';
@@ -21,10 +22,12 @@ const live = $('[data-sl-live]')!;
 const form = $<HTMLFormElement>('[data-sl-add]')!;
 const what = $<HTMLInputElement>('#sl-label')!;
 const howMany = $<HTMLInputElement>('#sl-qty')!;
+const where = $<HTMLSelectElement>('#sl-section')!;
 
 const isOwner = () => getSession()?.role === 'owner';
 const on = (fn: () => void) => fn as EventListener;
 const size = (ml: number) => (ml >= 1000 ? `${ml / 1000} L` : `${ml} ml`);
+const sections = () => SECTIONS.map(s => h('option', { value: s.id }, s.label));
 
 let data: Shopping | null = null;
 let shelf: OwnerShelf | null = null;   // only fetched to ask about Bar Assistant after a purchase
@@ -33,11 +36,14 @@ let ctl: AbortController | null = null;
 let editor: { id: string; el: HTMLElement } | null = null;
 /** One id per tap on Got it, kept until the server answers: a retry must not buy it twice. */
 const taps = new Map<string, string>();
+/** How many to keep, tapped but not saved yet. The page shows these on top of what the server last said. */
+const asked = new Map<string, number | null>();
 
 // ---------------------------------------------------------------- changes
 
 let queue: Promise<void> = Promise.resolve();
 let waiting = 0;
+let unsure = false; // an answer got lost, or a line is gone: read the list again once nothing is waiting
 
 /** Changes run one after another, and the page is redrawn once the last one is in. */
 function change(run: () => Promise<Shopping>, say?: string, failed?: (err: unknown) => void) {
@@ -51,19 +57,34 @@ function change(run: () => Promise<Shopping>, say?: string, failed?: (err: unkno
     } catch (err) {
       toast(staffError(err), 'error');
       failed?.(err);
-      if (errCode(err) === 'gone') await getShopping().then(d => { if (isOwner()) data = d; }, () => {});
+      if (errCode(err) === 'gone' || (err instanceof ApiError && err.kind === 'network')) unsure = true;
     } finally {
       waiting--;
-      if (!waiting) render();
+      if (!waiting) {
+        asked.clear();
+        render();
+        if (unsure) reread();
+      }
     }
   });
   return queue;
 }
 
+/** Not part of the queue: with no signal it hangs too, and the next tap must not wait for it (it stops this one). */
+function reread() {
+  unsure = false;
+  const mine = ctl = new AbortController();
+  getShopping(mine.signal).then(d => {
+    if (mine.signal.aborted || !isOwner()) return;
+    data = d;
+    render();
+  }, () => {});
+}
+
 function got(l: ShoppingLine, qty: number) {
   const row = document.getElementById(l.id);
   if (row?.classList.contains('is-going')) return; // not disabled, so the focus stays put
-  const key = `${l.id}:${qty}`;
+  const key = `${l.id}:${qty}:${l.qty}`; // once it arrived the line asks for fewer, so the next tap is a new one
   const op = taps.get(key) ?? crypto.randomUUID();
   taps.set(key, op);
   row?.classList.add('is-going');
@@ -110,7 +131,7 @@ function editForm(l: ShoppingLine) {
   const label = h('input', { class: 'input', id: id('label'), maxlength: 60, autocomplete: 'off' });
   const qty = h('input', { class: 'input', id: id('qty'), type: 'number', inputmode: 'numeric', min: Math.max(1, l.need), max: MAX });
   const note = h('input', { class: 'input', id: id('note'), maxlength: 200, autocomplete: 'off', placeholder: 'The big one, if they have it' });
-  const section = h('select', { class: 'select', id: id('section') }, ...SECTIONS.map(s => h('option', { value: s.id }, s.label)));
+  const section = h('select', { class: 'select', id: id('section') }, ...sections());
   label.value = l.label;
   qty.value = String(l.qty);
   note.value = l.note ?? '';
@@ -187,7 +208,7 @@ function renderBought() {
 // ---------------------------------------------------------------- what to keep
 
 function watch(ids: string[], target: number | null, say: string) {
-  for (const b of data!.bottles) if (ids.includes(b.id)) b.target = target;
+  for (const id of ids) asked.set(id, target);
   renderTargets(data!); // right away, so quick taps count up
   void change(() => setTargets(ids, target), say);
 }
@@ -208,11 +229,12 @@ function targetRow(b: Watched) {
 
 function renderTargets(d: Shopping) {
   const active = (document.activeElement as HTMLElement | null)?.dataset.k;
-  const off = d.bottles.filter(b => !b.target);
-  $('[data-sl-watched]')!.textContent = `${d.bottles.length - off.length} of ${d.bottles.length} bottles watched`;
-  targetsBox.replaceChildren(...(d.bottles.length ? [
+  const bottles = d.bottles.map(b => (asked.has(b.id) ? { ...b, target: asked.get(b.id) ?? null } : b));
+  const off = bottles.filter(b => !b.target);
+  $('[data-sl-watched]')!.textContent = `${bottles.length - off.length} of ${bottles.length} bottles watched`;
+  targetsBox.replaceChildren(...(bottles.length ? [
     off.length > 1 ? h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => watch(off.map(b => b.id), 1, `Keeping 1 of ${off.length} more bottles`)) }, `Keep 1 of the other ${off.length}`) : null,
-    ...byKind(d.bottles).map(k => h('div', { class: 'sl-kind' }, h('h3', {}, k.label), h('ul', { class: 'bt-list' }, ...k.bottles.map(targetRow)))),
+    ...byKind(bottles).map(k => h('div', { class: 'sl-kind' }, h('h3', {}, k.label), h('ul', { class: 'bt-list' }, ...k.bottles.map(targetRow)))),
   ].filter(x => x !== null) : [h('p', {}, 'No bottles yet. ', h('a', { href: '/bottles/#new' }, 'Add the first one'))]));
   if (active) focusKey(active);
 }
@@ -229,8 +251,12 @@ function focusKey(k: string) {
 
 function render() {
   if (!data || !isOwner()) return;
-  // A tap whose answer got lost: once its line is gone it did arrive, and the next time is a new purchase.
-  for (const k of taps.keys()) if (!data.lines.some(l => k.startsWith(`${l.id}:`))) taps.delete(k);
+  // A tap whose answer got lost: once it is under Just bought, or its line is gone, it did arrive, and the next time is a new purchase.
+  for (const [k, op] of taps) {
+    const came = data.bought.find(b => b.id === op);
+    if (came) toast(`${came.label} did go through. It is under Just bought.`, 'success');
+    if (came || !data.lines.some(l => k.startsWith(`${l.id}:`))) taps.delete(k);
+  }
   const active = document.activeElement as HTMLElement | null;
   const key = active?.dataset.k;
   // A line that is about to go hands the focus to the one after it.
@@ -253,7 +279,7 @@ async function load(quiet = false) {
   if (!isOwner()) {
     data = shelf = editor = null;
     page.hidden = true;
-    for (const box of [linesBox, boughtBox, targetsBox]) box.replaceChildren();
+    for (const box of [linesBox, boughtBox, targetsBox, $('#sl-bottles')!, live]) box.replaceChildren();
     gate.replaceChildren(stateBlock('empty', 'Owner only', 'Sign in with the owner password.', { label: 'Sign in', onClick: () => openSignIn() }));
     return;
   }
@@ -276,20 +302,23 @@ async function load(quiet = false) {
   }
 }
 
+where.append(...sections());
 form.addEventListener('submit', e => {
   e.preventDefault();
   const label = what.value.trim();
+  const section = where.value as SectionId | '';
   const qty = Number(howMany.value);
   if (!label) { what.focus(); return; }
   if (!Number.isInteger(qty) || qty < 1 || qty > MAX) { toast(`How many is a number from 1 to ${MAX}.`, 'error'); howMany.focus(); return; }
   what.value = '';
   howMany.value = '1';
+  where.value = '';
   what.focus();
   void change(async () => {
-    const r = await addLine({ label, qty });
+    const r = await addLine({ label, qty, section: section || undefined });
     if (r.already) toast(`${label} is already on the list`);
     return r;
-  }, `${label} is on the list`, () => { if (!what.value) { what.value = label; howMany.value = String(qty); } });
+  }, `${label} is on the list`, () => { if (!what.value) { what.value = label; howMany.value = String(qty); where.value = section; } });
 });
 // Someone else may have shopped, or the phone was in a pocket.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && !waiting && !editor) void load(true); });

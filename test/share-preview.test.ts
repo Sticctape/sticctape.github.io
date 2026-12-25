@@ -16,6 +16,13 @@ describe('share preview words', () => {
     expect(long.length).toBeLessThanOrEqual(200);
     expect(long).toMatch(/(smoky|mezcal)\.\.\.$/);
   });
+  it('never ends in half an emoji', () => {
+    for (const lead of ['', 'x']) {
+      const { description } = sharePreview({ ...drink, description: lead + '\u{1F378}'.repeat(150) });
+      expect(description).toMatch(/^x?\u{1F378}+\.\.\.$/u);
+      expect(description.length).toBeGreaterThan(195);
+    }
+  });
   it('only uses photos from our own photo address', () => {
     for (const image of [null, 'https://bar-api.streeter.cc/uploads/a.webp', '//evil.example/a.png', '/api/v2/photos/../bar']) {
       expect(sharePreview({ ...drink, image }).image).toBeNull();

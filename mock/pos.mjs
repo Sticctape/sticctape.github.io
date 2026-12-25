@@ -55,7 +55,7 @@ export function createPos(deps) {
       rounds: [], // { id, night_id, tab_id, priority, created_at }
       items: [], // Item + round_id
       idem: new Map(), // `${tab}:${key}` -> { round_id, at }
-      recoverFails: new Map(), // code -> [ms]
+      recoverFails: new Map(), // code -> [{ at, who }]
       ipHits: new Map(), // `${bucket}:${ip}` -> [ms]
       tabRoundHits: new Map(), // tab id -> [ms]
       push: new Map(), // endpoint -> { tab_id, session }
@@ -466,11 +466,12 @@ export function createPos(deps) {
       const pin = String(body.pin ?? '');
       if (!/^[A-Z2-9]{4}$/.test(code) || !/^\d{4}$/.test(pin)) return err(400, 'Enter your 4 character tab code and 4 digit PIN', 'bad_request'), true;
       if (!hit(s.ipHits, `recover:${ctx.ip}`, 3600000, 30)) return err(429, 'Too many tries from here. Try again later.', 'rate_limited'), true;
-      const fails = (s.recoverFails.get(code) || []).filter(t => Date.now() - t < 3600000);
-      if (fails.length >= 5) return err(429, 'Too many wrong PINs for this tab. Try again in an hour or ask the bartender.', 'locked'), true;
+      // Like the API: 5 wrong PINs lock out the login that typed them, 10 from everyone lock the code.
+      const fails = (s.recoverFails.get(code) || []).filter(f => Date.now() - f.at < 3600000);
+      if (fails.length >= 10 || fails.filter(f => f.who === session.jti).length >= 5) return err(429, 'Too many wrong PINs for this tab. Try again in an hour or ask the bartender.', 'locked'), true;
       const t = [...s.tabs.values()].find(x => x.code === code);
       if (!t || !t.pin_hash || t.pin_hash !== hashPin(pin)) {
-        fails.push(Date.now());
+        fails.push({ at: Date.now(), who: session.jti });
         s.recoverFails.set(code, fails);
         return err(401, 'That code and PIN do not match a tab', 'bad_pin'), true;
       }

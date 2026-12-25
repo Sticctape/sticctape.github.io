@@ -22,6 +22,7 @@ const mineWrap = $('[data-cr-mine-wrap]')!;
 const mine = $('[data-cr-mine]')!;
 
 const KIND: 'create' | 'find' = form.dataset.crKind === 'find' ? 'find' : 'create';
+const MINE = KIND === 'find' ? 'Your searches' : 'Your creations'; // the list's heading
 const SUBMIT = KIND === 'find' ? 'Find it' : 'Create my drink';
 const IDEAS = KIND === 'find' ? [
   'Something boozy but fruity',
@@ -52,8 +53,8 @@ function renderGate() {
   }
   if (needsTab()) {
     form.hidden = true;
-    gate.replaceChildren(stateBlock('empty', 'Start a tab first', 'Your creations are saved to your tab, so you can find them later.',
-      { label: 'Start a tab', onClick: () => openTabDialog({ then: () => renderGate(), lede: 'Your tab keeps your drinks and your creations together.' }) }));
+    gate.replaceChildren(stateBlock('empty', 'Start a tab first', `${MINE} are saved to your tab, so you can find them later.`,
+      { label: 'Start a tab', onClick: () => openTabDialog({ then: () => renderGate(), lede: `Your tab keeps your drinks and ${MINE.toLowerCase()} together.` }) }));
     return;
   }
   gate.replaceChildren();
@@ -113,7 +114,7 @@ function runView(c: Creation | null, startedAt: number) {
     h('div', { class: 'cr-row' },
       h('span', { class: 'cr-run__head', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), h('strong', {}, head)),
       h('span', { class: 'muted' }, `${secs}s`)),
-    h('p', { class: 'cr-small' }, 'Usually 30 to 90 seconds. You can leave this page; it will be under Your creations.'),
+    h('p', { class: 'cr-small' }, `Usually 30 to 90 seconds. You can leave this page; it will be under ${MINE}.`),
     steps.length ? h('ol', { class: 'cr-steps' }, ...steps.map(s => h('li', {}, s))) : null,
   );
 }
@@ -157,7 +158,7 @@ function watch(id: string) {
     }
     if (Date.now() - p.started > POLL_LIMIT_MS) {
       polling = null;
-      run.replaceChildren(stateBlock('empty', 'Still working', 'It is taking longer than usual. It will show up under Your creations when it is ready.'), again());
+      run.replaceChildren(stateBlock('empty', 'Still working', `It is taking longer than usual. It will show up under ${MINE} when it is ready.`), again());
       return;
     }
     setTimeout(tick, POLL_MS);
