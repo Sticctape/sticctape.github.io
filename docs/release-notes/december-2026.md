@@ -74,7 +74,8 @@ reviewing and trying to break things turned up, so that a full house on New Year
   round is saved, and it is never sent twice.
 - **Typing a name for a drink** no longer gets scrambled while the page updates.
 - **"Make it yours" is up to date,** also on a phone that has had the menu open for hours.
-- **A shared phone is really clean after signing out.** The next guest no longer sees the last guest's drinks.
+- **A shared phone is really clean after signing out.** The next guest no longer sees the last guest's drinks or name.
+- **A phone that dies while sending a round** checks with the bar before it sends a changed one, so no drink is ordered twice.
 - **Somebody else typing wrong PINs** no longer locks you out of your tab. If a PIN is locked, the message says for how long.
 - **Create and Find are better at their job.** Find looks through more recipes and finds more. A drink without alcohol now has a
   few dashes of bitters in it at most. Allergies and "no ..." wishes in Create catch more, but that is **a help and not a
@@ -85,6 +86,8 @@ reviewing and trying to break things turned up, so that a full house on New Year
 
 - **The phone slows down in a rush.** Rounds that didn't ring are named in the next alert, or in one called **More rounds
   waiting**, normally within 5 minutes. Every round is on the queue right away, so work from the queue on a busy night.
+- **A long night doesn't use up the database any more,** or a lot less of it. Cloudflare's free plan has a daily limit, and ordering stops
+  when it is reached. What to know for a very big party is under [known gaps](#known-gaps).
 - **The queue is safer to tap.** The Undo bar no longer covers Start and Ready on an iPad, a finished drink can be reopened on its
   ticket for 10 minutes, and buttons pause for a moment when another device changes the same ticket.
 - **Unsaved changes survive.** Signing out asks first on Party menus, Bottles and Drink of the week, and a sign-in that runs out no
@@ -177,6 +180,9 @@ Worth knowing before a party. A practice round with the iPad and a couple of pho
   scanning a printed QR code, and sending a drink link through real iMessage or Discord.
 - **Nobody had checked the nightly ratings** when this was written. The first run was set for 2026-12-25 at 5:43 AM Detroit
   (10:43 UTC). A drink that is renamed in Bar Assistant starts over with its guest rating.
+- **A very big party can still reach Cloudflare's daily database limit,** if the account is on the free plan. By estimate that takes
+  about 200 rounds with two queue screens open in one day. Orders then stop until 7 PM Detroit time (8 PM in summer), or until the
+  owner switches to Workers Paid, which costs $5 a month and works within minutes.
 - **"Turn on alerts" for guests has no recorded test on a real phone.** The push keys it needs on the server are
   set (checked 2026-12-24). On an iPhone the button only shows once the site is added to the Home Screen and opened from there.
   My tab now tells them the steps, and it updates by itself either way, as long as the page is open.
