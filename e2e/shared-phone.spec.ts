@@ -166,13 +166,22 @@ test.describe('a page that dies while the round is on its way', () => {
     expect(await ordered()).toEqual(['Final Ward', 'Painkiller']);
   });
 
-  test('a round of other drinks goes out on the first tap', async ({ stack, open }) => {
+  test('a round of other drinks goes out on the first tap, and the lost one is not forgotten', async ({ stack, open }) => {
     const { phone, ordered } = await dieWhileSending(stack, open);
     await emptyCart(phone);
     await add(phone, 'Painkiller');
     await send(phone);
     await expect(phone.getByText('Your drink is in the queue')).toBeVisible();
     expect(await ordered()).toEqual(['Final Ward', 'Painkiller']);
+    await phone.keyboard.press('Escape');
+
+    await add(phone, 'Final Ward');
+    await send(phone);
+    await expect(phone.locator('[data-cart-error]')).toContainText(arrivedAfterAll);
+    expect(await ordered()).toEqual(['Final Ward', 'Painkiller']);
+    // The guest has been told. If they do want another one, it goes out now.
+    await send(phone);
+    await expect.poll(ordered).toEqual(['Final Ward', 'Final Ward', 'Painkiller']);
   });
 
   test('putting the same drink in again asks before ordering a second one', async ({ stack, open }) => {

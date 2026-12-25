@@ -444,9 +444,13 @@ export async function sendRound() {
   const key = lastAttempt?.sig === sig ? lastAttempt.key : idempotencyKey();
   // An earlier send got no answer and the round has changed since, so this one would go with a new key: the
   // server could no longer tell it is the same round. Check first whether that earlier one reached the bar.
-  // Only when a drink of that round is in this one too, or the same one again: nothing else can come out twice.
+  // Only when a drink of that round is in this one too. Otherwise nothing can come out twice yet, and its note goes
+  // back after this send, for when the guest puts that drink in again.
   const unsure = unsureSend();
-  if (unsure && unsure.key !== key && sentItems.some(i => unsure.keys.includes(i.key) || unsure.drinks.includes(drinkSig(i)))) {
+  const changed = !!unsure && unsure.key !== key;
+  const shares = changed && sentItems.some(i => unsure.keys.includes(i.key) || unsure.drinks.includes(drinkSig(i)));
+  const older = changed && !shares ? unsure : null;
+  if (shares) {
     const settled = await settleUnsure(unsure);
     if (settled !== 'not_sent') {
       sending = false;
@@ -462,11 +466,11 @@ export async function sendRound() {
   try {
     const round = await placeRound(toNewItems(sentItems), key);
     lastAttempt = null;
-    setUnsureSend(null);
     // Only now is the key spent. Remove just what was sent: anything added meanwhile (another tab) stays.
     const sentKeys = sentItems.map(i => i.key);
     if (cartItems().every(i => sentKeys.includes(i.key))) clearCart();
     else removeItems(sentKeys);
+    setUnsureSend(older);
     for (const k of sentKeys) flagged.delete(k);
     sent = round;
     addRound(round);
@@ -475,7 +479,7 @@ export async function sendRound() {
     lastAttempt = { sig, key };
     if (roundSig(cartItems()) === sig) keepIdempotencyKey(key);
     // Any other refusal means the server has no round for this key (it would have replayed it).
-    if (err instanceof ApiError) setUnsureSend(saysNothing(err) ? note : null);
+    if (err instanceof ApiError) setUnsureSend(saysNothing(err) ? note : older);
     handleSendError(err, sentItems);
   } finally {
     sending = false;
