@@ -404,13 +404,13 @@ async function save(): Promise<Party | null> {
   try {
     const p = d.saved ? await saveParty(d.saved.id, d.saved.version, body) : await createParty(body);
     if (draft !== d) return p;
-    if (getSession() && !isOwner()) { // someone else signed in meanwhile: it is saved, and not for their eyes
-      setDirty(false);
-      void route();
-      return p;
-    }
     shown = p.id;
     history.replaceState(null, '', `#${p.id}`);
+    if (getSession() && !isOwner()) { // someone else signed in meanwhile: it is saved, not for their eyes, and opens again for the owner
+      setDirty(false);
+      void route();
+      return null; // or "Switch on" would go on to ask them
+    }
     openEditor(p);
     toast(p.live ? 'Saved. Guests see it within half a minute.' : 'Saved', 'success');
     return p;
