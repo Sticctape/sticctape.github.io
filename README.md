@@ -4,24 +4,39 @@ The public site for **Streeters**, a home cocktail bar. Built with [Astro](https
 site, plus one small Worker for link previews. Every drink, tonight's menu and the open / closed status come live from the `streeter-api` Worker
 (`https://streeter.cc/api/v2`), which reads Bar Assistant. Nothing about drinks is hard-coded here.
 
+## Documentation
+
+- [CHANGELOG.md](CHANGELOG.md): what changed on the site and when it went live, newest first.
+- [Release notes, December 2026](docs/release-notes/december-2026.md): the whole release in plain words.
+- [Host guide](docs/host-guide/README.md): how to run a party with the site, step by step.
+
+## Pages
+
 | Page | What it does |
 | --- | --- |
-| `/` | Hero, live open / closed status, the drink of the week when one is running, tonight's menu preview, how ordering works, About |
-| `/menu/` | Tonight's menu by category, with Order buttons for signed-in guests while the bar is open. `?m=<party>` opens one party's menu |
+| `/` | Hero, live open / closed status, the drink of the week when one is running, tonight's menu preview (follows a party being switched on or off), how ordering works, About |
+| `/menu/` | Tonight's menu by category, with Add to round buttons for signed-in guests while the bar is open. `?m=<party>` opens one party's menu |
 | `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
 | `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec and a "Make a batch" calculator |
 | `/shelf/` | The bottles behind the bar, with photos, grouped by spirit. Public; no prices, levels or notes |
-| `/orders/` | My orders (also a drawer on every page), updates every 10 s, alerts when a drink is Ready |
+| `/find/` | Describe a mood, get one to three recipes straight from the bar books, with book and page. Signed-in people; party guests need a tab, and share their tries until the bar has served them |
+| `/create/` | Describe a drink and the creator builds a new one on a book recipe. Signed-in people; same rule for party guests as `/find/` |
+| `/creations/` | Created drinks the owner approved. Public sees ingredient names; friends, staff and owner see the full spec |
+| `/orders/` | My tab: drinks on the way, every night before, tab settings. Updates every 5 s while a drink is on the way (30 s otherwise), alerts when a drink is Ready |
+| `/tab/receipt/` | A joke receipt for one night or the whole tab, to print or share. Nothing to pay |
 | `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
 | `/parties/` | Owner only: build party menus, pick a look, switch one on, get its QR code (linked from the owner menu) |
 | `/featured/` | Owner only: queue the drink of the week by start date, with a line or two about each (linked from the owner menu). Each runs seven days or until the next one starts |
 | `/options/` | Owner only: which drinks on tonight's menu guests may change (less sweet, stronger or lighter, another spirit), with one switch for all of them, and which bottles they may swap in (linked from the owner menu) |
-| `/now-playing/` | Owner only: connect Spotify so the menu and the bar queue show signed-in people the current song while the bar is open. Signed out, nothing on the site mentions it. Spotify needs a new approval every 180 days (linked from the owner menu) |
-| `/print/` | Bar staff: printable menu card, table tent and QR cards for a party or tonight's menu, plus a prep sheet for the owner. `?m=<party>` picks the party |
+| `/now-playing/` | Owner only: connect Spotify so the menu and the bar queue show signed-in people the current song while the bar is open. Signed out, nothing you can see on the site mentions it. Spotify needs a new approval every 180 days (linked from the owner menu) |
+| `/print/` | Bar staff: printable menu card, table tent and QR cards for a party or tonight's menu, plus a prep sheet for the owner. `?m=<party>` picks the party, `&sheet=` (`menu`, `fold`, `qr` or `prep`) the sheet |
 | `/bottles/` | Owner only: every bottle, how full it is, its photo and its Bar Assistant ingredient (linked from the owner menu) |
 | `/shopping/` | Owner only: what to buy, by store section. Bottles below what you want on hand land on it by themselves; Got it puts them on the shelf |
-| `/next-bottle/` | Owner: which bottle (or pair, or next three) adds the most cocktails, from our recipes or the bar books, plus a "what if" box. Friends and staff get a five-bottle "What to bring" list. Guests get nothing |
+| `/next-bottle/` | Owner: which bottle (or pair, or next three) adds the most cocktails, from our recipes or the bar books, plus a "what if" box. Friends and staff get a "What to bring" list of up to five bottles. Guests get nothing |
+| `/review/` | Owner only: approve, edit or reject created drinks before they reach the gallery (linked from the owner menu) |
 | `/stats/` | Owner only: nightly stats, CSV export and tab management (linked from the owner menu) |
+
+Any other address gets the 404 page, "Not on the menu".
 
 Copy you may want to change (About, hero text, sign-in hint) lives in one file: **`src/content/site.ts`**.
 
@@ -30,24 +45,31 @@ Copy you may want to change (About, hero text, sign-in hint) lives in one file: 
 The real API is not needed: `mock/server.mjs` is a small stand-in with the same endpoints and about 20 real
 Streeters recipes. Passwords: owner `own`, staff `stf`, friend `frd`, party guest `cus`.
 
-1. Install Node.js 22.23 or newer from https://nodejs.org (the LTS installer is fine).
+1. Install Node.js 22.23.4 or newer from https://nodejs.org (the LTS installer is fine).
 2. Open a terminal in this folder and run `npm install`.
 3. Run `npm run dev:mock`. This starts the mock API on port 8787 and the site on http://localhost:4321.
 4. Open http://localhost:4321 and sign in with one of the passwords above.
 
 To test the built site exactly as it will be served:
 
-1. `npm run build:mock` (builds with the API at `/api/v2`, same origin).
+1. `npm run build:mock` (builds with the API at `/api/v2`, same origin). On Windows that script stops with an error, because
+   it sets the address the macOS and Linux way. In PowerShell run `$env:PUBLIC_API_BASE='/api/v2'; npm run build` instead, and
+   close that window afterwards so the setting doesn't end up in a real build.
 2. `npm run preview:mock` and open http://localhost:8787.
 
 Mock controls for testing: `curl -X POST localhost:8787/__mock -d '{"down":true}'` makes the API fail,
-`{"open":false}` closes the bar, `{"reset":true}` restores the seed data. Start options: `--closed`, `--empty-queue`.
+`{"open":false}` closes the bar, `{"reset":true}` restores the seed data. In Windows PowerShell the same call is
+`Invoke-RestMethod -Method Post http://localhost:8787/__mock -Body '{"down":true}'`.
+
+To start with the bar closed or the queue empty, start the mock itself with `--closed` or `--empty-queue`, e.g.
+`node mock/server.mjs --static dist --closed` for the built site. `npm run dev:mock` doesn't pass them on.
 
 ## Build and check
 
 1. `npm run check` (types and Astro diagnostics, should report 0 errors).
 2. `npm run build` (output in `dist/`). The API base defaults to `https://streeter.cc/api/v2`; set
-   `PUBLIC_API_BASE` to point somewhere else, e.g. `PUBLIC_API_BASE=https://staging.example/api/v2 npm run build`.
+   `PUBLIC_API_BASE` to point somewhere else, e.g. `PUBLIC_API_BASE=https://staging.example/api/v2 npm run build` (macOS,
+   Linux) or `$env:PUBLIC_API_BASE='https://staging.example/api/v2'; npm run build` (Windows PowerShell).
 3. `npm test` (tests in `test/`, run in Node by Vitest; put new ones there as `<name>.test.ts`). The link preview test
    runs the Worker on the built site, so it is skipped until you have built once.
 
@@ -63,32 +85,28 @@ route `streeter.cc/api/v2/*`, so both live on one domain.
 
 1. Make sure the `streeter-api` Worker is deployed and its smoke test passes (see its own README).
 2. `npx wrangler login` (opens a browser to sign in to Cloudflare, one time only).
-3. `npm install`, then `npm run deploy` (builds, then uploads `dist/`). Wrangler prints a `*.workers.dev` URL. Until
-   the domain moves, that copy talks to the API at `https://streeter.cc/api/v2`, so add the workers.dev origin to
-   the API's `ALLOWED_ORIGINS` to sign in or order there. Check home, menu, library, a cocktail, sign in, the queue.
-4. Cutover: uncomment the `routes` block in `wrangler.toml` and run `npm run deploy` again. Requests to
-   `streeter.cc/*` now go to this Worker, while the more specific `streeter.cc/api/*` (streeter-pos) and
-   `streeter.cc/api/v2/*` (streeter-api) routes keep winning for the API. No DNS record changes: the existing
-   proxied records stay, and GitHub Pages simply stops being reached.
-5. Rollback: comment the route back out and `npm run deploy` (GitHub Pages serves again, as long as `main` still has
-   the old site), or `npx wrangler rollback` to go back to an earlier version of this Worker.
-6. Once it has been stable for a while, turn off GitHub Pages in the repo settings.
-7. `npm run smoke` checks the live link previews. It only reads.
+3. `npm install`, then `npm run deploy` (builds, then uploads `dist/` and the small Worker). The `routes` block in
+   `wrangler.toml` puts it live on `streeter.cc` right away. The domain moved here from GitHub Pages on 2026-12-19.
+4. Check home, menu, library, a cocktail, sign in, the queue. `npm run smoke` checks the live link previews. It only reads.
+5. Rollback: `npx wrangler rollback` goes back to an earlier version of this Worker. Taking the route out no longer brings
+   the old site back: `main` holds the new one, and GitHub Pages only serves the `pages-redirect` branch, a page that
+   sends people to streeter.cc. Nobody has tried a rollback of this Worker for real.
 
 `public/_headers` adds security headers and long caching for hashed files; `public/_redirects` sends the old
-`*.html` URLs to their new homes. `public/CNAME` keeps GitHub Pages working until the cutover.
+`*.html` URLs to their new homes. `public/CNAME` is left over from GitHub Pages.
 
 ## Link previews
 
 A link to a drink shows its own name and photo in iMessage, Discord and the like. Chat apps don't run scripts, so
-`worker/index.ts` fills in the preview tags on `/cocktail/?s=<slug>` before the page is sent. It is the only address
-that runs the Worker (`run_worker_first` in `wrangler.toml`); the rest of the site is still plain files.
+`worker/index.ts` fills in the preview tags on `/cocktail/?s=<slug>` before the page is sent. `/cocktail/` is the only
+address that runs the Worker (`run_worker_first` in `wrangler.toml`); the rest of the site is still plain files.
 
 - **What it says** comes from `src/lib/share-preview.ts`: name, description or ingredient names, and the photo. Never add
   amounts, method or garnish there, because chat apps keep their own copy.
-- **It asks streeter-api** through the `API` service binding, without a login, and remembers the answer for 10 minutes.
+- **It asks streeter-api** through the `API` service binding, without a login, and remembers the answer for 10 minutes
+  (5 for a drink it doesn't know, 1 when the lookup failed).
 - **If anything goes wrong** (unknown drink, API down, no answer in 2 seconds) the page is served exactly as it was built,
-  with the generic picture.
+  with the generic picture. A slow answer still gets up to 10 seconds to arrive, so the next request has it.
 - **Chat apps remember previews** too. To see a change right away, add something to the address, like `&v=2`.
 - **To switch it off,** delete `run_worker_first` and deploy.
 
@@ -96,22 +114,30 @@ that runs the Worker (`run_worker_first` in `wrangler.toml`); the rest of the si
 
 Build them on `/parties/` (owner). A party has a name, date, look, sections and drinks from the library with an optional
 one-line blurb each. **Switch on** makes it tonight's menu everywhere; **Switch off** brings Bar Assistant's menu back.
-Nothing switches by date. Guests can't see a party before it is on unless "Let guests preview it" is ticked.
+Nothing switches by date. Guests can't see a party before it is on unless "Let guests preview it before the party" is
+switched on.
 
 - **QR code** on each party points at `/menu/?m=<party>&signin`. It is drawn in the browser (`src/lib/qr.ts`).
-- **Looks** are `theme-*` classes in `src/styles/party.css`. To add one: a class there, an entry in `THEMES` in
-  `src/lib/party.ts`, and its id in `THEMES` in streeter-api's `src/parties.ts`.
+- **Looks** are `theme-*` classes in `src/styles/party.css`. To add one: a class there (and its name in the `html:is(...)`
+  list below the looks), its id in `PartyTheme` in `src/lib/types.ts`, an entry in `THEMES` in `src/lib/party.ts`, its paper
+  version (see "Print pack"), and its id in `THEMES` in streeter-api's `src/parties.ts`. `npm run check` reports errors
+  until the type and the line art are both in.
 
 ## Print pack
 
 `/print/` lays each sheet out at its real size (letter, portrait) and scales it down for the preview, so the preview is the
 page that prints. No API of its own: it reads `/menu` or `/parties/<slug>/menu`.
 
-- **Size of the type** is measured (`fitList` in `src/scripts/print.ts`): the biggest that fits one page, in up to two or
-  three columns. A menu that would need unreadable type goes onto a second page and the page says so.
-- **Guest cards** are built from `menuParts` (`src/lib/print-text.ts`), which only keeps names and ingredient names. The
-  owner's copy of a menu has amounts in it, so never render a guest card from the menu itself.
+- **Size of the type** is measured (`fitList` in `src/scripts/print.ts`): the biggest that fits, in up to two columns
+  (three on the table tent). A menu card or prep sheet that would need unreadable type goes onto more pages (up to four for
+  the card, three for the prep sheet) and the page says so. The table tent stays on one page: it leaves off the descriptions,
+  then the ingredients, and past that it tells you to use the menu card.
+- **Guest cards** are built from `menuParts` (`src/lib/print-text.ts`), which only keeps names, ingredient names and a short
+  description (the party's blurb, else the start of Bar Assistant's). So anything typed in a description can end up on
+  paper. The owner's copy of a menu has amounts in it, so never render a guest card from the menu itself.
 - **The guest password** is typed in on the page and lives in a variable. Don't store it, send it or put it in a URL.
+- **Notes above Print** come from each sheet's draw function. The tent and the QR cards share `codeNotes()`, which tells the
+  owner when the picked party is still hidden and the code opens nothing yet.
 - **Looks on paper** are the `pk-<theme>` classes in `src/styles/print.css` and the line art in `src/lib/print-art.ts`. A
   new party look needs an entry in both. Art is SVG because printers drop CSS backgrounds.
 - **Prep math** is in `src/lib/prep.ts`, on top of `planBatch`: ounces are added across drinks before rounding to bottles.
@@ -119,39 +145,50 @@ page that prints. No API of its own: it reads `/menu` or `/parties/<slug>/menu`.
 
 ## Bottles and the shelf
 
-Keep them on `/bottles/` (owner). Tap Empty, 1/4, 1/2, 3/4 or Full on a bottle; **Needs a look** shows the ones that are
+Keep them on `/bottles/` (owner). Tap Empty, ¼, ½, ¾ or Full on a bottle; **Needs a look** shows the ones that are
 not counted, not linked, or disagree with Bar Assistant. Bar Assistant still decides what is in stock: finishing a bottle
-only asks whether to mark its ingredient out. `/shelf/` leaves out finished bottles and any with "Show it on the public
-shelf page" off. Photos are shrunk to 1000 px in the browser before they are sent, and sit on a warm light with
-`mix-blend-mode: multiply`, so a white background disappears.
+only asks whether to mark its ingredient out. **Recount** lists the bottles drinks came out of since you last
+checked, plus linked ones never counted, and the bar queue says which bottles are on their last pour. `/shelf/` leaves out
+finished bottles and any with "Show it on the public shelf page" off. Photos are shrunk to 1000 px in the browser before
+they are sent, and sit on a warm light with `mix-blend-mode: multiply`, so a white background disappears.
 
 ## Shopping list
 
 `/shopping/` (owner) is made for a phone at the store. Set **What to keep on hand** at the bottom (or on a bottle's own page) and a
 bottle goes on the list when it drops below that; the open one counts until it is down to a quarter. **Got it** adds it to the
-shelf and clears the line, and **Undo** takes that back for a day. A spirit, liqueur, wine or bitters we had no record of becomes a
-new bottle, hidden from `/shelf/` until its brand and size are filled in. Best next bottle has an Add button on every suggestion.
+shelf and clears the line, and **Undo** takes that back while it is listed under **Just bought** (a day). A spirit, liqueur,
+wine or bitters we had no record of becomes a new bottle, hidden from `/shelf/` until "Show it on the public shelf page" is
+switched on. Best next bottle has an Add button on every suggestion.
 
 A tap sends an id that is reused when it has to be sent again (`taps` in `src/scripts/shopping.ts`), so bad store wifi can't buy
-a bottle twice. Section names are `SECTIONS` in `src/lib/shopping.ts`; the ids are in streeter-api's `src/shopping.ts`.
+a bottle twice. If the answer got lost but the tap did arrive, the list catches up and says so. Adding by hand has a **Section**
+picker; "Pick for me" sorts by name, and a brand alone ("Cointreau") ends up under Mixers, without a bottle record. Section names
+are `SECTIONS` in `src/lib/shopping.ts`; the ids are in streeter-api's `src/shopping.ts`.
 
 ## Party QR codes
 
-Point the QR code at `https://streeter.cc/menu/?signin`. The password prompt opens straight away; the guest
+Point the QR code at `https://streeter.cc/menu/?signin` for whatever menu is on that night (each party on `/parties/`
+also has its own code, see "Party menus"). The password prompt opens straight away; the guest
 types the party password once and can order all night (8 hour session). Never put a password in the URL.
 
 ## How it fits together
 
-- `src/lib/api.ts`: the only place that calls the API. Handles network errors, 401 (signs out and asks to sign in
-  again), 429 (rate limited) and server errors with friendly messages.
-- `src/lib/session.ts`: the token and role in `localStorage`.
-- `src/lib/orders.ts`: order dialog, My orders, polling, Ready notifications (`public/sw.js` exists only so
-  notifications work on Android; it does not cache anything).
-- `src/lib/queue-feed.ts`: the bar queue's data source. Polls `/queue` every 5 s today. **Phase 4 seam:** a
-  WebSocket transport for `/api/v2/queue/ws` plugs in here without touching the queue page.
+- `src/lib/api.ts`: every API call goes through it (only the stats CSV download in `src/lib/pos-api.ts` doesn't). Handles
+  network errors, 401 (signs out and asks to sign in again), 429 (rate limited) and server errors with friendly messages.
+  A call gives up after 15 seconds. Photos, a new party, a new bottle and starting Create or Find get 60, Best next bottle 45.
+- `src/lib/session.ts`: the token and role in `localStorage`. `src/lib/signout.ts`: every Sign out button. It asks about the tab
+  on this phone, and `guardForm()` keeps an owner page's unsaved form when the login runs out.
+- `src/lib/cart.ts` and `src/lib/cart-ui.ts`: the guest's round and its drawer. `src/lib/tab.ts`: My tab's data, polling
+  and Ready alerts. `src/lib/pos-api.ts`: the calls behind both.
+- `src/lib/push.ts` and `public/sw.js`: Web Push alerts to the guest's phone. The service worker does not cache anything.
+- `src/lib/queue-feed.ts`: the bar queue's data source. A live WebSocket (`/api/v2/queue/ws`) with a 30 s poll as a
+  safety net. While the socket is down it polls `/queue` every 5 s and keeps trying to reconnect. `src/lib/queue-model.ts` has
+  the rules without the DOM, such as holding a ticket's buttons for a moment after another device changed it.
 - `src/lib/batch.ts`: batch math (scaling, water, bottle and fruit counts, warnings). No DOM and no API calls, so
   other pages can import `planBatch()`. It works from ingredient names, so add a word to its lists if something is
   sorted wrong. `src/lib/batch-ui.ts` draws it on the cocktail page.
+- Tests: `test/` has the unit tests (Vitest, no browser). The end-to-end tests live in `e2e/`: Playwright drives this site against
+  the real API from the InventoryAPI repository, with Bar Assistant, ntfy, Spotify and the creator faked.
 - Security: API data only reaches the page through `textContent` (never `innerHTML`); every page ships a strict
   Content Security Policy with no inline scripts (`security.csp` in `astro.config.mjs`).
 
@@ -160,9 +197,11 @@ types the party password once and can order all night (8 hour session). Never pu
 - Headings use GinAndTonic (`public/fonts/`). The bundled file is the **personal use** build: its digits are a
   licence stamp, so digits are excluded with `unicode-range` and fall back to a serif. Buy the commercial licence
   (Mans Greback) if the site ever becomes commercial, and drop in the full font to get its numbers back.
+- The heading font has a set of fancy letters (`ss01`) whose L reads like a pound sign. It is off everywhere except for the bar's
+  name on the receipt (`.receipt__brand`). Leave it that way: "London Fog" was hard to read with it.
 - Body text is Inter (self-hosted from `@fontsource-variable/inter`).
 - `mock/photos/` holds the old glass illustrations, recoloured for the dark theme (mock only; real photos come from
   Bar Assistant through the API); the mock serves them as
   cocktail photos at `/api/v2/photos/<slug>/<id>-<version>` (and `/thumb`), like the real API, and `glass-placeholder.webp`
-  is the fallback when Bar Assistant has no photo. Cards use `thumb`, the detail page uses `image`, and the
-  `placeholder` ThumbHash shows blurred until the photo loads.
+  is the fallback when Bar Assistant has no photo. Cards use `thumb`, the detail page uses `image`
+  (`thumb` on screens under 900 px), and the `placeholder` ThumbHash shows blurred until the photo loads.
