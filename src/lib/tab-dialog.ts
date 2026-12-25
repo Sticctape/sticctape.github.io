@@ -3,11 +3,11 @@
 import { ApiError, friendlyError } from './api';
 import { $, toast } from './dom';
 import { openDialog, setupDialog } from './dialogs';
-import { createTab, recoverTab } from './pos-api';
+import { createTab, getTabKey, recoverTab } from './pos-api';
 import { tabCode } from './pos-ui';
 import type { Tab } from './pos-types';
 import { rememberName, rememberedName } from './session';
-import { refreshTab, setTab } from './tab';
+import { refreshTab, setTab, tabState } from './tab';
 
 const SIGNED_OUT = 'Your sign-in ended. Close this, sign in again with the bar password, and try once more.';
 
@@ -46,7 +46,10 @@ export function openTabDialog(opts: { mode?: 'create' | 'recover'; notice?: stri
   e.notice.hidden = !opts.notice;
   e.notice.textContent = opts.notice ?? '';
   e.lede.textContent = opts.lede ?? 'Your tab keeps your drinks together tonight and next time. Nothing to pay - it is on the house.';
-  if (!e.name.value) e.name.value = rememberedName();
+  // Every time: on a shared phone the fields still hold what the last guest typed. A tab that is still open here
+  // ("Switch to another tab") means somebody else is about to type.
+  e.name.value = getTabKey() ? '' : rememberedName();
+  e.code.value = '';
   e.pin.value = '';
   e.rpin.value = '';
   openDialog(e.dialog);
@@ -61,7 +64,10 @@ function busy(form: HTMLFormElement, on: boolean, label = 'Open my tab') {
   b.textContent = on ? 'Opening...' : label;
 }
 
-function done(tab: Tab, message: string) {
+function done(tab: Tab, message: string, isNew = false) {
+  setTab(null); // the drinks of the tab that was open here before
+  // Surely no rounds yet. A first round that gets no answer can then be told from an older one (settleUnsure).
+  if (isNew) tabState().mine = { tab, open: [], history: [] };
   setTab(tab);
   const { dialog } = els();
   dialog.close('ok');
@@ -106,7 +112,7 @@ export function setupTabDialog() {
     try {
       const tab = await createTab(name, pin || undefined);
       rememberName(name);
-      done(tab, `Tab open: ${tab.name} ${tabCode(tab.code)}`);
+      done(tab, `Tab open: ${tab.name} ${tabCode(tab.code)}`, true);
     } catch (x) {
       err.textContent = x instanceof ApiError && x.kind === 'unauthorized' ? SIGNED_OUT : friendlyError(x);
     } finally {
