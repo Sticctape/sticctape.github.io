@@ -21,8 +21,8 @@ Empty. Nothing is waiting to go live.
 
 ## {{DEPLOY_DATE}}
 
-The last step of the release. It went live at {{SITE_TIME}} as version `{{SITE_VERSION}}`. To go back, the version before it is
-`0a167a05`.
+The last step of the release. To go back, the version before it is `0a167a05`. `npx wrangler deployments list` shows the one that is
+live now.
 
 ### Added
 

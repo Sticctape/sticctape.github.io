@@ -63,9 +63,9 @@ This page covers the whole release, up to and including its last step on {{DEPLO
 
 ## The last step
 
-Live since {{DEPLOY_DATE}}: the API at {{API_TIME}} (version `{{API_VERSION}}`), the site at {{SITE_TIME}} (version
-`{{SITE_VERSION}}`) and the creator service at {{CREATOR_TIME}}. There are hardly any new buttons in it. It fixes what a week of
-reviewing and trying to break things turned up, so that a full house on New Year's Eve doesn't trip over it.
+Live since {{DEPLOY_DATE}}: first the creator service, then the API (version `{{API_VERSION}}`), then the site. There are hardly any
+new buttons in it. It fixes what a week of reviewing and trying to break things turned up, so that a full house on New Year's Eve
+doesn't trip over it.
 
 ### What guests notice
 
