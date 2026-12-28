@@ -57,7 +57,7 @@ This page covers the whole release, up to and including its last step on 2026-12
   When fewer than three are left, the rating goes away again.
 - Bar Assistant, the orders database and the creator service are backed up every night, and a weekly check
   (first run due 2026-12-28) says when one of the home servers is behind on updates.
-- The two old Workers that ran the bar before this are switched off. They get deleted on 2027-01-02 if nothing comes up.
+- The two old Workers that ran the bar before this were switched off on 2026-12-24 and deleted on 2026-12-28.
 - Every pull request on this repo now runs a type check, a build, the unit tests, and a set of browser tests that take an order
   from the guest's phone to the bar's queue.
 
@@ -168,7 +168,7 @@ Dates are UTC. In Detroit, Find went live on the evening of the 20th.
   right place. It does not change Bar Assistant for you, on purpose.
 - **Not part of this release:** ordering from a shared kiosk tablet
   ([27](https://github.com/Sticctape/sticctape.github.io/pull/27)) and removing the old Worker code
-  ([20](https://github.com/Sticctape/sticctape.github.io/pull/20)). Both pull requests are still open.
+  ([20](https://github.com/Sticctape/sticctape.github.io/pull/20)), which came right after it.
 
 ## Known gaps
 
