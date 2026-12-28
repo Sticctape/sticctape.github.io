@@ -10,15 +10,15 @@
 // Photos are served like the real Worker does: /api/v2/photos/<slug>/<id>-<version> and .../thumb (the fixture's
 // mock/photos file for both). "the-canon" has no photo and "corn-and-oil" has one that fails to load.
 // Test controls: POST /__mock {"down":true} makes every API call fail with 502;
-// {"open":false} closes the bar; {"reset":true} restores the seed data; {"advance":"ORDERID"} moves an order one step.
+// {"open":false} closes the bar; {"reset":true} restores the seed data.
 // POS v2 (tabs, rounds, items, 86, pause, stats) lives in mock/pos.mjs; its /__mock controls are documented there
 // (pos_advance, pos_ask, pos_86, pos_pause, ...). GET /__mock/pos dumps its state. Demo tabs: code PRYA, PIN 1234
 // (or header X-Tab-Key: demo-priya). Party menus live in mock/parties.mjs (seeded with a New Year's Eve menu, off).
-// Bottles live in mock/bottles.mjs (made-up bottles and pictures; its /__mock controls are bottles_*), the shopping list in mock/shopping.mjs. GET /queue?v=2 returns the v2 queue shape.
+// Bottles live in mock/bottles.mjs (made-up bottles and pictures; its /__mock controls are bottles_*), the shopping list in mock/shopping.mjs.
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, createReadStream } from 'node:fs';
-import { randomBytes, createHash } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { join, extname, resolve, normalize } from 'node:path';
 import { createFeatured } from './featured.mjs';
 import { createSpotify } from './spotify.mjs';
@@ -62,33 +62,12 @@ const MENU = [
 const creator = createCreator();
 let state;
 function seed() {
-  const now = Date.now();
-  const iso = ms => new Date(now - ms).toISOString();
   state = {
     down: flag('down'),
     open: !flag('closed'),
-    openedAt: iso(95 * 60000),
     tokens: new Map(), // token -> { role, jti, exp }
-    orders: [],
     loginHits: new Map(),
   };
-  if (!flag('empty-queue')) {
-    const guest = (name, slug, qty, notes, status, agoMin, reason = null) => {
-      const c = COCKTAILS.find(x => x.slug === slug);
-      state.orders.push({
-        id: randomBytes(5).toString('hex').toUpperCase(), session_hash: `seed-${name}`, guest_name: name,
-        cocktail_slug: slug, cocktail_name: c.name, qty, notes, status, status_reason: reason,
-        created_at: iso(agoMin * 60000), updated_at: iso(Math.max(0, agoMin - 2) * 60000),
-      });
-    };
-    guest('Jordan', 'final-ward', 1, '', 'Making', 9);
-    guest('Priya', 'london-fog', 2, 'One without egg white please', 'Received', 6);
-    guest('Sam', 'painkiller', 1, 'Light on the rum', 'Received', 3);
-    guest('Alex', 'wedding-old-fashioned', 1, '', 'Ready', 12);
-    guest('Morgan', 'amelia', 1, '', 'Received', 1);
-    guest('Taylor', 'ashleys-ideal-daiquiri', 2, '', 'Picked Up', 40);
-    guest('Chris', 'campfire-in-georgia', 1, '', 'Declined', 35, 'Out of oak chips tonight');
-  }
 }
 seed();
 
@@ -105,10 +84,7 @@ const pos = createPos({
   resolveOptions: (slug, o) => options.resolve(slug, o),
   menuSlugs: () => menu('owner').categories.flatMap(c => c.items.map(i => i.slug)),
   priceOf: () => null, // the fixture menu has no prices; receipts fall back to a name hash
-  onOpenChange: (open, at) => {
-    state.open = open;
-    if (at) state.openedAt = at;
-  },
+  onOpenChange: open => { state.open = open; },
 });
 pos.reset({ empty: flag('empty-queue'), closed: flag('closed') });
 
@@ -130,7 +106,6 @@ function sessionOf(req) {
   if (!s || s.exp * 1000 < Date.now()) return null;
   return s;
 }
-const hashOf = jti => createHash('sha256').update(jti).digest('hex');
 
 // Bar Assistant image ids are numbers; the fixture index stands in for one.
 const photoId = c => COCKTAILS.indexOf(c) + 101;
@@ -148,8 +123,6 @@ function viewFor(c, role) {
     ingredients: c.ingredients.map(i => ({ name: i.name, optional: i.optional })),
   };
 }
-const publicOrder = ({ session_hash: _h, ...rest }) => rest;
-const OPEN = ['Received', 'Making', 'Ready'];
 
 function menu(role) {
   const party = parties.liveMenu(role);
@@ -286,67 +259,7 @@ async function api(req, res, path, url) {
   if (method === 'POST' && (path === '/bar/open' || path === '/bar/close')) {
     if (!QUEUE_ROLES.includes(role)) return notStaff();
     state.open = path === '/bar/open';
-    if (state.open) state.openedAt = new Date().toISOString();
     return send(200, { open: state.open });
-  }
-  if (method === 'POST' && path === '/orders') {
-    if (!session) return send(401, { error: 'Sign in to order' });
-    if (!state.open) return send(409, { error: 'The bar is closed right now' });
-    const body = await readJson(req);
-    const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 40) : '';
-    const slug = typeof body?.cocktail === 'string' ? body.cocktail.trim() : '';
-    const qty = Number(body?.qty ?? 1);
-    const notes = typeof body?.notes === 'string' ? body.notes.trim().slice(0, 120) : '';
-    if (!name || !slug || !Number.isInteger(qty) || qty < 1 || qty > 4) return send(400, { error: 'Missing or invalid fields' });
-    const item = menu('owner').categories.flatMap(c => c.items).find(i => i.slug === slug);
-    if (!item) return send(400, { error: "That drink isn't on tonight's menu" });
-    const hash = hashOf(session.jti);
-    if (!QUEUE_ROLES.includes(role) && state.orders.filter(o => o.session_hash === hash && OPEN.includes(o.status)).length >= 3) {
-      return send(429, { error: 'You already have 3 drinks on the way' });
-    }
-    const now = new Date().toISOString();
-    const order = {
-      id: randomBytes(5).toString('hex').toUpperCase(), session_hash: hash, guest_name: name, cocktail_slug: slug,
-      cocktail_name: item.name, qty, notes, status: 'Received', status_reason: null, created_at: now, updated_at: now,
-    };
-    state.orders.push(order);
-    return send(201, publicOrder(order));
-  }
-  if (method === 'GET' && path === '/orders/mine') {
-    if (!session) return send(401, { error: 'Unauthorized' });
-    const hash = hashOf(session.jti);
-    return send(200, { orders: state.orders.filter(o => o.session_hash === hash).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 20).map(publicOrder) });
-  }
-  if ((m = /^\/orders\/([A-F0-9]{10})$/.exec(path))) {
-    const order = state.orders.find(o => o.id === m[1]);
-    if (!order) return send(404, { error: 'Order not found' });
-    if (method === 'GET') return send(200, publicOrder(order));
-    if (method === 'DELETE') {
-      if (!session) return send(401, { error: 'Unauthorized' });
-      if (!QUEUE_ROLES.includes(role)) {
-        if (order.session_hash !== hashOf(session.jti)) return send(403, { error: 'Not your order' });
-        if (order.status !== 'Received') return send(409, { error: 'Order already in progress' });
-      } else if (!OPEN.includes(order.status)) return send(409, { error: 'Order already finished' });
-      Object.assign(order, { status: 'Cancelled', updated_at: new Date().toISOString() });
-      return send(200, publicOrder(order));
-    }
-  }
-  if (method === 'POST' && (m = /^\/orders\/([A-F0-9]{10})\/status$/.exec(path))) {
-    if (!QUEUE_ROLES.includes(role)) return notStaff();
-    const order = state.orders.find(o => o.id === m[1]);
-    if (!order) return send(404, { error: 'Order not found' });
-    const body = await readJson(req);
-    if (!['Received', 'Making', 'Ready', 'Picked Up', 'Declined'].includes(body?.status)) return send(400, { error: 'Invalid status' });
-    const reason = typeof body?.reason === 'string' ? body.reason.trim().slice(0, 120) || null : null;
-    Object.assign(order, { status: body.status, status_reason: reason, updated_at: new Date().toISOString() });
-    return send(200, publicOrder(order));
-  }
-  if (method === 'GET' && path === '/queue') {
-    if (!QUEUE_ROLES.includes(role)) return notStaff();
-    if (!state.open) return send(200, { open: false, orders: { open: [], done: [] } });
-    const open = state.orders.filter(o => OPEN.includes(o.status)).sort((a, b) => a.created_at.localeCompare(b.created_at));
-    const done = state.orders.filter(o => !OPEN.includes(o.status)).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 20);
-    return send(200, { open: true, opened_at: state.openedAt, orders: { open: open.map(publicOrder), done: done.map(publicOrder) } });
   }
   return send(404, { error: 'Not found' });
 }
@@ -404,13 +317,8 @@ createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify(out));
     }
-    if (body.advance) {
-      const o = state.orders.find(x => x.id === body.advance);
-      const next = { Received: 'Making', Making: 'Ready', Ready: 'Picked Up' };
-      if (o && next[o.status]) Object.assign(o, { status: next[o.status], updated_at: new Date().toISOString() });
-    }
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ down: state.down, open: state.open, orders: state.orders.map(publicOrder) }));
+    return res.end(JSON.stringify({ down: state.down, open: state.open }));
   }
 
   if (url.pathname.startsWith('/api/v2/')) {

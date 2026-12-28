@@ -10,14 +10,20 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 - **Changes are grouped by day, not by version number.** Everything from 2026-12-19 to 2026-12-28 is one release, "Streeters, December 2026". The
   readable version is in the [release notes](docs/release-notes/december-2026.md). Tag: `v2026.12.28`.
 - **"Needs" at the end of a line** names the API change that has to be live first. A D1 migration is a database change.
-- **Not in here, because they are still open:** pull request 20 (removes the old Worker code) and pull request 27 (a kiosk
+- **Not in here:** pull request 20 (removes the old Worker code, listed under Unreleased) and pull request 27 (a kiosk
   tablet for guests). Neither is part of this release.
 - The hand-written site from before 2026-12-19 is kept under the tag
   [legacy-pages-2026-12](https://github.com/Sticctape/sticctape.github.io/tree/legacy-pages-2026-12). Its history is not listed.
 
 ## [Unreleased]
 
-Empty. Nothing is waiting to go live.
+Nothing is waiting to go live.
+
+### Removed
+
+- The code of the two old Workers, `workers/streeter-pos/` and `cf-inventory-api/`, after the Workers and their data were deleted
+  on 2026-12-28. The unused calls to the API's old `/orders` endpoints went with it. No page changes, so it needs no deploy.
+  ([#20](https://github.com/Sticctape/sticctape.github.io/pull/20))
 
 ## 2026-12-28
 
