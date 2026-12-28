@@ -105,7 +105,7 @@ Good to know:
 - Don't add the numbers for your recipes and the books together. Some drinks are in both.
 - **Next three** is a good order to buy in. It is not a promise that no better three exist.
 - In **Best pair**, the bottle that already helps by itself is named first.
-- **The bar books** can suggest blanco tequila since {{DEPLOY_DATE}}. It never did before. Lime cordial counts as soon as you own it.
+- **The bar books** can suggest blanco tequila since 2026-12-28. It never did before. Lime cordial counts as soon as you own it.
 
 ## Find and create a drink
 
@@ -348,7 +348,7 @@ Good to know:
 
 - None of the owner pages in this chapter were used on the live site by the people who built them, and none on a real phone. They were tested on practice copies.
 - There is no record of **My tab**, signing out with a tab, or the library being tried on a real phone.
-- The changes to **Create** and **Find** from {{DEPLOY_DATE}} were tested with made-up answers, not with the real model on the live server. Make one drink, one drink without alcohol and one search yourself before you count on them at a party.
+- **Create** made two good drinks on the live server right after the update of 2026-12-28, one of them without alcohol. That was done on the server, not on the page. **Find** was not tried there since the update. Make one drink and one search yourself before you count on them at a party.
 - The shared pot for new guests was tested on a computer, never with a house full of people.
 - A shared drink link was not sent through a real chat app.
 - The first nightly run that turns real thumbs into ratings was set for 2026-12-25 at 5:43 AM Detroit time (10:43 UTC). Nobody had checked it when this was written. To check it, look in Bar Assistant for ratings by "Guests" on drinks with thumbs from three or more guests.

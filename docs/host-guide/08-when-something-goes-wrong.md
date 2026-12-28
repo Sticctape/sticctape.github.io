@@ -493,10 +493,10 @@ Write these down first. They save a lot of time:
 
 ## Not tried yet
 
-This chapter was written from the code and from tests on a computer. As of {{DEPLOY_DATE}}, these things were never seen on the
+This chapter was written from the code and from tests on a computer. As of 2026-12-28, these things were never seen on the
 live site or a real device, as far as the records show:
 
-- Anything on the live site while signed in, after the last update of {{DEPLOY_DATE}}.
+- Anything on the live site while signed in, after the last update of 2026-12-28.
 - The site in the real Safari browser, on a real iPad or on a real iPhone.
 - The homelab being down during a party.
 - The one-hour lock and the lock for the whole network, and getting past the second one with mobile data.

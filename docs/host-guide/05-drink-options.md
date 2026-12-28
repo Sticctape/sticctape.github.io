@@ -117,7 +117,7 @@ Open: [streeter.cc/options/](https://streeter.cc/options/)
 
 ## Not tried yet
 
-These parts were built and tested with made-up data. As of {{DEPLOY_DATE}}:
+These parts were built and tested with made-up data. As of 2026-12-28:
 
 - Nobody has ordered a changed drink on the live site, or flipped a switch on the live Drink options page. Do one practice round before the party: open the bar, order something with a change, look at the ticket, then cancel the drink (**More**, then **Cancel drink**) and close the bar again (**Bar**, then **Close the bar**).
 - None of it was tried on a real iPhone or iPad, or in the real Safari browser.

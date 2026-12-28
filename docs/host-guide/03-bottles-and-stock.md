@@ -223,7 +223,7 @@ Assistant can't be reached, so this can't be changed right now." does linking ha
 
 ## Not tried yet
 
-These parts were built and tested with made-up data. Nobody has watched them happen for real as of {{DEPLOY_DATE}}:
+These parts were built and tested with made-up data. Nobody has watched them happen for real as of 2026-12-28:
 
 - Nobody has signed in as owner on the live site and tapped through the Bottles page or the Recount screen.
 - No real drink has been watched coming off a real bottle on the live site. That is why step 4 of the setup is there.

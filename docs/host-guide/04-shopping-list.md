@@ -154,7 +154,7 @@ You need: the owner password. Open: [streeter.cc/shopping/](https://streeter.cc/
 
 ## Not tried yet
 
-These parts were built and tested with made-up data. As of {{DEPLOY_DATE}}:
+These parts were built and tested with made-up data. As of 2026-12-28:
 
 - Nobody has signed in as owner on the live site and used the list there.
 - It was not tried on a real iPhone or in the real Safari browser, and not in a real store with bad signal.

@@ -294,7 +294,7 @@ and the guest password.
 
 ## Not tried yet
 
-The people who built this tested it with automated checks and in browsers on a computer. As of {{DEPLOY_DATE}} these things
+The people who built this tested it with automated checks and in browsers on a computer. As of 2026-12-28 these things
 were never tried on the live site or a real device, as far as the records show. The practice run above covers most of them.
 
 - Building a party and switching it on and off, signed in, on the live site.

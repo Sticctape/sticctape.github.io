@@ -5,8 +5,8 @@ bar knows how to make, and order from your phone. Orders land in one queue made 
 drinks come live from the bar's own recipe book, Bar Assistant. The new site replaced the old hand-written one on
 2026-12-19, and most of what is below was added in the days after that.
 
-This page covers the whole release, up to and including its last step on {{DEPLOY_DATE}}. What that step changed is in
-[its own part](#the-last-step) below. Tag: `{{RELEASE_TAG}}`.
+This page covers the whole release, up to and including its last step on 2026-12-28. What that step changed is in
+[its own part](#the-last-step) below. Tag: `v2026.12.28`.
 
 - Hosting? Start with the [host guide](../host-guide/README.md).
 - Want every single change? That is the [changelog](../../CHANGELOG.md).
@@ -63,9 +63,9 @@ This page covers the whole release, up to and including its last step on {{DEPLO
 
 ## The last step
 
-Live since {{DEPLOY_DATE}}: first the creator service, then the API (version `{{API_VERSION}}`), then the site. There are hardly any
-new buttons in it. It fixes what a week of reviewing and trying to break things turned up, so that a full house on New Year's Eve
-doesn't trip over it.
+Live since 2026-12-28: first the creator service, then the API (version `016ac8ce-137d-4c2b-8940-4fd9e15761e0`), then the
+site. There are hardly any new buttons in it. It fixes what a week of reviewing and trying to break things turned up, so that
+a full house on New Year's Eve doesn't trip over it.
 
 ### What guests notice
 
@@ -123,7 +123,8 @@ ntfy and Spotify. **Not tried by anyone when this was written:**
 - the real Safari browser, a real iPad or a real iPhone
 - a real rush on the phone alerts. A made-up New Year's Eve with 40 guests and 181 rounds went well on a computer.
 - going back with `wrangler rollback`
-- the changes to Create and Find with the real model on the live server
+- Find with the real model since the update, and Create from the page itself. Two drinks were made on the live server right after
+  the update, one without alcohol, and both came out right.
 
 ## Live since
 
@@ -149,9 +150,9 @@ Dates are UTC. In Detroit, Find went live on the evening of the 20th.
 | Make it yours and Drink options | 2026-12-23 | [25](https://github.com/Sticctape/sticctape.github.io/pull/25) |
 | A switch per bottle for swaps | 2026-12-24 | [28](https://github.com/Sticctape/sticctape.github.io/pull/28) |
 | Guests' thumbs sent to Bar Assistant | switched on 2026-12-24 | [InventoryAPI 19](https://github.com/Sticctape/InventoryAPI/pull/19) |
-| Clearer PIN messages, and limits against abuse | {{DEPLOY_DATE}} | [30](https://github.com/Sticctape/sticctape.github.io/pull/30), [InventoryAPI 28](https://github.com/Sticctape/InventoryAPI/pull/28) |
-| Fixes from the review of the week | {{DEPLOY_DATE}} | [32](https://github.com/Sticctape/sticctape.github.io/pull/32), [InventoryAPI 30](https://github.com/Sticctape/InventoryAPI/pull/30) |
-| Better Create and Find, "no alcohol" | {{DEPLOY_DATE}} | in the creator service |
+| Clearer PIN messages, and limits against abuse | 2026-12-28 | [30](https://github.com/Sticctape/sticctape.github.io/pull/30), [InventoryAPI 28](https://github.com/Sticctape/InventoryAPI/pull/28) |
+| Fixes from the review of the week | 2026-12-28 | [32](https://github.com/Sticctape/sticctape.github.io/pull/32), [InventoryAPI 30](https://github.com/Sticctape/InventoryAPI/pull/30) |
+| Better Create and Find, "no alcohol" | 2026-12-28 | in the creator service |
 | Now playing | in place since 2026-12-23, shows nothing yet | [24](https://github.com/Sticctape/sticctape.github.io/pull/24), [26](https://github.com/Sticctape/sticctape.github.io/pull/26) |
 
 ## Not switched on yet

@@ -525,7 +525,7 @@ check the Wi-Fi.
 ## Not tried yet
 
 These were tested with automated checks and in browsers on a computer, but never on the live site or a real device, as far
-as the records show. As of {{DEPLOY_DATE}}:
+as the records show. As of 2026-12-28:
 
 - Working the queue signed in on the live site, from opening to closing the bar.
 - The queue in the real Safari browser, and on a real iPad held upright or sideways. That includes the place of the **Undo**

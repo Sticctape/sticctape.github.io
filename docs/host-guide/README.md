@@ -152,7 +152,7 @@ Step 7 matters most. Several of these pages have not been used on the live site 
 
 ## Not tried yet
 
-As of {{DEPLOY_DATE}}:
+As of 2026-12-28:
 
 - The people who built this never signed in on the live site to try the owner and bar staff pages. They were tested on practice copies.
 - Nothing was tried on a real iPhone or iPad, or in the real Safari browser.

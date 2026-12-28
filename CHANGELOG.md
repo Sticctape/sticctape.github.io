@@ -7,8 +7,8 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 - **Dates are UTC and mean the day a change went live.** Michigan is five hours behind in winter, so something dated
   2026-12-21 may have landed here on the evening of the 20th.
-- **Changes are grouped by day, not by version number.** Everything from 2026-12-19 to {{DEPLOY_DATE}} is one release, "Streeters, December 2026". The
-  readable version is in the [release notes](docs/release-notes/december-2026.md). Tag: `{{RELEASE_TAG}}`.
+- **Changes are grouped by day, not by version number.** Everything from 2026-12-19 to 2026-12-28 is one release, "Streeters, December 2026". The
+  readable version is in the [release notes](docs/release-notes/december-2026.md). Tag: `v2026.12.28`.
 - **"Needs" at the end of a line** names the API change that has to be live first. A D1 migration is a database change.
 - **Not in here, because they are still open:** pull request 20 (removes the old Worker code) and pull request 27 (a kiosk
   tablet for guests). Neither is part of this release.
@@ -19,7 +19,7 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 Empty. Nothing is waiting to go live.
 
-## {{DEPLOY_DATE}}
+## 2026-12-28
 
 The last step of the release. To go back, the version before it is `0a167a05`. `npx wrangler deployments list` shows the one that is
 live now.
