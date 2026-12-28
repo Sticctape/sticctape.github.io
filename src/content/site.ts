@@ -21,12 +21,11 @@ export const site = {
     secondaryCta: 'Browse the library',
   },
 
-  // PLACEHOLDER COPY - rewrite in your own voice.
   about: {
     title: 'About the bar',
     paragraphs: [
-      'Streeters started as a single shelf and a cocktail shaker and slowly took over the room. Today it is a proper back bar of whiskey, rum, agave and a stubborn collection of amari, run for friends, family and whoever they bring along.',
-      'We mix classics the way they were written, and a rotating set of house originals when the mood strikes. If you are not sure what you want, tell the bartender what you usually like and let us pick.',
+      'Hi, I\'m Cody, and this is my home bar. I like making cocktails, and I hope you enjoy them.',
+      'If you don\'t like anything on the menu, just ask. I\'ll make you whatever you want.',
     ],
     facts: [
       { label: 'Where', value: 'Invite only - ask a friend of the bar' },
@@ -34,7 +33,7 @@ export const site = {
       { label: 'House rule', value: 'Tip in stories, not cash' },
     ],
     contactTitle: 'Get in touch',
-    contact: 'Questions, a birthday you want to celebrate here, or a bottle we should try? Ask Cody in person or message him directly.',
+    contact: 'Questions, or a bottle I should try? Ask me in person or send me a message.',
   },
 
   menu: {
