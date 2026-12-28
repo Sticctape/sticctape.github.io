@@ -18,6 +18,7 @@ Text in **bold** is exactly what you see on the screen.
 | 6 | [Print the pack](06-print-the-pack.md) | Menu cards, table tents, QR cards, the prep sheet, and making a drink in bulk. |
 | 7 | [Everyday extras](07-everyday-extras.md) | Drink of the week, best next bottle, made-up drinks, stats, sharing, thumbs, the song, and what guests do in My tab and the library. |
 | 8 | [When something goes wrong](08-when-something-goes-wrong.md) | What you see, what it means, what to do. |
+| 9 | [Kiosk tablet](09-kiosk-tablet.md) | A spare tablet guests order on without a phone. |
 
 ## The four passwords
 
@@ -90,6 +91,7 @@ The links in the top row are there for everyone. On a phone, and on most iPads h
 | My tab | streeter.cc/orders/ | any sign-in | Account menu, **My tab** |
 | Receipt | streeter.cc/tab/receipt/ | any sign-in with a tab | **My tab**, then **History**, then **Receipt** next to a night, or **All-time receipt** |
 | Bar queue | streeter.cc/queue/ | bar staff, owner | Account menu, **Bar queue** |
+| Kiosk | streeter.cc/kiosk/ | bar staff and owner start it, then anyone at the tablet | On the queue **Bar**, then **Use this device as a kiosk** |
 | Review board | streeter.cc/review/ | owner | Account menu, **Review creations** |
 | Best next bottle | streeter.cc/next-bottle/ | friend, bar staff, owner | Account menu, **Best next bottle** (friends and staff: **What to bring**) |
 | Party menus | streeter.cc/parties/ | owner | Account menu, **Party menus** |

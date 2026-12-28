@@ -3,6 +3,7 @@ import { onBar, startBarPolling } from '../lib/bar';
 import { $, $$ } from '../lib/dom';
 import { setupCart } from '../lib/cart-ui';
 import { setupCustomDialog } from '../lib/custom-dialog';
+import { getKioskKey } from '../lib/kiosk-api';
 import { setupOptionsDialog } from '../lib/options-dialog';
 import { rebindPush } from '../lib/push';
 import { onTab, setupTab } from '../lib/tab';
@@ -73,7 +74,14 @@ function setupBarPill() {
   });
 }
 
+// A tablet in kiosk mode only ever shows the kiosk, also when somebody finds the Back button (pageshow).
+function stayOnKiosk() {
+  if (getKioskKey() && !/^\/kiosk\/?$/.test(location.pathname)) location.replace('/kiosk/');
+}
+
 function init() {
+  stayOnKiosk();
+  addEventListener('pageshow', stayOnKiosk);
   setupSignIn();
   setupAccountMenu();
   setupTabDialog();
@@ -99,13 +107,14 @@ function init() {
   });
   document.addEventListener('streeters:expired', e => {
     if ((e as CustomEvent<{ quiet?: boolean } | null>).detail?.quiet) return;
-    if (!document.querySelector('dialog[open]')) openSignIn({ message: 'Your session has ended. Please sign in again.' });
+    if (!document.querySelector('dialog[open]') && !getKioskKey()) openSignIn({ message: 'Your session has ended. Please sign in again.' });
   });
   for (const b of $$('[data-signin]')) b.addEventListener('click', () => openSignIn());
 
   // Party QR codes link to e.g. https://streeter.cc/menu/?signin so the password prompt opens straight away.
   const params = new URLSearchParams(location.search);
-  if ((params.has('signin') || location.hash === '#signin') && !getSession()) openSignIn();
+  // Not on a kiosk: a password the tablet remembers would sign a guest in as staff.
+  if ((params.has('signin') || location.hash === '#signin') && !getSession() && !getKioskKey()) openSignIn();
 }
 
 init();

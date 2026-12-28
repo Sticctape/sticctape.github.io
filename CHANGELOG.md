@@ -10,19 +10,25 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 - **Changes are grouped by day, not by version number.** Everything from 2026-12-19 to 2026-12-28 is one release, "Streeters, December 2026". The
   readable version is in the [release notes](docs/release-notes/december-2026.md). Tag: `v2026.12.28`.
 - **"Needs" at the end of a line** names the API change that has to be live first. A D1 migration is a database change.
-- **Not in here:** pull request 20 (removes the old Worker code, listed under Unreleased) and pull request 27 (a kiosk
-  tablet for guests). Neither is part of this release.
 - The hand-written site from before 2026-12-19 is kept under the tag
   [legacy-pages-2026-12](https://github.com/Sticctape/sticctape.github.io/tree/legacy-pages-2026-12). Its history is not listed.
 
 ## [Unreleased]
 
-Nothing is waiting to go live.
+Nothing yet.
+
+## 2026-12-28, after the release
+
+Went live later the same day. The tag `v2026.12.28` does not have it.
+
+### Added
+
+- **A kiosk: guests order on a shared tablet by the bar, without a phone.** Staff open `/kiosk/` on it and start it. Guests pick drinks, type a name and send, and the bar calls the name. The screen clears itself for the next guest, and the tablet can do nothing but order until someone leaves with the staff password or switches it off from the queue. ([#27](https://github.com/Sticctape/sticctape.github.io/pull/27)) Needs: [InventoryAPI 25](https://github.com/Sticctape/InventoryAPI/pull/25), with D1 migration 0010. How to use it: [host guide, chapter 9](docs/host-guide/09-kiosk-tablet.md).
 
 ### Removed
 
 - The code of the two old Workers, `workers/streeter-pos/` and `cf-inventory-api/`, after the Workers and their data were deleted
-  on 2026-12-28. The unused calls to the API's old `/orders` endpoints went with it. No page changes, so it needs no deploy.
+  on 2026-12-28. The unused calls to the API's old `/orders` endpoints went with it. No page changes.
   ([#20](https://github.com/Sticctape/sticctape.github.io/pull/20))
 
 ## 2026-12-28

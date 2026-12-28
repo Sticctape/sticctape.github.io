@@ -17,7 +17,7 @@ function group(name: string, legend: string, picked: string, choices: [value: st
     })));
 }
 
-export function openOptionsDialog(d: { name: string; offer: Offer; chosen?: DrinkOptions | null; editing?: boolean; then: (o: DrinkOptions | null) => void }) {
+export function openOptionsDialog(d: { name: string; offer: Offer; chosen?: DrinkOptions | null; editing?: boolean; submit?: string; then: (o: DrinkOptions | null) => void }) {
   const el = dialog();
   const now = keepOffered(d.chosen ?? null, d.offer);
   onDone = d.then;
@@ -32,7 +32,7 @@ export function openOptionsDialog(d: { name: string; offer: Offer; chosen?: Drin
     ]) : null,
     d.offer.base ? group('base', `Swap the ${d.offer.base}`, now?.base?.name ?? '', [['', 'Keep it'], ...d.offer.swaps.map((s): [string, string] => [s, s])]) : null,
   ].filter(x => x !== null));
-  $('[data-options-submit]', el)!.textContent = d.editing ? 'Save changes' : 'Add to my round';
+  $('[data-options-submit]', el)!.textContent = d.editing ? 'Save changes' : d.submit ?? 'Add to my round';
   openDialog(el, $<HTMLInputElement>('[data-options-groups] input:checked', el));
 }
 

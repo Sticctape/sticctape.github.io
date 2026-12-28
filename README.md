@@ -165,6 +165,22 @@ a bottle twice. If the answer got lost but the tap did arrive, the list catches 
 picker; "Pick for me" sorts by name, and a brand alone ("Cointreau") ends up under Mixers, without a bottle record. Section names
 are `SECTIONS` in `src/lib/shopping.ts`; the ids are in streeter-api's `src/shopping.ts`.
 
+## Kiosk
+
+A spare tablet guests order on without a phone. Sign in on it with the staff password, open `/kiosk/` (also under **Bar** on the
+queue screen) and tap **Start the kiosk**. Guests add drinks, type a name and send; the bar calls the name. The queue marks those
+rounds **Kiosk: call the name**.
+
+- **The tablet is signed out.** It trades the staff login for a kiosk key (`src/lib/kiosk-api.ts`) that can send rounds and nothing
+  else, for 18 hours. The menu is fetched without a login, so amounts never reach the tablet.
+- **Leaving** takes the staff password (**Staff**, top right). Or switch it off from the queue screen: **Bar**, **Kiosk tablets**.
+  Until then every page on the tablet leads back to the kiosk (`stayOnKiosk` in `src/scripts/app.ts`).
+- **Nothing is kept.** An order lives in memory in `src/scripts/kiosk.ts` and is gone when it is sent, started over, or left alone
+  for a minute (`IDLE_CLEAR_MS` in `src/lib/kiosk-order.ts`). Don't put any of it in `localStorage`.
+- **A send without an answer** is tried again with the same `Idempotency-Key`, and the order can't be changed until the bar
+  answers, so it can't arrive twice.
+- **On the tablet:** auto-lock Never, a charger, and Guided Access on an iPad. Don't let it save the staff password.
+
 ## Party QR codes
 
 Point the QR code at `https://streeter.cc/menu/?signin` for whatever menu is on that night (each party on `/parties/`

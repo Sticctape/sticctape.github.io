@@ -512,4 +512,4 @@ live site or a real device, as far as the records show:
 
 ---
 
-Next: [Back to the start of the guide](README.md)
+Next: [Kiosk tablet](09-kiosk-tablet.md)
