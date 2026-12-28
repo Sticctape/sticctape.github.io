@@ -74,6 +74,7 @@
 .bt-photo input:focus-visible + .btn { outline: 2px solid var(--c-focus); outline-offset: 3px; }
 .bt-delete { margin-right: auto; }
 .bt-private { font-size: var(--step-0); }
+.bt-listed .hint { font-size: var(--step--1); color: var(--c-text-muted); }
 @media (min-width: 760px) { .bt-edit { grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-6); } }
 /* The display font has no digits, and bottles are full of them (12 Year, No. 3). */
 .bt-title { font-family: var(--font-body); font-weight: 700; font-size: var(--step-2); }

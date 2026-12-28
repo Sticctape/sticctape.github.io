@@ -22,7 +22,6 @@ const POLL_MS = 15_000;
 const MENU_MS = 5 * 60_000;
 const THANKS_MS = 8_000;
 const UNSURE_MS = 15_000; // "check with the bartender" stays up a little longer
-const MENU_TIMEOUT_MS = 15_000;
 /** Waits between the tries of one send. They share an Idempotency-Key, so the bar gets the round once. */
 const RETRY_MS = [1_500, 4_000];
 
@@ -95,7 +94,7 @@ setupGo.addEventListener('click', async () => {
   try {
     const { kiosk_key } = await startKiosk();
     // Whoever used this tablet before leaves nothing on it: their tab, their round, and the staff login.
-    if (getTabKey()) await forgetTabHere({ round: true });
+    if (getTabKey()) await forgetTabHere();
     clearCart();
     setKioskKey(kiosk_key);
     startKioskView();
@@ -185,10 +184,7 @@ function renderMenu() {
 async function loadMenu() {
   menuAt = Date.now();
   try {
-    // With a time limit like the kiosk's own requests: poll() waits for this, and a stalled one would stop it.
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), MENU_TIMEOUT_MS);
-    const next = await getMenu(ctl.signal).finally(() => clearTimeout(timer));
+    const next = await getMenu();
     if (!getKioskKey()) return;
     menu = next;
     if (!sending && !unsure) fitOrder();

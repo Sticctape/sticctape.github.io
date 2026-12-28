@@ -1,10 +1,9 @@
 // Kiosk client. Contract: InventoryAPI README, "Kiosk". The key can send rounds and nothing else, so it is kept
 // apart from the login: every call here goes out without one.
-import { api, ApiError } from './api';
+import { api } from './api';
 import type { BarState, NewItem, Round } from './pos-types';
 
 const KEY = 'streeters.kiosk.v1';
-const TIMEOUT_MS = 15_000;
 
 export interface Kiosk { id: string; created_at: string; expires_at: string }
 
@@ -19,18 +18,8 @@ export function clearKioskKey() {
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }
 }
 
-async function kioskApi<T>(path: string, opts: { method?: 'POST'; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
-  // Nobody is there to notice a request that hangs, so none may.
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-  try {
-    return await api<T>(path, { ...opts, auth: false, signal: ctl.signal, headers: { ...opts.headers, 'X-Kiosk-Key': getKioskKey() ?? '' } });
-  } catch (err) {
-    throw err instanceof ApiError ? err : new ApiError('network', 0, 'We could not reach the bar.');
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const kioskApi = <T>(path: string, opts: { method?: 'POST'; body?: unknown; headers?: Record<string, string> } = {}) =>
+  api<T>(path, { ...opts, auth: false, headers: { ...opts.headers, 'X-Kiosk-Key': getKioskKey() ?? '' } });
 
 // ---- the tablet
 export const pollKiosk = () => kioskApi<{ kiosk: Kiosk; bar: BarState }>('/kiosk');

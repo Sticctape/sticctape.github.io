@@ -3,6 +3,7 @@
 const photo = (slug: string) => `/api/v2/photos/${slug}/101-0000beef`;
 const spec = { instructions: 'Shake hard.', garnish: 'Lime wheel', method: 'Shake', ingredients: [{ name: 'Rye', amount: 1.75, units: 'oz' }, { name: 'Lime Juice', amount: 0.75, units: 'oz' }] };
 const DRINKS: Record<string, object> = {
+  emoji: { slug: 'emoji', name: 'Emoji', description: '\u{1F378}'.repeat(110), image: null, ...spec }, // the 200 character cut falls inside one
   'final-ward': { slug: 'final-ward', name: 'Final Ward', description: null, image: photo('final-ward'), ...spec },
   'no-photo': { slug: 'no-photo', name: 'No Photo', description: 'A quiet one.', image: null, ...spec },
   'bad-photo': { slug: 'bad-photo', name: 'Bad Photo', description: 'x', image: 'https://bar-api.streeter.cc/uploads/a.jpg', ...spec },
@@ -26,6 +27,7 @@ export default {
       await new Promise(done => { setTimeout(done, 4000); });
       return Response.json({ ...DRINKS['final-ward'], slug: 'slow', name: 'Slow One' });
     }
+    if (slug === 'stuck') await new Promise(done => { setTimeout(done, 30_000); });
     const drink = DRINKS[slug];
     return drink ? Response.json(drink) : Response.json({ error: 'Not found' }, { status: 404 });
   },

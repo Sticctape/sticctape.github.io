@@ -7,6 +7,7 @@ import { barState } from '../lib/bar';
 import { addToRound, tweakDrink } from '../lib/cart-ui';
 import { getFeatured, type Featured } from '../lib/featured';
 import { renderFeatured } from '../lib/featured-ui';
+import { partyKey } from '../lib/party';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import type { Menu } from '../lib/types';
 
@@ -60,15 +61,17 @@ async function loadSpot() {
   renderSpot();
 }
 
-async function load() {
+/** `quiet` keeps the current menu on screen while the new one loads, and if it can't be loaded. */
+async function load(quiet = false) {
   host.setAttribute('aria-busy', 'true');
-  host.replaceChildren(skeletonCards(4));
+  if (!quiet) host.replaceChildren(skeletonCards(4));
   try {
     menu = await getMenu();
     renderPreview();
     renderSpot();
   } catch (err) {
-    host.replaceChildren(stateBlock('error', 'Could not load tonight\'s menu', friendlyError(err), { label: 'Try again', onClick: load }));
+    if (quiet) return;
+    host.replaceChildren(stateBlock('error', 'Could not load tonight\'s menu', friendlyError(err), { label: 'Try again', onClick: () => void load() }));
   } finally {
     host.setAttribute('aria-busy', 'false');
   }
@@ -89,6 +92,9 @@ onBar((bar, err) => {
   statusText.textContent = bar.open ? 'The bar is open - ordering is live' : 'The bar is closed - have a look around';
   renderPreview();
   renderSpot();
+  // A party was switched on or off, or the live one was edited, since the menu was read.
+  const loading = host.getAttribute('aria-busy') === 'true';
+  if (menu && !loading && bar.party !== undefined && partyKey(menu.party) !== partyKey(bar.party)) void load(true);
 });
 
 onSessionChange(() => { load(); loadSpot(); });

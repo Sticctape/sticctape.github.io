@@ -1,5 +1,5 @@
 // Cocktail creator client (/api/v2/creator/*). Contract: InventoryAPI README, "Cocktail creator".
-import { api } from './api';
+import { api, CREATE_TIMEOUT_MS } from './api';
 import { getTabKey } from './pos-api';
 
 const tabHeaders = (): Record<string, string> => { const k = getTabKey(); return k ? { 'X-Tab-Key': k } : {}; };
@@ -75,7 +75,7 @@ export type Provider = 'default' | 'local' | 'anthropic' | 'openai' | 'google';
 
 export const startCreation = (body: { brief: string; mode: 'shelf' | 'dream'; provider?: Provider; kind?: 'create' | 'find' }) =>
   api<{ id: string; status: CreationStatus; queue_position: number; mode: 'shelf' | 'dream'; note: string | null }>(
-    '/creator/creations', { method: 'POST', body, headers: tabHeaders() });
+    '/creator/creations', { method: 'POST', body, headers: tabHeaders(), timeoutMs: CREATE_TIMEOUT_MS });
 export const getCreation = (cid: string, signal?: AbortSignal) =>
   api<Creation>(`/creator/creations/${id(cid)}`, { signal, headers: tabHeaders() });
 export const myCreations = (signal?: AbortSignal) =>

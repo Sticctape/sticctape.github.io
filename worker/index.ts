@@ -13,6 +13,8 @@ export interface Env {
 
 // People wait for this too, not just chat apps, so a slow answer is dropped (it still lands in the cache).
 const LOOKUP_TIMEOUT_MS = 2000;
+// Its answer may take this long to reach the cache. After that it counts as down, so it is not asked on every view.
+const API_TIMEOUT_MS = 10_000;
 const FOUND_TTL = 600;
 const UNKNOWN_TTL = 300;
 const FAILED_TTL = 60; // while the API is down, only one visitor a minute per drink waits for it
@@ -61,7 +63,7 @@ async function lookUp(slug: string, env: Env): Promise<SharePreview | null> {
   let preview: SharePreview | null = null;
   let ttl = FAILED_TTL;
   try {
-    const res = await env.API.fetch(`https://streeter.cc/api/v2/cocktails/${slug}`, { headers: { Accept: 'application/json' } });
+    const res = await env.API.fetch(`https://streeter.cc/api/v2/cocktails/${slug}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(API_TIMEOUT_MS) });
     if (res.ok) {
       preview = sharePreview(await res.json<PreviewSource>());
       ttl = FOUND_TTL;

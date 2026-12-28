@@ -29,7 +29,7 @@ interface CartState {
   items: CartItem[];
   /** Idempotency-Key for the next POST /rounds. Kept until it succeeds, dropped when the round changes. */
   idem: string | null;
-  /** A send that failed without an answer (network / 5xx): it may have reached the bar. See cart-ui sendRound. */
+  /** A send without an answer so far (on its way, network / 5xx, page closed): it may have reached the bar. See cart-ui sendRound. */
   unsure?: UnsureSend | null;
 }
 
@@ -60,7 +60,7 @@ function sane(i: unknown): i is CartItem {
   const it = i as CartItem;
   if (!it || typeof it.key !== 'string' || typeof it.for_name !== 'string' || typeof it.notes !== 'string') return false;
   if (it.type === 'menu') return typeof it.slug === 'string' && typeof it.name === 'string';
-  if (it.type === 'custom') return !!it.custom && typeof it.custom === 'object' && Array.isArray(it.custom.vibes);
+  if (it.type === 'custom') return !!it.custom && typeof it.custom === 'object' && Array.isArray(it.custom.vibes) && it.custom.vibes.every(v => typeof v === 'string');
   return false;
 }
 

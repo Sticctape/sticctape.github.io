@@ -16,3 +16,8 @@ Thumbs.db
 .idea/
 .claude/settings.local.json
 .astro/
+
+# End-to-end tests
+dist-e2e/
+test-results/
+playwright-report/

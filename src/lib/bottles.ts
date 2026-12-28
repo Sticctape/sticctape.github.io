@@ -1,5 +1,5 @@
 // Bottles (/shelf/ and /bottles/). Contract: InventoryAPI README, "Bottles".
-import { api, photo } from './api';
+import { api, CREATE_TIMEOUT_MS, photo } from './api';
 
 /** In shelf order; the ids are KINDS in streeter-api's src/bottles.ts. */
 export const KINDS = [
@@ -66,7 +66,7 @@ export interface BottleBody {
   style: string | null;
   abv: number | null;
   size_ml: number;
-  spares: number;
+  spares?: number;
   target?: number | null;
   listed: boolean;
   ingredient_id?: number | null;
@@ -107,7 +107,7 @@ const one = (p: Promise<{ bottle: Bottle }>) => p.then(r => withPhoto(r.bottle))
 export const getShelf = (signal?: AbortSignal) => api<{ bottles: ShelfBottle[] }>('/shelf', { signal, auth: false }).then(r => r.bottles.map(withPhoto));
 export const listBottles = (signal?: AbortSignal) => api<OwnerShelf>('/bottles', { signal }).then(r => ({ ...r, bottles: r.bottles.map(b => withPhoto({ ...b, pours: b.pours ?? 0 })) }));
 export const listIngredients = (signal?: AbortSignal) => api<{ ingredients: { id: number; name: string }[] }>('/bottles/ingredients', { signal }).then(r => r.ingredients);
-export const createBottle = (body: BottleBody) => one(api('/bottles', { method: 'POST', body }));
+export const createBottle = (body: BottleBody) => one(api('/bottles', { method: 'POST', body, timeoutMs: CREATE_TIMEOUT_MS }));
 export const saveBottle = (id: string, version: number, body: Partial<BottleBody>) => one(api(path(id), { method: 'PATCH', body: { ...body, version } }));
 export const deleteBottle = (id: string) => api<{ ok: true }>(path(id), { method: 'DELETE' });
 export const setLevel = (id: string, level: number) => one(api(path(id, '/level'), { method: 'POST', body: { level } }));

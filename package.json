@@ -14,8 +14,9 @@
     "build": "astro build",
     "build:mock": "PUBLIC_API_BASE=/api/v2 astro build",
     "preview:mock": "node mock/server.mjs --static dist",
-    "check": "astro check && tsc -p worker",
+    "check": "astro check && tsc -p worker && tsc -p e2e",
     "test": "vitest run",
+    "e2e": "playwright test -c e2e",
     "smoke": "node scripts/smoke.mjs",
     "deploy": "npm run build && wrangler deploy"
   },
@@ -29,6 +30,9 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "wrangler": "^4.176.0"
