@@ -76,6 +76,7 @@ reviewing and trying to break things turned up, so that a full house on New Year
 - **"Make it yours" is up to date,** also on a phone that has had the menu open for hours.
 - **A shared phone is really clean after signing out.** The next guest no longer sees the last guest's drinks or name.
 - **A phone that dies while sending a round** checks with the bar before it sends a changed one, and says which drinks did arrive.
+- **"About the bar" on the home page** now says who runs it, and that you can ask for something that isn't on the menu.
 - **Somebody else typing wrong PINs** no longer locks you out of your tab. If a PIN is locked, the message says for how long.
 - **Create and Find are better at their job.** Find looks through more recipes and finds more. A drink without alcohol now has a
   few dashes of bitters in it at most. Allergies and "no ..." wishes in Create catch more, but that is **a help and not a
@@ -206,4 +207,3 @@ Worth knowing before a party. A practice round with the iPad and a couple of pho
 - **Anyone can filter the library by glass and method,** also without a password, and so find out a drink's glass and method. The
   recipe itself stays hidden.
 - **Some small buttons are 40 pixels tall.** 44 is easier to hit with a finger.
-- **The "About the bar" text on the home page is still placeholder copy.**

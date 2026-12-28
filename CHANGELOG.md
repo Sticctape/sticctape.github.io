@@ -34,6 +34,7 @@ The last step of the release. It went live at {{SITE_TIME}} as version `{{SITE_V
 
 ### Changed
 
+- **"About the bar" is real now.** The made-up text on the home page is gone. It says whose home bar this is, and that guests can ask for something that isn't on the menu. ([#31](https://github.com/Sticctape/sticctape.github.io/pull/31))
 - **Nothing hangs on "Sending..." for minutes.** Requests now have a time limit: 15 seconds, 60 for photos, a new party, a new bottle and starting Create or Find, 45 for Best next bottle. Only the stats CSV download has none. A round that got no answer stays on the phone with a **Try again** button, and a retry never orders twice. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
 - **The Undo bar on the queue moved to the bottom left on an iPad,** so it no longer covers Start and Ready. It waits a moment before it takes a tap, so a quick second tap can't undo the last drink. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
 - **Buttons on a ticket pause for about a second when another device changes it,** so a tap can't land on the wrong step. ([#32](https://github.com/Sticctape/sticctape.github.io/pull/32))
