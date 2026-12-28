@@ -123,8 +123,8 @@ ntfy and Spotify. **Not tried by anyone when this was written:**
 - the real Safari browser, a real iPad or a real iPhone
 - a real rush on the phone alerts. A made-up New Year's Eve with 40 guests and 181 rounds went well on a computer.
 - going back with `wrangler rollback`
-- Find with the real model since the update, and Create from the page itself. Two drinks were made on the live server right after
-  the update, one without alcohol, and both came out right.
+- Create and Find from the page itself since the update. On the server two drinks, one without alcohol, and one search ran with the
+  real model right after the update, and all three came out right.
 
 ## Live since
 
@@ -200,6 +200,8 @@ Worth knowing before a party. A practice round with the iPad and a couple of pho
   if the answer got lost and you save again. None of it loses an order.
 - **A drink can still come twice** in one rare case: the round got no answer, the guest changed it, and the phone's clock is more than 2
   minutes fast.
+- **`www.streeter.cc` shows "not found".** Only `streeter.cc` works. The QR cards and shared links use that one. The fix is a redirect
+  in the Cloudflare dashboard.
 - **Merging two tabs** leaves created drinks and searches with the old tab.
 - **A bottle typed by brand alone on the shopping list** ("Cointreau", "Suze") lands under Mixers and gets no bottle record. Pick the
   section while you add it.
