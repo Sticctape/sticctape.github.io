@@ -8,8 +8,8 @@ const SWEET = /syrup|liqueur|honey|sugar|cream|juice|chartreuse|cola|agave/i;
 
 /** @param {{ cocktails: any[], onMenu: () => any }} deps */
 export function createOptions({ cocktails, onMenu }) {
-  let off = new Set();
-  const reset = () => { off = new Set(); };
+  let off = new Set(), kept = new Set();
+  const reset = () => { off = new Set(); kept = new Set(); };
   const find = slug => cocktails.find(c => c.slug === slug);
   const idOf = slug => String(cocktails.indexOf(find(slug)) + 1);
 
@@ -19,7 +19,7 @@ export function createOptions({ cocktails, onMenu }) {
     const less_sweet = names.some(n => SWEET.test(n));
     if (!base) return less_sweet ? { less_sweet, lighter: false, stronger: false, base: null, swaps: [] } : null;
     const kind = SPIRIT.exec(base)[0].toLowerCase();
-    return { less_sweet, lighter: true, stronger: true, base, swaps: SHELF.filter(([, k]) => k !== kind).map(([n]) => n) };
+    return { less_sweet, lighter: true, stronger: true, base, swaps: SHELF.filter(([n, k]) => k !== kind && !kept.has(n)).map(([n]) => n) };
   }
   const live = slug => (off.has('*') || off.has(idOf(slug)) ? null : offerOf(slug));
 
@@ -38,7 +38,11 @@ export function createOptions({ cocktails, onMenu }) {
     if (!session) return send(401, { error: 'Sign in first', code: 'login_required' });
     if (role !== 'owner') return send(403, { error: 'Owner only', code: 'forbidden' });
     if (method === 'POST') {
-      const { cocktail_id, on } = (await body()) ?? {};
+      const { cocktail_id, bottle_id, on } = (await body()) ?? {};
+      if (SHELF[bottle_id] && typeof on === 'boolean') {
+        kept[on ? 'delete' : 'add'](SHELF[bottle_id][0]);
+        return send(200, { ok: true });
+      }
       if (typeof cocktail_id !== 'string' || typeof on !== 'boolean') return send(400, { error: 'cocktail_id and on are required', code: 'bad_request' });
       if (on) off.delete(cocktail_id);
       else off.add(cocktail_id);
@@ -51,6 +55,7 @@ export function createOptions({ cocktails, onMenu }) {
         name: c.name,
         items: c.items.map(i => ({ id: idOf(i.slug), slug: i.slug, name: i.name, thumb: i.cocktail.thumb, on: !off.has(idOf(i.slug)), offer: offerOf(i.slug) })),
       })),
+      bottles: SHELF.map(([name, kind], n) => ({ id: String(n), name, kind, on: !kept.has(name) })),
     });
   }
 

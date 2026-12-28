@@ -9,8 +9,8 @@ import { partyKey } from '../lib/party';
 import type { BarState, Item, ItemStatus, Round } from '../lib/pos-types';
 import { createQueueFeed, type FeedEvent, type FeedStatus } from '../lib/queue-feed';
 import {
-  BAR_LABEL, CUSTOM_BASE_LABEL, NEXT, OPEN, ageLevel, applyEvent, applyItem, canReopen, counts, drinkName, findItem, fromSnapshot,
-  isOpen, lowText, placeRound, shortAge, tabCount, undoTarget, type QueueState,
+  BAR_LABEL, CUSTOM_BASE_LABEL, NEXT, OPEN, ageLevel, applyEvent, applyItem, canReopen, changedElsewhere, counts, drinkName, findItem,
+  fromSnapshot, isOpen, lowText, nextHold, placeRound, shortAge, tabCount, undoTarget, type Hold, type QueueState,
 } from '../lib/queue-model';
 import { optionLines } from '../lib/options';
 import { clock, confirmAction, errCode, staffError } from '../lib/queue-ui';
@@ -49,6 +49,8 @@ const pending = new Map<string, ItemStatus>(); // optimistic status while a requ
 const selfChanged = new Map<string, number>(); // item id -> until (ms): changes made on this device
 const cooling = new Map<string, number>(); // item / round id -> until (ms): next-step button held after a change
 const COOL_MS = 900; // a wet double-tap on Start must not also hit the Ready that replaces it
+const elsewhere = new Set<string>(); // round ids another device changed, not on screen yet
+const holds = new Map<string, Hold>(); // round id -> how long its buttons have been held for those changes
 const leaving = new Map<string, { until: number; height: number; index: number; label: string }>(); // finished rounds held in place
 const LEAVE_MS = 2200;
 let doneOpen = false;
@@ -207,28 +209,40 @@ $('[data-low-hide]')!.addEventListener('click', () => { lowSeen = st ? lowText(s
 
 // ---------------------------------------------------------------- undo stack
 
-interface UndoEntry { id: number; key: string; label: string; run: () => Promise<void>; timer: number; el: HTMLElement }
+interface UndoEntry { id: number; key: string; label: string; run: () => Promise<void>; timer: number; el: HTMLElement; btn: HTMLButtonElement }
 const undos: UndoEntry[] = [];
 let undoSeq = 0;
+let undoHold: number | undefined;
 const UNDO_MS = 10000;
+
+/** The bars came up or moved: hold their buttons for a moment, so a tap already on its way cannot undo something. */
+function holdUndos() {
+  clearTimeout(undoHold);
+  for (const u of undos) u.btn.disabled = true;
+  undoHold = window.setTimeout(() => {
+    for (const u of undos) { u.btn.disabled = false; u.el.classList.remove('is-new'); }
+  }, COOL_MS);
+}
 
 /** One undo per thing: a newer change to the same drink replaces its older undo (that one could no longer apply). */
 function pushUndo(label: string, run: () => Promise<void>, key = label) {
   for (const u of undos.filter(x => x.key === key)) dropUndo(u.id);
   const id = ++undoSeq;
   const btn = h('button', { class: 'btn btn--sm q-undo__btn', type: 'button' }, 'Undo');
-  const el = h('div', { class: 'q-undo__item', role: 'status' },
+  const el = h('div', { class: 'q-undo__item is-new', role: 'status' }, // is-new: taps still go to the ticket underneath
     h('span', { class: 'q-undo__text' }, label),
     btn,
     h('span', { class: 'q-undo__bar', 'aria-hidden': 'true' }));
-  const entry: UndoEntry = { id, key, label, run, el, timer: window.setTimeout(() => dropUndo(id), UNDO_MS) };
+  const entry: UndoEntry = { id, key, label, run, el, btn, timer: window.setTimeout(() => dropUndo(id), UNDO_MS) };
   btn.addEventListener('click', () => {
     dropUndo(id);
+    holdUndos(); // the bar above drops into this one's place
     void run();
   });
   undos.push(entry);
   undoHost.append(el);
   while (undos.length > 3) dropUndo(undos[0]!.id);
+  holdUndos();
 }
 function dropUndo(id: number) {
   const i = undos.findIndex(u => u.id === id);
@@ -291,6 +305,7 @@ function setState(next: QueueState) {
   // A party was switched on or off, or its menu edited: the 86 list needs tonight's drinks.
   if (prev && partyKey(prev.bar.party) !== partyKey(next.bar.party)) void loadMenu(true);
   notice(prev, next);
+  if (prev) for (const id of changedElsewhere(prev, next, id => inflight.has(id))) elsewhere.add(id);
   renderSoon();
 }
 
@@ -332,18 +347,40 @@ function thread(i: Item) {
       h('time', { class: 'q-thread__at', datetime: m.at }, clock(m.at)))));
 }
 
+/** The key of a held button that had the keyboard focus. A disabled button can't keep it, so it gets it back after the hold. */
+let focusLater = '';
 const isCooling = (id: string) => (cooling.get(id) ?? 0) > Date.now();
 
 /** Hold an item's (or round's) next-step button for a moment after it changed, then re-arm it in place. */
-function coolDown(id: string) {
-  cooling.set(id, Date.now() + COOL_MS);
+function coolDown(id: string, ms = COOL_MS) {
+  const until = Date.now() + ms;
+  if ((cooling.get(id) ?? 0) > until) return; // already held for longer
+  cooling.set(id, until);
   window.setTimeout(() => {
+    if (cooling.get(id) !== until) return; // held again since
     cooling.delete(id);
     for (const b of $$<HTMLButtonElement>(`[data-cool="${CSS.escape(id)}"]`, body)) {
       b.classList.remove('is-cooling');
       if (!inflight.has(id) && !b.closest('[aria-busy="true"]')) b.disabled = false;
+      if (!b.disabled && focusLater && b.dataset.key === focusLater && document.activeElement === document.body) {
+        b.focus({ preventScroll: true });
+        focusLater = '';
+      }
     }
-  }, COOL_MS + 20);
+    if (id === SHEET) drawSheet();
+  }, ms + 20);
+}
+
+/** Another device changed these tickets: hold all their buttons from the moment the new ones are drawn (a row or "Start all" may have moved too). */
+function holdElsewhere() {
+  const now = Date.now();
+  for (const r of st!.open) {
+    if (!elsewhere.has(r.id)) continue;
+    const hold = nextHold(holds.get(r.id), now, COOL_MS);
+    holds.set(r.id, hold);
+    if (hold.until > now) for (const id of [r.id, ...r.items.map(i => i.id)]) coolDown(id, hold.until - now);
+  }
+  elsewhere.clear();
 }
 
 /** Secondary actions for one drink, shown in a sheet so the ticket stays compact and nothing moves. */
@@ -369,21 +406,50 @@ function itemActions(r: Round, i: Item) {
 const itemDialog = $<HTMLDialogElement>('#item-dialog')!;
 setupDialog(itemDialog);
 let sheetItem: string | null = null;
+let sheetDrawn = ''; // the actions on the open sheet
+let sheetFocus = ''; // the action that had the focus when it was redrawn or disabled
+const SHEET = 'item-sheet'; // its key in `cooling`
 itemDialog.addEventListener('close', () => { sheetItem = null; });
 
 function openItemSheet(itemId: string) {
-  const found = st && findItem(st, itemId);
+  if (!st || !findItem(st, itemId)) return;
+  sheetItem = itemId;
+  sheetDrawn = sheetFocus = '';
+  cooling.delete(SHEET);
+  drawSheet();
+  openDialog(itemDialog);
+}
+
+const actionId = (b: HTMLElement) => `${b.dataset.key} ${b.textContent}`; // "back" is one key with two meanings
+
+/**
+ * Bring the sheet up to date with its drink: a save that was running when it opened may have gone through, failed or lost to
+ * another device. The buttons are only replaced (and then held for a moment) when the drink's actions changed.
+ */
+function drawSheet() {
+  const found = st && sheetItem ? findItem(st, sheetItem) : null;
   if (!found) return;
   const { round: r, item: i } = found;
-  sheetItem = i.id;
   $('[data-item-title]', itemDialog)!.textContent = drinkName(i);
   $('[data-item-what]', itemDialog)!.textContent = `${i.for_name ? `For ${i.for_name} - ` : ''}${r.tab.name} #${r.tab.code} - ${BAR_LABEL[statusOf(i)]}, ordered ${shortAge(i.created_at)} ago`;
+  const buttons = () => $$<HTMLButtonElement>(':is([data-item-actions], [data-item-danger]) .btn', itemDialog);
+  const focused = buttons().find(b => b === document.activeElement);
+  if (focused) sheetFocus = actionId(focused);
   const { main, danger } = itemActions(r, i);
-  const busy = isPending(i.id);
-  for (const b of [...main, ...danger]) if (busy) b.setAttribute('disabled', '');
-  $('[data-item-actions]', itemDialog)!.replaceChildren(...main);
-  $('[data-item-danger]', itemDialog)!.replaceChildren(...danger);
-  openDialog(itemDialog);
+  const drawn = [i.made_name, ...[...main, ...danger].map(actionId)].join('|');
+  if (drawn !== sheetDrawn) {
+    if (sheetDrawn) coolDown(SHEET);
+    sheetDrawn = drawn;
+    $('[data-item-actions]', itemDialog)!.replaceChildren(...main);
+    $('[data-item-danger]', itemDialog)!.replaceChildren(...danger);
+  }
+  const busy = isPending(i.id) || isCooling(SHEET);
+  for (const b of buttons()) b.disabled = busy;
+  if (!busy && sheetFocus) {
+    // A disabled button cannot keep the focus: give it back, unless it went somewhere else in the meantime.
+    if (!itemDialog.contains(document.activeElement) || document.activeElement === itemDialog) buttons().find(b => actionId(b) === sheetFocus)?.focus();
+    sheetFocus = '';
+  }
 }
 
 function itemRow(i: Item) {
@@ -436,6 +502,7 @@ function roundCard(r: Round) {
   const isNew = (fresh.get(r.id) ?? 0) > Date.now();
   const drinks = st ? tabCount(st, r.tab.id) : r.tab.drinks_tonight;
   const hasCustom = r.items.some(i => i.type === 'custom' && isOpen(statusOf(i)));
+  const closed = r.items.filter(i => !isOpen(i.status) && !pending.has(i.id));
 
   // One-tap bulk action when 2+ open drinks share the same next step.
   let bulk: HTMLElement | null = null;
@@ -466,8 +533,22 @@ function roundCard(r: Round) {
     ),
     bulk,
     h('ol', { class: 'q-round__items' }, ...r.items.filter(i => isOpen(i.status) || pending.has(i.id)).map(itemRow)),
-    r.items.some(i => !isOpen(i.status)) ? h('p', { class: 'q-round__closed' },
-      r.items.filter(i => !isOpen(i.status)).map(i => `${drinkName(i)}: ${BAR_LABEL[i.status]}`).join(' - ')) : null,
+    closed.length ? h('ul', { class: 'q-round__closed' }, ...closed.map(closedRow)) : null,
+  );
+}
+
+/** Where Reopen puts a finished drink (the only ways back the server allows). */
+const reopen = (i: Item) => void changeStatus(i, i.status === 'completed' ? 'ready' : 'received');
+
+/** A finished drink on a ticket that still has open ones. The row keeps its height when Reopen runs out. */
+function closedRow(i: Item) {
+  const cool = isCooling(i.id);
+  const name = `${drinkName(i)}${i.for_name ? ` for ${i.for_name}` : ''}`;
+  return h('li', {},
+    h('span', {}, `${name}: ${BAR_LABEL[i.status]}`),
+    canReopen(i) ? btn('Reopen', `btn--sm${cool ? ' is-cooling' : ''}`, `reopen:${i.id}`, () => reopen(i), {
+      disabled: isPending(i.id) || cool, 'data-cool': i.id, 'aria-label': `Reopen: ${name}`,
+    }) : null,
   );
 }
 
@@ -475,7 +556,7 @@ function doneItemRow(r: Round, i: Item) {
   const k = (a: string) => `${a}:${i.id}`;
   const busy = isPending(i.id);
   const actions: HTMLElement[] = [];
-  if (canReopen(i)) actions.push(btn('Reopen', 'btn--sm', k('reopen'), () => void changeStatus(i, i.status === 'completed' ? 'ready' : 'received'), { disabled: busy }));
+  if (canReopen(i)) actions.push(btn('Reopen', 'btn--sm', k('reopen'), () => reopen(i), { disabled: busy }));
   if (i.type === 'custom' && i.status === 'completed') {
     actions.push(btn(i.made_name ? 'Change name' : 'What I made', 'btn--sm', k('made'), () => openMade(i), { disabled: busy }));
     if (isOwner()) {
@@ -591,6 +672,13 @@ function render() {
   if ($<HTMLDialogElement>('#controls-dialog')?.open) renderControls();
   if (!st) return;
 
+  // The actions sheet belongs to one drink: keep it up to date, and close it if that drink left the queue.
+  if (sheetItem && itemDialog.open) {
+    const f = findItem(st, sheetItem);
+    if (!f || !isOpen(f.item.status)) itemDialog.close();
+    else drawSheet();
+  }
+
   if (!st.bar.open) {
     countsEl.replaceChildren();
     leaving.clear();
@@ -614,7 +702,7 @@ function render() {
   );
 
   // Keep focus on the same control across re-renders (keyboard and switch users).
-  const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.key;
+  const focusKey = document.activeElement === document.body ? focusLater : (document.activeElement as HTMLElement | null)?.dataset?.key;
 
   // A round that just finished keeps its spot for a moment, so the ticket below doesn't slide under a finger.
   const now = Date.now();
@@ -630,6 +718,7 @@ function render() {
   });
   for (const [id, g] of leaving) if (g.until <= now || openIds.has(id)) leaving.delete(id);
 
+  holdElsewhere();
   const cards: HTMLElement[] = st.open.map(roundCard);
   for (const g of [...leaving.values()].sort((a, b) => a.index - b.index)) {
     const ghost = h('li', { class: 'q-round q-round--gone', 'aria-hidden': 'true' }, h('p', {}, h('strong', {}, g.label), h('span', {}, 'Round done')));
@@ -642,13 +731,10 @@ function render() {
     : stateBlock('empty', 'No drinks waiting', st.bar.paused ? 'Ordering is paused. Resume when you are ready.' : 'New rounds appear here with a chime. Priority first, then oldest.');
   body.replaceChildren(list, doneSection() ?? '');
 
-  // The actions sheet belongs to one drink: close it if that drink left the queue.
-  if (sheetItem && itemDialog.open) {
-    const f = findItem(st, sheetItem);
-    if (!f || !isOpen(f.item.status)) itemDialog.close();
-  }
-
-  if (focusKey) body.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+  const again = focusKey ? body.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`) : null;
+  again?.focus({ preventScroll: true });
+  // Only after a hold, not after the bartender's own press: a held Enter key would walk the drink on.
+  focusLater = again?.classList.contains('is-cooling') ? focusKey! : '';
 }
 
 function doneSection() {
@@ -691,7 +777,9 @@ function applyLocal(item: Item) {
 function itemFailed(err: unknown, label: string) {
   const code = errCode(err);
   if (code === 'stale' && err instanceof ApiError && err.data.item) {
-    applyLocal(err.data.item as Item);
+    const item = err.data.item as Item;
+    applyLocal(item);
+    elsewhere.add(item.round_id);
     toast(`${label}: updated by someone else. Check it and try again.`, 'info');
   } else if (code === 'bad_transition' || code === 'in_progress') {
     toast(`${label}: ${staffError(err)}`, 'error');

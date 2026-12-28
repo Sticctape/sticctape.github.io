@@ -7,8 +7,9 @@ import {
 import { bottleImage } from '../lib/bottle-ui';
 import { $, h, stateBlock, toast } from '../lib/dom';
 import { confirmAction, errCode, staffError } from '../lib/queue-ui';
-import { getSession, onSessionChange } from '../lib/session';
+import { getSession } from '../lib/session';
 import { openSignIn } from '../lib/signin';
+import { guardForm } from '../lib/signout';
 
 const LEVELS = [
   { n: 0, short: 'Empty', say: 'empty' },
@@ -309,7 +310,7 @@ function renderEditor(b: Bottle | null) {
     bought: input(b?.bought_on, { type: 'date' }),
     upc: input(b?.upc, { inputmode: 'numeric', maxlength: 14 }),
     notes: h('textarea', { class: 'textarea', maxlength: 1000, oninput: touched }),
-    listed: h('input', { type: 'checkbox', role: 'switch', onchange: touched }),
+    listed: h('input', { type: 'checkbox', role: 'switch', 'aria-describedby': 'bt-listed-hint', onchange: touched }),
   };
   f.kind.value = b?.kind ?? '';
   f.notes.value = b?.notes ?? '';
@@ -383,10 +384,12 @@ function renderEditor(b: Bottle | null) {
     if (upc && !/^\d{6,14}$/.test(upc)) return 'A barcode is 6 to 14 digits.';
     const out: BottleBody = {
       brand: f.brand.value, name: f.name.value, kind: f.kind.value as BottleKind, style: f.style.value.trim() || null,
-      abv, size_ml: ml, spares, listed: f.listed.checked, price_cents: price === null ? null : Math.round(price * 100),
+      abv, size_ml: ml, listed: f.listed.checked, price_cents: price === null ? null : Math.round(price * 100),
       bought_on: f.bought.value || null, upc: upc || null, notes: f.notes.value.trim() || null,
     };
     if (!b) out.level = Number(f.level.value);
+    // Only when the owner changed it: the countdown and the shopping list move spares while this form is open.
+    if (!b || spares !== b.spares) out.spares = spares;
     if (target !== (b?.target || null)) out.target = target;
     if (ingredients) {
       const want = f.ingredient.value.trim().toLowerCase();
@@ -450,7 +453,9 @@ function renderEditor(b: Bottle | null) {
       h('h2', { class: 'bt-private' }, 'Only you see this'),
       h('div', { class: 'pm-fields' },
         field('bt-price', 'Price paid ($)', f.price), field('bt-bought', 'Bought on', f.bought), field('bt-upc', 'Barcode', f.upc), field('bt-notes', 'Notes', f.notes))),
-    h('label', { class: 'switch' }, f.listed, 'Show it on the public shelf page'),
+    h('div', { class: 'bt-listed' },
+      h('label', { class: 'switch' }, f.listed, 'Show it on the public shelf page'),
+      h('p', { class: 'hint', id: 'bt-listed-hint' }, 'Off only hides it from the shelf page. Swaps on the menu are switched under ', h('a', { href: '/options/' }, 'Drink options'), '.')),
     options, h('datalist', { id: 'bt-sizes' }, ...SIZES.map(s => h('option', { value: s }))),
     error,
     h('div', { class: 'pm-save' },
@@ -476,6 +481,5 @@ async function remove(b: Bottle) {
 
 window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 window.addEventListener('hashchange', () => void route());
-// An expired login must not throw away unsaved work.
-onSessionChange(() => { if (!dirty) void route(); });
+guardForm(host, () => dirty, () => { dirty = false; void route(); });
 void route();

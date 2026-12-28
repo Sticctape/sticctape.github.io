@@ -35,7 +35,15 @@ interface Options {
   headers?: Record<string, string>;
   signal?: AbortSignal;
   auth?: boolean; // default true: send the token if we have one
+  /** Give up after this long (default 15 s, a minute for a photo). Counts as "could not reach the bar". */
+  timeoutMs?: number;
 }
+
+/** A stalled connection (weak wifi, a phone changing networks) must not leave a button on "Sending..." for minutes. */
+const TIMEOUT_MS = 15_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
+/** For a request that makes something new without a key against doubles: giving up early invites a second try. */
+export const CREATE_TIMEOUT_MS = 60_000;
 
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
@@ -44,26 +52,39 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const blob = opts.body instanceof Blob ? opts.body : null;
   if (opts.body !== undefined) headers['Content-Type'] = blob?.type || 'application/json';
 
+  const ctl = new AbortController();
+  const stop = () => ctl.abort();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; stop(); }, opts.timeoutMs ?? (blob ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS));
+  if (opts.signal?.aborted) stop();
+  opts.signal?.addEventListener('abort', stop, { once: true });
+  const done = () => { clearTimeout(timer); opts.signal?.removeEventListener('abort', stop); };
+
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
       method: opts.method ?? 'GET',
       headers,
       body: blob ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
-      signal: opts.signal,
+      signal: ctl.signal,
       credentials: 'omit',
       cache: 'no-store',
     });
   } catch (err) {
-    if ((err as Error)?.name === 'AbortError') throw err;
+    done();
+    if ((err as Error)?.name === 'AbortError' && !timedOut) throw err;
     throw new ApiError('network', 0, FRIENDLY.network);
   }
 
   let data: unknown = null;
   try {
     data = await res.json();
-  } catch {
-    /* empty or non-JSON body */
+  } catch (err) {
+    if (opts.signal?.aborted && !timedOut) throw err;
+    // The answer stopped halfway: that is no answer. A SyntaxError (by name: Safari has its own) is an empty or non-JSON body.
+    if ((err as Error)?.name !== 'SyntaxError') throw new ApiError('network', 0, FRIENDLY.network);
+  } finally {
+    done();
   }
 
   if (!res.ok) {

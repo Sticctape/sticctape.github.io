@@ -87,6 +87,22 @@ describe.skipIf(!built)('link previews on /cocktail/', () => {
     expect(tag((await page('/cocktail/?s=slow')).html, 'og:title')).toBe('Slow One');
   }, 15_000);
 
+  it('asks an API that hangs once a minute, not on every view', async () => {
+    await calls();
+    expect((await page('/cocktail/?s=stuck')).html).toBe(file);
+    await new Promise(done => { setTimeout(done, 9000); });
+    const start = Date.now();
+    expect((await page('/cocktail/?s=stuck')).html).toBe(file);
+    expect(Date.now() - start).toBeLessThan(1000);
+    expect((await calls()).map(c => c.path)).toEqual(['/api/v2/cocktails/stuck']);
+  }, 20_000);
+
+  it('serves a drink whose description is cut inside an emoji', async () => {
+    const { res, html } = await page('/cocktail/?s=emoji');
+    expect(res.status).toBe(200);
+    expect(tag(html, 'og:description')).toMatch(/^\u{1F378}+\.\.\.$/u);
+  });
+
   it('leaves every other address alone', async () => {
     await calls();
     const home = await page('/?s=final-ward');

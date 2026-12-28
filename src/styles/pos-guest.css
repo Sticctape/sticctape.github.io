@@ -8,6 +8,7 @@
 .icon-btn--quiet { background: transparent; border-color: transparent; color: var(--c-text-muted); }
 .icon-btn--quiet:hover { color: var(--c-danger); border-color: rgb(240 144 126 / 0.4); }
 .linkish { background: none; border: 0; padding: 0.4rem 0; min-height: 2.25rem; color: var(--c-accent-strong); font-size: var(--step--1); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+@media (pointer: coarse) { .linkish { min-height: 2.75rem; } }
 .input--sm { min-height: 2.6rem; padding: 0.45rem 0.75rem; }
 .textarea--sm { min-height: 3.6rem; padding: 0.55rem 0.75rem; }
 .input--pin { letter-spacing: 0.5em; font-variant-numeric: tabular-nums; max-width: 10rem; }
@@ -99,7 +100,7 @@ html.has-cartbar .site-footer { padding-bottom: calc(var(--sp-6) + 5rem + env(sa
 
 /* ---------------------------------------------------------------- round drawer */
 .cart .drawer__head { align-items: start; }
-.cart__tab { color: var(--c-text-faint); font-size: var(--step--2); margin-top: var(--sp-1); }
+.cart__tab { color: var(--c-text-faint); font-size: var(--step--2); margin-top: var(--sp-1); overflow-wrap: anywhere; }
 .cart .drawer__body { display: grid; gap: var(--sp-4); align-content: start; }
 .cart__list { list-style: none; padding: 0; display: grid; gap: var(--sp-3); }
 .cart__list:empty { display: none; }
@@ -140,7 +141,7 @@ html.has-cartbar .site-footer { padding-bottom: calc(var(--sp-6) + 5rem + env(sa
 .cart__sent { display: grid; gap: var(--sp-3); padding: var(--sp-5) var(--sp-4); border-radius: var(--r-lg); border: 1px solid rgb(143 209 158 / 0.45); background: var(--c-ok-soft); outline: none; }
 .cart__sent .eyebrow { color: var(--c-ok); }
 .cart__sent-title { font-family: var(--font-display); font-weight: 400; font-size: var(--step-2); }
-.cart__sent-list { padding-left: 1.1rem; display: grid; gap: var(--sp-1); }
+.cart__sent-list { padding-left: 1.1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); overflow-wrap: anywhere; }
 .cart__sent-actions { display: grid; gap: var(--sp-2); }
 @media (max-width: 559px) {
   .drawer { width: 100vw; }
@@ -182,7 +183,7 @@ html.has-cartbar .site-footer { padding-bottom: calc(var(--sp-6) + 5rem + env(sa
 /* ---------------------------------------------------------------- My tab */
 .page-head--tab { padding-bottom: var(--sp-4); }
 .tab-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-3); font-size: var(--step-1); }
-.tab-head__name { font-weight: 600; }
+.tab-head__name { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
 .segmented {
   position: sticky;
   top: calc(var(--header-h) + env(safe-area-inset-top) + var(--sp-2));
@@ -197,7 +198,7 @@ html.has-cartbar .site-footer { padding-bottom: calc(var(--sp-6) + 5rem + env(sa
   background: var(--c-surface-solid);
   box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.8);
 }
-@media (max-width: 759px) { .segmented { top: calc(var(--header-h) + 3rem + env(safe-area-inset-top)); } }
+@media (max-width: 899px) { .segmented { top: calc(var(--header-h) + 3rem + env(safe-area-inset-top)); } }
 .segmented button {
   display: inline-flex;
   align-items: center;
@@ -327,7 +328,8 @@ html.has-cartbar .site-footer { padding-bottom: calc(var(--sp-6) + 5rem + env(sa
 @keyframes print-out { from { clip-path: inset(0 0 100% 0); transform: translateY(-1rem); } }
 .receipt p { text-wrap: wrap; }
 .receipt__head { text-align: center; display: grid; gap: 0.1rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.78rem; }
-.receipt__brand { font-family: var(--font-display); text-transform: none; font-size: 2.2rem; line-height: 1; letter-spacing: 0.02em; margin-bottom: var(--sp-2); }
+/* 'ss01' only for the bar's name: in other words that set's L reads like a pound sign. */
+.receipt__brand { font-family: var(--font-display); font-feature-settings: 'ss01'; text-transform: none; font-size: 2.2rem; line-height: 1; letter-spacing: 0.02em; margin-bottom: var(--sp-2); }
 .receipt__rule { border: 0; border-top: 1px dashed rgb(29 26 22 / 0.55); margin: var(--sp-3) 0; }
 .receipt__lines { list-style: none; padding: 0; display: grid; gap: var(--sp-1); }
 .receipt__lines li { display: grid; grid-template-columns: 2.4rem 1fr auto; gap: var(--sp-2); align-items: baseline; }

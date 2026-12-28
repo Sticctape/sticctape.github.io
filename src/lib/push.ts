@@ -41,7 +41,7 @@ function bound(): { endpoint: string; tab: string } | null {
   } catch { return null; }
 }
 // Scrub a raw tab key left by an older build as soon as this module loads.
-if (typeof localStorage !== 'undefined') bound();
+bound();
 
 const boundTo = (sub: PushSubscription) => { const b = bound(); return !!b && b.endpoint === sub.endpoint && b.tab === keyHash(getTabKey()); };
 
@@ -98,7 +98,7 @@ async function send(sub: PushSubscription) {
 /** Must be called from a tap (permission prompt). Resolves to a short message for the UI. */
 export async function enablePush(): Promise<{ ok: boolean; message: string }> {
   const support = pushSupport();
-  if (support === 'ios-home-screen') return { ok: false, message: 'On iPhone, add this site to your Home Screen (Share, then Add to Home Screen) and open it from there to get alerts.' };
+  if (support === 'ios-home-screen') return { ok: false, message: 'On iPhone, alerts need this site on your Home Screen (Share, then Add to Home Screen). Set a PIN first: you sign in again there and open your tab with its code and PIN.' };
   if (support === 'unsupported') return { ok: false, message: 'This browser cannot do alerts. Keep this page open and it will chime when your drink is ready.' };
   if (support === 'denied') return { ok: false, message: 'Alerts are blocked for this site. Turn them on in your browser settings.' };
   const perm = await Notification.requestPermission();

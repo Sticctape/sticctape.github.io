@@ -46,9 +46,12 @@ export function getSession(): Session | null {
   }
 }
 
+/** The browser refuses to keep anything for this site, so a sign-in would be gone on the next page. */
+export class StorageBlocked extends Error {}
+
 export function setSession(role: Role, token: string) {
   const s: Session = { role, token, exp: decodeExp(token) };
-  localStorage.setItem(KEY, JSON.stringify(s));
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { throw new StorageBlocked(); }
   emit(s);
 }
 

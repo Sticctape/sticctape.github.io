@@ -8,8 +8,9 @@ import { openDialog, setupDialog } from './dialogs';
 import { keepOffered, optionLines, type DrinkOptions, type Offer } from './options';
 import { openOptionsDialog } from './options-dialog';
 import { getTabKey, myRounds, placeRound } from './pos-api';
+import { pushEnabled } from './push';
 import { customSummary, tabCode } from './pos-ui';
-import type { CustomSpec, Round } from './pos-types';
+import type { CustomSpec, Item, Round } from './pos-types';
 import { canOrder, getSession, onSessionChange } from './session';
 import { openSignIn } from './signin';
 import { addRound, hasOpenCustom, onTab, tabMissing, tabState } from './tab';
@@ -52,24 +53,52 @@ export function addToRound(d: { slug: string; name: string; image?: string | nul
   bump();
 }
 
+/** How long a tap on "Make it yours" waits for the menu before it goes by what the page already has. */
+const FRESH_OFFER_MS = 1500;
+let tweakTaps = 0;
+/** The drink whose tap is still waiting. */
+let tweaking: string | null = null;
+
 /** What the "Make it yours" button of a menu drink does. Undefined when nothing about the drink can be changed. */
 export function tweakDrink(item: MenuItem | null) {
   const c = item?.cocktail;
   const offer = item?.options;
   if (!c || !offer) return undefined;
-  return () => openOptionsDialog({
-    name: c.name, offer, then: options => addToRound({ slug: c.slug, name: c.name, image: c.thumb || c.image }, { options }),
-  });
+  return async (e?: Event) => {
+    if (tweaking === c.slug) return; // already on its way: a second tap must not start the wait over
+    if (cartItems().length >= MAX_ROUND) {
+      toast(`A round is up to ${MAX_ROUND} drinks. Send this one, then start another.`, 'error');
+      return openCart();
+    }
+    // The page may be hours old, and the owner can switch changes off or run out of a bottle at any time.
+    const tap = ++tweakTaps;
+    tweaking = c.slug;
+    const btn = e?.currentTarget as HTMLElement | null | undefined;
+    btn?.setAttribute('aria-disabled', 'true');
+    const fresh = await Promise.race([loadOffers(), new Promise<false>(done => { setTimeout(done, FRESH_OFFER_MS, false); })]);
+    btn?.removeAttribute('aria-disabled');
+    if (tap !== tweakTaps) return; // another drink since: only the last tap opens
+    tweaking = null;
+    if ($('dialog[open]')) return; // the guest opened something else meanwhile
+    const now = fresh ? offers.get(c.slug) : offer;
+    if (!now) return toast(`${c.name} can't be changed right now. You can still add it as it is.`, 'error');
+    openOptionsDialog({
+      name: c.name, offer: now, then: options => addToRound({ slug: c.slug, name: c.name, image: c.thumb || c.image }, { options }),
+    });
+  };
 }
 
 /** What each drink on tonight's menu offers right now, for changing one that is already in the round. */
 let offers = new Map<string, Offer>();
+/** False when the menu could not be read. */
 async function loadOffers() {
   try {
     const m = await getMenu();
     offers = new Map(m.categories.flatMap(c => c.items).flatMap(i => (i.slug && i.options ? [[i.slug, i.options]] : [])));
+    return true;
   } catch {
     // The bar checks every option when the round is sent, so an older list does no harm.
+    return false;
   }
 }
 
@@ -143,10 +172,37 @@ const ICON = {
   edit: 'M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4',
 };
 
+/** Everything a row shows except its two text fields. Same signature: the row stays, so nobody loses the box they type in. */
+const isRowOut = (item: CartItem) => item.type === 'menu' && (isOut(item.slug) || flagged.has(item.key));
+const rowSig = (item: CartItem) => JSON.stringify([{ ...item, for_name: '', notes: '' }, isRowOut(item), item.type === 'menu' && isOut(item.slug), item.type === 'menu' ? offers.get(item.slug) : null]);
+const rows = new Map<string, { sig: string; el: HTMLLIElement; sync: (item: CartItem) => void; noteOpen: () => boolean }>();
+
+/** The rows for these items, reusing the ones whose content did not change. */
+function rowsFor(items: CartItem[]) {
+  for (const key of rows.keys()) if (!items.some(i => i.key === key)) rows.delete(key);
+  return items.map(item => {
+    const sig = rowSig(item);
+    const had = rows.get(item.key);
+    if (had?.sig === sig) {
+      had.sync(item);
+      return had.el;
+    }
+    const made = row(item, had?.noteOpen());
+    rows.set(item.key, { sig, ...made });
+    return made.el;
+  });
+}
+
+/** Puts `want` into the list without touching rows that are already in place: moving a focused field would blur it. */
+function placeRows(list: HTMLElement, want: HTMLElement[]) {
+  for (const el of [...list.children]) if (!want.includes(el as HTMLElement)) el.remove();
+  want.forEach((el, n) => { if (list.children[n] !== el) list.insertBefore(el, list.children[n] ?? null); });
+}
+
 let rowSeq = 0;
-function row(item: CartItem, index: number) {
+function row(item: CartItem, noteOpen = false) {
   const id = `ci-${++rowSeq}`;
-  const out = item.type === 'menu' && (isOut(item.slug) || flagged.has(item.key));
+  const out = isRowOut(item);
   const title = item.type === 'menu' ? item.name : 'Custom request';
   const li = h('li', { class: `cart-item${out ? ' is-out' : ''}${item.type === 'custom' ? ' cart-item--custom' : ''}`, 'data-key': item.key });
 
@@ -163,32 +219,41 @@ function row(item: CartItem, index: number) {
     item.type === 'custom' && item.custom.avoid ? h('span', { class: 'cart-item__avoid' }, `Avoid: ${item.custom.avoid}`) : null,
     out ? h('span', { class: 'badge badge--out' }, flagged.has(item.key) && !isOut((item as { slug: string }).slug) ? 'Not available' : 'Out tonight') : null,
   );
+  const removeLabel = (forName: string) => `Remove ${title}${forName ? ` for ${forName}` : ''}`;
+  const remove = iconButton(removeLabel(item.for_name), ICON.trash, () => {
+    flagged.delete(item.key);
+    removeItems([item.key]);
+    requestAnimationFrame(() => ($<HTMLElement>('.cart-item input', drawer()!) ?? $<HTMLElement>('[data-cart-custom]', drawer()!))?.focus());
+  }, 'icon-btn--quiet');
   const actions = h('div', { class: 'cart-item__actions' },
     item.type === 'custom'
       ? iconButton('Edit custom request', ICON.edit, () => openCustomDialog({ spec: item.custom, editing: true, then: s => replaceCustom(item.key, s) }))
       : iconButton(`Add another ${item.name}`, ICON.plus, () => {
         if (!duplicateItem(item.key)) toast(`A round is up to ${MAX_ROUND} drinks.`, 'error');
-        else requestAnimationFrame(() => $<HTMLInputElement>(`[data-key="${cartItems()[index + 1]?.key}"] input`, drawer()!)?.focus());
+        else requestAnimationFrame(() => {
+          const now = cartItems();
+          $<HTMLInputElement>(`[data-key="${now[now.findIndex(i => i.key === item.key) + 1]?.key}"] input`, drawer()!)?.focus();
+        });
       }),
-    iconButton(`Remove ${title}${item.for_name ? ` for ${item.for_name}` : ''}`, ICON.trash, () => {
-      flagged.delete(item.key);
-      removeItems([item.key]);
-      requestAnimationFrame(() => ($<HTMLElement>('.cart-item input', drawer()!) ?? $<HTMLElement>('[data-cart-custom]', drawer()!))?.focus());
-    }, 'icon-btn--quiet'),
+    remove,
   );
 
   const forInput = h('input', {
     class: 'input input--sm', id: `${id}-for`, type: 'text', maxlength: 40, autocomplete: 'off', autocapitalize: 'words',
-    placeholder: 'Me', value: item.for_name, 'aria-describedby': id,
+    placeholder: 'Me', 'aria-describedby': id,
   });
-  forInput.addEventListener('input', () => patchItem(item.key, { for_name: forInput.value }));
+  forInput.value = item.for_name;
+  forInput.addEventListener('input', () => {
+    patchItem(item.key, { for_name: forInput.value });
+    remove.setAttribute('aria-label', removeLabel(forInput.value));
+  });
   const note = h('textarea', { class: 'textarea textarea--sm', id: `${id}-note`, maxlength: 120, rows: 2, placeholder: item.type === 'custom' ? 'Anything else for the bartender' : 'No egg white, extra garnish...' });
   note.value = item.notes;
   note.addEventListener('input', () => patchItem(item.key, { notes: note.value }));
   const noteWrap = h('div', { class: 'field field--tight' }, h('label', { for: `${id}-note` }, 'Note'), note);
-  noteWrap.hidden = !item.notes;
+  noteWrap.hidden = !item.notes && !noteOpen;
   const noteBtn = h('button', { class: 'linkish', type: 'button', 'aria-expanded': String(!!item.notes), 'aria-controls': `${id}-note` }, item.notes ? 'Note' : 'Add a note');
-  noteBtn.hidden = !!item.notes;
+  noteBtn.hidden = !noteWrap.hidden;
   noteBtn.addEventListener('click', () => {
     noteWrap.hidden = false;
     noteBtn.hidden = true;
@@ -198,7 +263,7 @@ function row(item: CartItem, index: number) {
   const offer = item.type === 'menu' ? offers.get(item.slug) : undefined;
   const tweak = item.type === 'menu' && offer ? h('button', {
     class: 'linkish', type: 'button', 'aria-label': `${item.options ? 'Change it' : 'Make it yours'}: ${item.name}`,
-    onclick: (() => openOptionsDialog({ name: item.name, offer, chosen: item.options, editing: true, then: o => replaceOptions(item.key, o) })) as EventListener,
+    onclick: (() => openOptionsDialog({ name: item.name, offer: offers.get(item.slug) ?? offer, chosen: item.options, editing: true, then: o => replaceOptions(item.key, o) })) as EventListener,
   }, item.options ? 'Change it' : 'Make it yours') : null;
 
   li.append(
@@ -210,7 +275,22 @@ function row(item: CartItem, index: number) {
     ),
     noteWrap,
   );
-  return li;
+  // The same drink edited somewhere else (another browser tab): take over its text. While typing here the two are always
+  // equal, because every keystroke is stored at once, so the box being typed in is never touched.
+  const sync = (now: CartItem) => {
+    if (forInput.value !== now.for_name) {
+      forInput.value = now.for_name;
+      remove.setAttribute('aria-label', removeLabel(now.for_name));
+    }
+    if (note.value !== now.notes) {
+      note.value = now.notes;
+      if (now.notes) {
+        noteWrap.hidden = false;
+        noteBtn.hidden = true;
+      }
+    }
+  };
+  return { el: li, sync, noteOpen: () => !noteWrap.hidden };
 }
 
 function notice(bar: Bar | null) {
@@ -257,18 +337,21 @@ function render() {
   send.hidden = false;
   noticeHost.replaceChildren(notice(bar) ?? '');
 
-  // Keep focus where it was if a re-render happens while typing (e.g. another browser tab edited the round).
+  // This runs on every poll. Only a row that really changed is made again; its focus goes to the new one.
   const active = document.activeElement as HTMLElement | null;
   const activeKey = active?.closest<HTMLElement>('[data-key]')?.dataset.key;
-  const activeTag = active?.tagName;
-  list.replaceChildren(...items.map(row));
+  placeRows(list, rowsFor(items));
   // Nothing in the round can change while it is on its way (inert, plus disabled controls for older Safari).
   list.inert = sending;
   list.setAttribute('aria-busy', sending ? 'true' : 'false');
-  if (sending) for (const c of $$<HTMLButtonElement | HTMLInputElement | HTMLTextAreaElement>('button, input, textarea', list)) c.disabled = true;
-  if (activeKey && activeTag) {
-    const again = $<HTMLElement>(`[data-key="${activeKey}"] ${activeTag.toLowerCase()}`, list);
-    if (again && d.open) again.focus();
+  for (const c of $$<HTMLButtonElement | HTMLInputElement | HTMLTextAreaElement>('button, input, textarea', list)) c.disabled = sending;
+  if (active && activeKey && !active.isConnected && d.open) {
+    const again = $<HTMLElement>(`[data-key="${activeKey}"] ${active.tagName.toLowerCase()}`, list);
+    again?.focus();
+    if ((again instanceof HTMLInputElement || again instanceof HTMLTextAreaElement) && 'selectionStart' in active) {
+      const { selectionStart, selectionEnd } = active as HTMLInputElement;
+      again.setSelectionRange(selectionStart, selectionEnd);
+    }
   }
   empty.hidden = items.length > 0;
 
@@ -330,10 +413,12 @@ function renderTabLink() {
 
 function problem(message: string, actions: { label: string; onClick: () => void; primary?: boolean }[] = []) {
   const err = $('[data-cart-error]', drawer()!)!;
+  const text = h('p', {}, message);
   err.replaceChildren(
-    h('p', {}, message),
+    text,
     actions.length ? h('div', { class: 'cart__problem-actions' }, ...actions.map(a => h('button', { class: `btn btn--sm${a.primary ? ' btn--primary' : ''}`, type: 'button', onclick: a.onClick as EventListener }, a.label))) : '',
   );
+  return text;
 }
 
 export async function sendRound() {
@@ -359,6 +444,7 @@ export async function sendRound() {
   const key = lastAttempt?.sig === sig ? lastAttempt.key : idempotencyKey();
   // An earlier send got no answer and the round has changed since, so this one would go with a new key: the
   // server could no longer tell it is the same round. Check first whether that earlier one reached the bar.
+  // Also when this one has other drinks: a guest who swapped a drink must hear that the first one is coming.
   const unsure = unsureSend();
   if (unsure && unsure.key !== key) {
     const settled = await settleUnsure(unsure);
@@ -368,8 +454,9 @@ export async function sendRound() {
       return;
     }
   }
-  const at = Date.now();
-  const known = knownRoundIds();
+  // Noted before it leaves, not when it fails: the page can die while it is on its way (a reload, an empty battery)
+  // and it may still arrive. A retry keeps the note of the first try, with its time and known rounds.
+  if (unsure?.key !== key) setUnsureSend({ key, at: Date.now(), keys: sentItems.map(i => i.key), drinks: sentItems.map(drinkSig), known: knownRoundIds() });
   try {
     const round = await placeRound(toNewItems(sentItems), key);
     lastAttempt = null;
@@ -385,14 +472,9 @@ export async function sendRound() {
   } catch (err) {
     lastAttempt = { sig, key };
     if (roundSig(cartItems()) === sig) keepIdempotencyKey(key);
-    if (err instanceof ApiError && (err.kind === 'network' || err.kind === 'server')) {
-      // No answer: it may have landed. Keep the first such attempt for this key (its time and known rounds).
-      const prev = unsureSend();
-      if (prev?.key !== key) setUnsureSend({ key, at, keys: sentItems.map(i => i.key), drinks: sentItems.map(drinkSig), known });
-    } else if (err instanceof ApiError) {
-      // A real answer for this key: the server has no round for it (it would have replayed it).
-      setUnsureSend(null);
-    }
+    // Any other refusal means the server has no round for this key (it would have replayed it). Never put the note
+    // back here: the phone may have been forgotten meanwhile.
+    if (err instanceof ApiError && !saysNothing(err) && unsureSend()?.key === key) setUnsureSend(null);
     handleSendError(err, sentItems);
   } finally {
     sending = false;
@@ -400,18 +482,21 @@ export async function sendRound() {
   }
 }
 
+/** No answer, or a refusal from before the API looked for the round (sign-in ended, tab unknown or closed): an earlier try may have landed. */
+const saysNothing = (err: ApiError) => err.kind === 'network' || err.kind === 'server' || err.kind === 'unauthorized' || err.code === 'tab_banned';
 const drinkSig = (i: CartItem) => (i.type === 'menu' ? `menu:${i.slug}` : 'custom');
 const knownRoundIds = () => {
   const m = tabState().mine;
   return m ? [...m.open, ...m.history.flatMap(n => n.rounds)].map(r => r.id) : null;
 };
+const isComing = (i: Item) => i.status !== 'cancelled' && i.status !== 'declined';
 /** Rounds can be stamped by the server a little before this device's clock says the send left. */
 const CLOCK_SLACK_MS = 2 * 60 * 1000;
 
 /**
  * Did the send that got no answer reach the bar? Looks for a round on the tab that is not one we knew of, was
- * created after that send left, and has the same drinks. If so it counts as sent: its drinks leave the cart and
- * it shows on My tab, so changing the round can never send them twice.
+ * created after that send left, has the same drinks, and was not cancelled or declined as a whole. If so it counts as
+ * sent: its drinks leave the cart, it shows on My tab, and the guest is told before anything else goes out.
  */
 async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unknown'> {
   let rounds: Round[];
@@ -419,11 +504,22 @@ async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unkno
     const m = await myRounds();
     rounds = [...m.open, ...m.history.flatMap(n => n.rounds)];
   } catch (err) {
-    if (err instanceof ApiError && (err.kind === 'network' || err.kind === 'server')) {
+    if (err instanceof ApiError && err.kind === 'server') {
+      // The connection works and only this check fails, so the round may well get through: never a dead end.
+      problem('We could not check whether your earlier round reached the bar. Try again in a moment. If you send this one anyway, a drink you already ordered could come twice.', [
+        { label: 'Try again', primary: true, onClick: () => void sendRound() },
+        { label: 'Send anyway', onClick: () => { setUnsureSend(null); void sendRound(); } },
+      ]);
+      return 'unknown';
+    }
+    if (err instanceof ApiError && err.kind === 'network') {
       problem('We still could not reach the bar. Your round is saved - tap Try again. It will not be sent twice.', [{ label: 'Try again', primary: true, onClick: () => void sendRound() }]);
       return 'unknown';
     }
-    // tab_required, sign-in ended...: the send itself will run into it and say so.
+    if (err instanceof ApiError && saysNothing(err)) {
+      handleSendError(err, cartItems()); // sign in or open a tab first, then this check runs again
+      return 'unknown';
+    }
     setUnsureSend(null);
     return 'not_sent';
   }
@@ -435,6 +531,7 @@ async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unkno
   const since = u.known ? u.at - CLOCK_SLACK_MS : u.at;
   const landed = rounds.find(r => !known.has(r.id)
     && Date.parse(r.created_at) >= since
+    && r.items.some(isComing)
     && r.items.map(i => (i.type === 'menu' ? `menu:${i.cocktail_slug}` : 'custom')).sort().join() === want);
   setUnsureSend(null);
   if (!landed) return 'not_sent';
@@ -447,7 +544,8 @@ async function settleUnsure(u: UnsureSend): Promise<'sent' | 'not_sent' | 'unkno
     sent = landed;
     showSent(landed);
   } else {
-    problem('Your earlier round did reach the bar after all, so those drinks were taken out of this one. Check what is left, then send it.');
+    const names = landed.items.filter(isComing).map(i => (i.type === 'menu' ? i.cocktail_name : 'your custom request')).join(', ');
+    problem(`Your earlier round did reach the bar after all: ${names}. Send what is in this one only if you want it on top of that.`);
   }
   return 'sent';
 }
@@ -488,7 +586,9 @@ function handleSendError(err: unknown, items: CartItem[]) {
       for (const k of keys) flagged.add(k);
       void refreshBar();
       render();
-      const what = names.length ? names.join(', ') : 'Some drinks';
+      // A drink that left the menu has no name on the bar's side any more, only here.
+      const known = items.flatMap(i => (keys.includes(i.key) && i.type === 'menu' ? [i.name] : []));
+      const what = [...new Set(known.length ? known : names)].join(', ') || 'Some drinks';
       const rest = items.length - keys.length;
       return problem(`${what} just ran out or came off the menu.`, rest > 0
         ? [{ label: `Remove ${keys.length === 1 ? 'it' : 'them'} and send the rest`, primary: true, onClick: () => { removeItems(keys); void sendRound(); } }]
@@ -496,7 +596,7 @@ function handleSendError(err: unknown, items: CartItem[]) {
     }
     case 'option_unavailable': {
       const { keys, names } = refusedDrinks(err, items);
-      const fresh = loadOffers();
+      const what = [...new Set(names)].join(', ') || 'One of your drinks';
       const drop = async () => {
         await fresh;
         for (const i of cartItems()) {
@@ -507,10 +607,15 @@ function handleSendError(err: unknown, items: CartItem[]) {
         }
         void sendRound();
       };
-      const what = [...new Set(names)].join(', ') || 'One of your drinks';
-      return problem(`${what} can't be changed like that anymore. The bar may have just run out of something.`, [
+      const text = problem(`${what} can't be changed like that anymore. The bar may have just run out of something.`, [
         { label: 'Drop that change and send', primary: true, onClick: () => void drop() },
       ]);
+      const fresh = loadOffers().then(ok => {
+        if (drawer()?.open) render(); // so "Change it" only shows what is left
+        // Nothing at all left to change: that is the owner's switch, not an empty bottle.
+        if (ok && items.every(i => i.type !== 'menu' || !keys.includes(i.key) || !offers.has(i.slug))) text.textContent = `${what} can't be changed like that anymore. Changes are switched off right now.`;
+      });
+      return;
     }
     case 'custom_limit': {
       const custom = items.filter(i => i.type === 'custom').map(i => i.key);
@@ -544,6 +649,9 @@ function showSent(round: Round) {
   const d = drawer()!;
   const box = $('[data-cart-sent]', d)!;
   const n = round.items.length;
+  // Only promise a buzz on a phone that has alerts on.
+  const news = h('p', { class: 'muted' }, 'Keep My tab open: it chimes when your drink is ready. You can turn on alerts there too.');
+  void pushEnabled().then(on => { if (on) news.textContent = 'We will buzz this phone when it is ready. Keep My tab open to watch it move.'; });
   box.replaceChildren(
     h('p', { class: 'eyebrow' }, 'Sent to the bar'),
     h('h3', { class: 'cart__sent-title' }, n === 1 ? 'Your drink is in the queue' : `Your round of ${n} is in the queue`),
@@ -551,7 +659,7 @@ function showSent(round: Round) {
       h('span', {}, i.type === 'custom' ? 'Custom request' : i.cocktail_name),
       i.for_name ? h('span', { class: 'muted' }, ` for ${i.for_name}`) : null,
       i.options ? h('span', { class: 'cart__sent-options' }, optionLines(i.options).join(', ')) : null))),
-    h('p', { class: 'muted' }, 'We will buzz this phone when it is ready. Keep My tab open to watch it move.'),
+    news,
     h('div', { class: 'cart__sent-actions' },
       h('a', { class: 'btn btn--primary btn--block', href: '/orders/' }, 'Follow it on My tab'),
       h('button', { class: 'btn btn--ghost btn--block', type: 'button', 'data-close': true }, 'Keep browsing')),
@@ -576,6 +684,8 @@ export function setupCart() {
   for (const b of $$('[data-open-cart]')) b.addEventListener('click', openCart);
   onCart(() => {
     if (sent && cartItems().length) sent = null;
+    // Nothing left that a message could be about, and the phone may go to the next guest.
+    if (d && !sending && !cartItems().length) $('[data-cart-error]', d)!.replaceChildren();
     if (d?.open) render();
     renderBadges();
   });
