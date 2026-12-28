@@ -180,8 +180,8 @@ Worth knowing before a party. A practice round with the iPad and a couple of pho
   drink of the week, party menus and the print pack were tested on local copies, nearly always with made-up data.
 - **No real devices.** There is no recorded test on a real iPad or iPhone, or in Safari. The same goes for a real printer,
   scanning a printed QR code, and sending a drink link through real iMessage or Discord.
-- **Nobody had checked the nightly ratings** when this was written. The first run was set for 2026-12-25 at 5:43 AM Detroit
-  (10:43 UTC). A drink that is renamed in Bar Assistant starts over with its guest rating.
+- **The nightly ratings have had nothing to do yet.** On 2026-12-28 the live site had no drinks with a thumb, so the first night that
+  counts is the one after a party where three guests rated the same drink. A drink that is renamed in Bar Assistant starts over with its guest rating.
 - **A very big party can still reach Cloudflare's daily database limit.** By estimate that takes about 200 rounds with two queue
   screens open in one day. Orders then stop until 7 PM Detroit time (8 PM in summer). A normal party stays well below it.
 - **"Turn on alerts" for guests has no recorded test on a real phone.** The push keys it needs on the server are

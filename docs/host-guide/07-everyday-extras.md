@@ -351,7 +351,7 @@ Good to know:
 - **Create** made two good drinks on the live server right after the update of 2026-12-28, one of them without alcohol. That was done on the server, not on the page. **Find** was not tried there since the update. Make one drink and one search yourself before you count on them at a party.
 - The shared pot for new guests was tested on a computer, never with a house full of people.
 - A shared drink link was not sent through a real chat app.
-- The first nightly run that turns real thumbs into ratings was set for 2026-12-25 at 5:43 AM Detroit time (10:43 UTC). Nobody had checked it when this was written. To check it, look in Bar Assistant for ratings by "Guests" on drinks with thumbs from three or more guests.
+- Real thumbs were never turned into a rating yet. On 2026-12-28 no drink on the live site had a thumb. After a party where three or more guests rated the same drink, look in Bar Assistant the next morning for a rating by "Guests" on it.
 - Spotify was never connected for real. That it needs Premium, and your account on the app's user list, comes from the site's own notes and was not checked with Spotify.
 - The limits per 24 hours for creating and finding drinks come from the code. The settings on the server were not looked up.
 
