@@ -348,7 +348,7 @@ Good to know:
 
 - None of the owner pages in this chapter were used on the live site by the people who built them, and none on a real phone. They were tested on practice copies.
 - There is no record of **My tab**, signing out with a tab, or the library being tried on a real phone.
-- **Create** made two good drinks on the live server right after the update of 2026-12-28, one of them without alcohol. That was done on the server, not on the page. **Find** was not tried there since the update. Make one drink and one search yourself before you count on them at a party.
+- **Create** and **Find** were tried with the real model right after the update of 2026-12-28: two drinks, one of them without alcohol, and one search, all fine. That was done on the server, not on the page. Make one drink and one search on your phone before you count on them at a party.
 - The shared pot for new guests was tested on a computer, never with a house full of people.
 - A shared drink link was not sent through a real chat app.
 - Real thumbs were never turned into a rating yet. On 2026-12-28 no drink on the live site had a thumb. After a party where three or more guests rated the same drink, look in Bar Assistant the next morning for a rating by "Guests" on it.
