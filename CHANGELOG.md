@@ -16,9 +16,15 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
+Nothing yet.
+
+## 2026-12-28, after the release
+
+Went live later the same day. The tag `v2026.12.28` does not have it.
+
 ### Added
 
-- **A kiosk: guests order on a shared tablet by the bar, without a phone.** Staff open `/kiosk/` on it and start it. Guests pick drinks, type a name and send, and the bar calls the name. The screen clears itself for the next guest, and the tablet can do nothing but order until someone leaves with the staff password or switches it off from the queue. ([#27](https://github.com/Sticctape/sticctape.github.io/pull/27)) Needs: [InventoryAPI 25](https://github.com/Sticctape/InventoryAPI/pull/25), with D1 migration 0010.
+- **A kiosk: guests order on a shared tablet by the bar, without a phone.** Staff open `/kiosk/` on it and start it. Guests pick drinks, type a name and send, and the bar calls the name. The screen clears itself for the next guest, and the tablet can do nothing but order until someone leaves with the staff password or switches it off from the queue. ([#27](https://github.com/Sticctape/sticctape.github.io/pull/27)) Needs: [InventoryAPI 25](https://github.com/Sticctape/InventoryAPI/pull/25), with D1 migration 0010. How to use it: [host guide, chapter 9](docs/host-guide/09-kiosk-tablet.md).
 
 ## 2026-12-28
 
