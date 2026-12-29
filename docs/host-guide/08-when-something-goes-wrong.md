@@ -123,7 +123,8 @@ Changing the PIN does not throw the old phone out.
 | **Just a preview for now.**, **Not on tonight.** or **This party is over.** | They are looking at a party or a season that is not on. | Tap **Tonight's menu** on their phone, or [switch it on](01-set-up-a-party.md#switch-it-on). |
 | **Sign in to order** | They are not signed in. | Sign in with the guest password. |
 | **Out tonight** | The drink is on the 86 list. | Pick another, or take it off the list on the queue under **86**. |
-| A drink **just ran out or came off the menu** | It was put on the 86 list, or the menu changed. The message names the drink. | Tap **Remove it and send the rest**. |
+| A drink **just ran out or came off the menu** | It was put on the 86 list, or the menu changed. For a drink that is not on tonight's menu it can also be that [off-menu drinks](02-run-the-night.md#drinks-that-are-not-on-the-menu) were switched off, or that a bottle for it is empty. The message names the drink. | Tap **Remove it and send the rest**. |
+| **Not on the shelf** in the library | The bar can't make it: something for it is out in Bar Assistant, or empty on the Bottles page. | Is the bottle there? Put it in stock in Bar Assistant, or have the owner tap the right level on the Bottles page. |
 | A drink **can't be changed like that anymore** | A bottle or change they picked is no longer offered, or you switched changes off. | Tap **Drop that change and send**, or pick another drink. |
 | **One custom request at a time.** | Their last custom is not finished. | Finish it on the queue first. |
 | **You already have 8 drinks on the way**, or a message that says how many more they can add for now | A tab can have 8 open drinks. | Mark the finished ones **Picked up**. |
@@ -311,7 +312,9 @@ The levels are a guess from the recipes. Free pours, spills and tasting are not 
 | It never goes down although it is linked | The ingredient may be in Bar Assistant twice. Link the bottle to the one that your recipes and the swaps use. |
 | Dashes and garnishes are not counted | They never are. |
 
-You can not switch the countdown off for a night. It never blocks a drink, so you can ignore it.
+You can not switch the countdown off for a night. It never blocks a drink on tonight's menu, so there you can ignore it.
+[Off-menu drinks](02-run-the-night.md#drinks-that-are-not-on-the-menu) stop when it gets to zero for a bottle they need and there is no spare. If that bottle is not empty,
+the owner taps the right level on the Bottles page.
 
 ## A drink is missing from the menu
 
@@ -323,6 +326,9 @@ You can not switch the countdown off for a night. It never blocks a drink, so yo
    set there to follow your stock and Bar Assistant says you are out of something in it, or its menu category is switched
    off there. Fix it in Bar Assistant.
 4. Wait two minutes, then reload the menu page. Changes in Bar Assistant take about that long.
+
+Guests can still order it from **Everything we can make** below the menu, if the bar has the bottles and
+[off-menu drinks](02-run-the-night.md#drinks-that-are-not-on-the-menu) are on.
 
 If the drink is there but greyed out with **Out tonight**, it is on the 86 list. On the queue tap **86** and switch it off.
 
@@ -389,22 +395,22 @@ instead:
 | Still works | Does not work |
 | --- | --- |
 | Signing in, and opening a tab | The **Cocktails** page: **Could not load the library** |
-| Ordering, on every page, also after a reload | Most drink pages: **Could not load this cocktail** |
+| Ordering from tonight's menu, also after a reload | Most drink pages: **Could not load this cocktail**. So guests can't pick an off-menu drink. One that is in their round already still goes through. |
 | Reading the menu. It comes from a saved copy (up to 7 days old). A party or seasonal menu also has the recipes that were saved with it. | Adding new drinks to a party or seasonal menu |
 | Custom requests | **Create**, **Find** and the gallery with created drinks, when the whole home server is down |
-| The whole queue: tickets, 86, pause, opening and closing the bar | Linking a drink to a bar recipe under **What I made**. A typed name still works. |
+| The whole queue: tickets, 86, pause, opening and closing the bar | On the queue: **Recipe**, and finding a drink for the 86 list that is not on tonight's menu |
+| Drink photos that were shown before | Linking a drink to a bar recipe under **What I made**. A typed name still works. |
 | **My tab**, tabs, stats | **Save to Bar Assistant**. It is not set up yet anyway. |
 | Switching a party or a season on and off. The stock warnings can be old, or the box says **Bar Assistant can't be reached, so stock was not checked.** | Up-to-date stock warnings |
 | Alerts to your phone. If your home internet is down they take another way. | The bottle countdown. It catches up later by itself, for drinks from the last 24 hours. |
-| Drink photos that were shown before | |
 
 If the server is not off but only very slow, the first page can take about 6 seconds. After that the site uses the saved copies
 right away for a while. A search or a drink page can take up to 15 seconds before it gives up.
 
 **What to do now:**
 
-1. Leave the bar open and keep going. Guests can carry on as usual. If somebody asks for a drink that is not on the menu, let them
-   send a **Custom request**.
+1. Leave the bar open and keep going. Guests can order from tonight's menu as usual. Somebody who wants another drink can send
+   a **Custom request**.
 2. Is it your internet? Turn off the Wi-Fi on your phone and open the queue. If that works but the iPad says **Offline**,
    your home internet is down. Connect the iPad to a phone's hotspot.
 3. If the internet is fine, check that the home server has power and is running.
@@ -476,6 +482,7 @@ Print one page and scan it with your phone before you print the rest. More in [c
 | All ordering, for good | Queue: **Bar**, then **Close the bar** | **Open the bar** |
 | One drink | Queue: **86**, then tap the drink | Tap it again. It also clears the next time you open the bar. |
 | The party or seasonal menu | `https://streeter.cc/parties/`: **Switch off** (owner) | **Switch on** |
+| Drinks that are not on tonight's menu | Queue: **Bar**, then **Switch off** under **Off-menu drinks** | **Switch on** in the same place |
 | Guests changing their drinks (less sweet, stronger, lighter, another bottle) | `https://streeter.cc/options/`: switch off **Guests can change their drinks** (owner). You can also do this for one drink or one bottle. More in [chapter 5](05-drink-options.md#switch-it-all-off-for-a-night). | Switch it on again |
 | The drink of the week on the front page | `https://streeter.cc/featured/`: **Remove** in the row under **On the home page** (owner) | Queue it again. See [chapter 7](07-everyday-extras.md#drink-of-the-week). |
 | The last-pour line | **Got it**. It has no switch. | It comes back by itself |

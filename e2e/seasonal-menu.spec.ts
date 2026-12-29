@@ -126,6 +126,8 @@ test('a party goes on top of the seasonal menu, and the seasonal menu is back wh
     await expect(card.locator('[data-menu-banner]')).toContainText('Not on tonight.');
     await expect(title(card)).toHaveText('Winter');
     await expect(card.getByRole('button', { name: /^Add a / })).toHaveCount(0);
+    // With off-menu drinks on it could still be ordered from the library, but never from this card.
+    expect((await stack.api('/bar/off-menu', { method: 'POST', as: 'staff', body: { on: false } })).status).toBe(200);
     const refused = await (await newGuest(stack, 'Sam')).send(['final-ward']);
     expect(refused.body.code).toBe('unavailable');
     await card.locator('[data-menu-banner]').getByRole('link', { name: "Tonight's menu" }).tap();

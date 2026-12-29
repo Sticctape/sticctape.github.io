@@ -1,10 +1,11 @@
 // Bar queue screen (POS v2) for a phone or tablet behind the bar, often inside a webview.
 // Rounds of up to 6 drinks, each with its own status. Priority rounds on top, then oldest first.
-import { ApiError, getMenu, listCocktails, openBar } from '../lib/api';
+import { amount } from '../lib/amount';
+import { ApiError, friendlyError, getCocktail, getMenu, listCocktails, openBar } from '../lib/api';
 import { setBarOpen } from '../lib/bar';
 import { $, $$, h, stateBlock, toast } from '../lib/dom';
 import { openDialog, setupDialog } from '../lib/dialogs';
-import { askAboutItem, closeBarV2, pauseOrdering, saveToBa, set86, setItemStatus, setMade, setPriority } from '../lib/pos-api';
+import { askAboutItem, closeBarV2, pauseOrdering, saveToBa, set86, setItemStatus, setMade, setOffMenu, setPriority } from '../lib/pos-api';
 import { listKiosks, stopKiosk } from '../lib/kiosk-api';
 import { partyKey } from '../lib/party';
 import type { BarState, Item, ItemStatus, Round } from '../lib/pos-types';
@@ -19,6 +20,7 @@ import { canRunQueue, getSession, onSessionChange } from '../lib/session';
 import { setupSong } from '../lib/song';
 import { signOut } from '../lib/signout';
 import { openSignIn } from '../lib/signin';
+import type { Cocktail } from '../lib/types';
 
 const body = $('[data-q-body]')!;
 const countsEl = $('[data-counts]')!;
@@ -69,14 +71,21 @@ const isOwner = () => role() === 'owner';
 
 interface MenuDrink { slug: string; name: string }
 let menuDrinks: MenuDrink[] = [];
+let menuReady = false; // loaded at least once, also when nothing is on it
 let menuLoaded: Promise<void> | null = null;
+let menuAskedAt = 0;
+const MENU_OLD_MS = 2 * 60_000;
 const nameBySlug = new Map<string, string>();
 
 function loadMenu(force = false) {
   if (menuLoaded && !force) return menuLoaded;
+  menuAskedAt = Date.now();
   menuLoaded = getMenu()
     .then(m => {
       const seen = new Set<string>();
+      const offMenu = () => (st?.open ?? []).flatMap(r => r.items).filter(isOffMenu).map(i => i.id).join();
+      const flagged = offMenu();
+      const before = menuReady && JSON.stringify(menuDrinks);
       menuDrinks = [];
       for (const cat of m.categories) for (const it of cat.items) {
         const slug = it.cocktail?.slug ?? it.slug;
@@ -86,13 +95,20 @@ function loadMenu(force = false) {
         menuDrinks.push({ slug, name });
         nameBySlug.set(slug, name);
       }
+      menuReady = true;
+      if (JSON.stringify(menuDrinks) === before) return; // no redraw under a finger
       render86Menu();
       renderBanners();
+      // The "Off menu" labels can make a ticket taller and push the ones below it down, so hold the buttons for a moment.
+      if (offMenu() !== flagged) { for (const r of st?.open ?? []) elsewhere.add(r.id); renderSoon(); }
     })
     .catch(() => { menuLoaded = null; });
   return menuLoaded;
 }
-const slugName = (slug: string) => nameBySlug.get(slug) ?? slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+/** Ordered, but not from tonight's menu. Nobody can tell until that has loaded. */
+const isOffMenu = (i: Item) => i.type === 'menu' && !!i.cocktail_slug && menuReady && !menuDrinks.some(d => d.slug === i.cocktail_slug);
+// Bar Assistant ends every slug with the number of the bar.
+const slugName = (slug: string) => nameBySlug.get(slug) ?? slug.replace(/-1$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
 // ---------------------------------------------------------------- audio, vibration, wake lock
 
@@ -305,6 +321,8 @@ function setState(next: QueueState) {
   st = next;
   // Another menu was switched on, or tonight's was edited: the 86 list needs tonight's drinks.
   if (prev && partyKey(prev.bar.party) !== partyKey(next.bar.party)) void loadMenu(true);
+  // A drink that was added to Bar Assistant's own menu since doesn't show in the bar's state. Look again before it's called "Off menu".
+  else if (Date.now() - menuAskedAt > MENU_OLD_MS && next.open.some(r => r.items.some(isOffMenu))) void loadMenu(true);
   notice(prev, next);
   if (prev) for (const id of changedElsewhere(prev, next, id => inflight.has(id))) elsewhere.add(id);
   renderSoon();
@@ -398,6 +416,10 @@ function itemActions(r: Round, i: Item) {
   if (s === 'ready') main.push(act('No-show', 'q-btn-md', k('noshow'), () => void changeStatus(i, 'completed', 'no_show')));
   if (isCustom && (s === 'received' || s === 'making')) main.push(act('Ask the guest', 'q-btn-md', k('ask'), () => openAsk(i)));
   if (isCustom) main.push(act(i.made_name ? 'Change what I made' : 'What I made', 'q-btn-md', k('made'), () => openMade(i)));
+  if (i.type === 'menu' && i.cocktail_slug) {
+    nameBySlug.set(i.cocktail_slug, i.cocktail_name); // the menu only has the names of its own drinks
+    main.push(act('Recipe', 'q-btn-md', k('recipe'), () => void openRecipe(i)));
+  }
   if (i.type === 'menu' && i.cocktail_slug && !out) main.push(act('86 this drink', 'q-btn-md', k('86'), () => void toggle86(i.cocktail_slug!, true)));
   if (s !== 'ready') danger.push(act('Cancel drink', 'btn--danger q-btn-md', k('cancel'), () => void cancelItem(r, i)));
   danger.push(act('Decline', 'btn--danger q-btn-md', k('decline'), () => openDecline(i)));
@@ -453,6 +475,69 @@ function drawSheet() {
   }
 }
 
+// The recipe opens on the queue itself: another page would stop the chime and let the iPad go to sleep.
+const recipeDialog = $<HTMLDialogElement>('#recipe-dialog')!;
+setupDialog(recipeDialog);
+const recipes = new Map<string, Cocktail>(); // looked up before: there at once, and looked up again for changes
+let recipeItem: string | null = null;
+let recipeCalls = 0;
+recipeDialog.addEventListener('close', () => { recipeItem = null; });
+
+async function openRecipe(i: Item) {
+  recipeItem = i.id;
+  const call = ++recipeCalls;
+  const slug = i.cocktail_slug!;
+  const had = recipes.get(slug); // what this box shows from the start
+  const host = $('[data-recipe-body]', recipeDialog)!;
+  // What the guest asked for goes on top, because the drink is made from here.
+  const asked = [
+    i.options ? h('ul', { class: 'q-item__options' }, ...optionLines(i.options).map(t => h('li', {}, h('strong', {}, t)))) : null,
+    i.notes ? h('p', { class: 'q-item__notes' }, i.notes) : null,
+  ].filter(x => x !== null);
+  const show = (...parts: HTMLElement[]) => host.replaceChildren(...asked, ...parts);
+  $('[data-recipe-title]', recipeDialog)!.textContent = i.cocktail_name;
+  $('[data-recipe-facts]', recipeDialog)!.textContent = '';
+  if (had) drawRecipe(had, show);
+  else show(h('p', { class: 'muted' }, 'Looking it up...'));
+  drawRecipeGone();
+  if (!recipeDialog.open) openDialog(recipeDialog);
+  $('.modal__panel', recipeDialog)!.scrollTop = 0; // it stays where the last recipe was left, below this guest's note
+  try {
+    const c = await getCocktail(slug);
+    recipes.set(slug, c);
+    if (recipeItem === i.id && JSON.stringify(c) !== JSON.stringify(had)) drawRecipe(c, show);
+  } catch (err) {
+    if (recipeItem !== i.id || call !== recipeCalls || had) return;
+    const other = recipes.get(slug); // found meanwhile, for another ticket with the same drink
+    if (other) return drawRecipe(other, show);
+    const gone = err instanceof ApiError && err.kind === 'not_found';
+    show(h('p', { class: 'muted' }, gone ? 'This recipe is not in Bar Assistant anymore.' : friendlyError(err)),
+      ...(gone ? [] : [btn('Try again', 'q-btn-md', 'recipe-again', () => void openRecipe(i))]));
+  }
+}
+
+/** The box covers the ticket, so it has to say itself that nobody wants this drink anymore. */
+function drawRecipeGone() {
+  const found = st && recipeItem ? findItem(st, recipeItem) : null;
+  const s = found?.item.status;
+  const line = $('[data-recipe-gone]', recipeDialog)!;
+  const text = s === 'cancelled' || s === 'declined' ? `This drink was ${s}. No need to make it.`
+    : st && recipeItem && !found ? 'This drink is not in the queue anymore.' : ''; // the bar was closed on another device
+  line.hidden = !text;
+  if (line.textContent !== text) line.textContent = text;
+}
+
+function drawRecipe(c: Cocktail, show: (...parts: HTMLElement[]) => void) {
+  $('[data-recipe-facts]', recipeDialog)!.textContent = [c.method, c.glass, c.garnish ? `Garnish: ${c.garnish}` : null].filter(Boolean).join(' - ');
+  const steps = (c.instructions ?? '').split(/\n+/).filter(Boolean);
+  show(
+    h('ul', { class: 'q-recipe__list' }, ...c.ingredients.map(g => h('li', {},
+      h('span', { class: 'q-recipe__amt' }, amount(g)),
+      h('span', {}, g.name, g.optional ? h('span', { class: 'muted' }, ' (optional)') : null, g.note ? h('span', { class: 'muted' }, ` - ${g.note}`) : null)))),
+    ...(steps.length ? [h('div', { class: 'q-recipe__steps' }, ...steps.map(p => h('p', {}, p)))] : []),
+  );
+}
+
 function itemRow(i: Item) {
   const s = statusOf(i);
   const busy = isPending(i.id);
@@ -474,6 +559,7 @@ function itemRow(i: Item) {
         statusBadge(s),
         h('span', { class: 'q-timer', 'data-since': i.created_at, title: `Ordered at ${clock(i.created_at)}` }, shortAge(i.created_at)),
         i.for_name ? h('span', { class: 'q-item__for' }, `for ${i.for_name}`) : null,
+        isOffMenu(i) ? h('span', { class: 'q-flag q-flag--off' }, 'Off menu') : null,
       ),
       isCustom || out ? h('div', { class: 'q-item__flags' },
         isCustom ? h('span', { class: 'q-flag q-flag--custom' }, 'Custom') : null,
@@ -622,6 +708,12 @@ function renderControls() {
   $('[data-ctl-pause-row]')!.hidden = !bar?.open;
   $('[data-ctl-pause-state]')!.textContent = bar?.paused ? `Paused${bar.pause_message ? `: ${bar.pause_message}` : ''}` : 'Taking orders';
   $('[data-ctl-pause]')!.textContent = bar?.paused ? 'Resume ordering' : 'Pause ordering';
+  $('[data-ctl-off-menu-section]')!.hidden = bar?.off_menu === undefined; // an older API has no such switch
+  $('[data-ctl-off-menu-state]')!.textContent = bar?.off_menu ? 'On: guests can order anything the bar can make' : 'Off: tonight\'s menu only';
+  const offMenuBtn = $<HTMLButtonElement>('[data-ctl-off-menu]')!;
+  offMenuBtn.dataset.to = bar?.off_menu ? 'off' : 'on';
+  offMenuBtn.textContent = `Switch ${offMenuBtn.dataset.to}`;
+  offMenuBtn.setAttribute('aria-label', `${offMenuBtn.textContent} off-menu drinks`);
   $<HTMLAnchorElement>('[data-ctl-owner]')!.hidden = !isOwner();
   const out = bar?.eighty_six ?? [];
   $('[data-ctl-86-state]')!.textContent = out.length ? `Out: ${out.map(slugName).join(', ')}` : 'Nothing is 86';
@@ -655,27 +747,57 @@ async function switchOffKiosk(id: string) {
   void renderKiosks();
 }
 
+let found86: MenuDrink[] = []; // what the search found beyond tonight's menu
+let found86For = '';
+let find86State: '' | 'busy' | 'failed' = '';
+let find86: AbortController | null = null;
+let find86Timer: number | undefined;
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'\u2018\u2019`]/g, '').toLowerCase();
+/** While guests can order off the menu, the search on the 86 sheet goes through everything we can make. */
+function search86() {
+  clearTimeout(find86Timer);
+  find86?.abort();
+  if (!menuReady) void loadMenu();
+  const q = $<HTMLInputElement>('[data-86-search]')!.value.trim();
+  find86State = st?.bar.off_menu && q.length >= 2 ? 'busy' : '';
+  if (!find86State) found86 = [];
+  else find86Timer = window.setTimeout(() => {
+    const ctrl = find86 = new AbortController();
+    listCocktails({ q, in_stock: true }, ctrl.signal).then(p => {
+      found86 = p.data.map(c => ({ slug: c.slug, name: c.name }));
+      for (const d of found86) nameBySlug.set(d.slug, d.name);
+      found86For = q;
+      find86State = '';
+    }).catch(() => { if (!ctrl.signal.aborted) find86State = 'failed'; }).finally(() => { if (!ctrl.signal.aborted) render86Menu(); });
+  }, 250);
+  render86Menu();
+}
+
 function render86Menu() {
   const ul = $('[data-86-menu]');
   if (!ul) return;
-  const q = ($<HTMLInputElement>('[data-86-search]')?.value ?? '').trim().toLowerCase();
+  const typed = ($<HTMLInputElement>('[data-86-search]')?.value ?? '').trim();
+  const words = plain(typed).split(/\s+/).filter(Boolean);
+  // Bar Assistant finds more than we can match here ("ashleys"), so what it found for these words is all shown.
+  const found = new Set(found86For === typed ? found86.map(d => d.slug) : []);
   const out = new Set(st?.bar.eighty_six ?? []);
-  const all = [...menuDrinks];
+  const all = [...menuDrinks, ...found86.filter(d => !menuDrinks.some(m => m.slug === d.slug))];
   for (const slug of out) if (!all.some(d => d.slug === slug)) all.push({ slug, name: slugName(slug) });
   // Out drinks first, so bringing one back is the top row.
-  const shown = all.filter(d => !q || d.name.toLowerCase().includes(q)).sort((a, b) => Number(out.has(b.slug)) - Number(out.has(a.slug)));
-  if (!menuDrinks.length && !out.size) {
-    ul.replaceChildren(h('li', { class: 'q-ctl__hint' }, 'Loading tonight\'s menu...'));
-    return;
-  }
-  ul.replaceChildren(...shown.map(d => {
+  const shown = all.filter(d => found.has(d.slug) || words.every(w => plain(d.name).includes(w))).sort((a, b) => Number(out.has(b.slug)) - Number(out.has(a.slug)));
+  const hint = find86State === 'busy' ? 'Looking through everything we can make...'
+    : find86State === 'failed' ? 'Could not look beyond tonight\'s menu. Type again to retry.'
+    : shown.length ? '' : !menuReady ? 'Loading tonight\'s menu...' : typed ? 'No drink found.' : 'Nothing is on tonight\'s menu.';
+  const rows = shown.map(d => {
     const id = `m86-${d.slug}`;
     const input = h('input', { type: 'checkbox', id, checked: out.has(d.slug), disabled: inflight.has(`86:${d.slug}`) || !st?.bar.open });
     input.addEventListener('change', () => void toggle86(d.slug, input.checked));
     return h('li', { class: `q-86-menu__row${out.has(d.slug) ? ' is-out' : ''}` },
       h('label', { class: 'switch', for: id }, input, h('span', {}, d.name)),
+      menuReady && !menuDrinks.some(m => m.slug === d.slug) ? h('span', { class: 'q-flag q-flag--off' }, 'Off menu') : null,
       out.has(d.slug) ? h('span', { class: 'q-flag q-flag--86' }, '86') : null);
-  }));
+  });
+  ul.replaceChildren(...rows, ...(hint ? [h('li', { class: 'q-ctl__hint', role: 'status' }, hint)] : []));
 }
 
 function render() {
@@ -706,6 +828,7 @@ function render() {
     if (!f || !isOpen(f.item.status)) itemDialog.close();
     else drawSheet();
   }
+  if (recipeItem) drawRecipeGone();
 
   if (!st.bar.open) {
     countsEl.replaceChildren();
@@ -1137,6 +1260,23 @@ async function setPaused(paused: boolean, message?: string) {
   }
 }
 $('[data-resume]')!.addEventListener('click', () => void setPaused(false));
+
+let offMenuAt = 0;
+$('[data-ctl-off-menu]')!.addEventListener('click', async () => {
+  if (!st || inflight.has('off-menu') || Date.now() - offMenuAt < COOL_MS) return; // a double tap would switch it straight back
+  const on = $('[data-ctl-off-menu]')!.dataset.to === 'on'; // what the button said, even if another device was first
+  inflight.add('off-menu');
+  try {
+    applyBar(await setOffMenu(on));
+    toast(on ? 'Guests can order anything the bar can make.' : 'Tonight\'s menu only from now on. Open drinks keep going.', 'success');
+  } catch (err) {
+    toast(staffError(err), 'error');
+  } finally {
+    inflight.delete('off-menu');
+    offMenuAt = Date.now();
+    render();
+  }
+});
 function askPause() {
   if (st?.bar.paused) { void setPaused(false); return; }
   pauseInput.value = '';
@@ -1211,7 +1351,7 @@ const controlsDialog = $<HTMLDialogElement>('#controls-dialog')!;
 setupDialog(controlsDialog);
 controlsBtn.addEventListener('click', () => {
   renderControls();
-  void loadMenu();
+  void loadMenu(true);
   void renderKiosks();
   openDialog(controlsDialog);
 });
@@ -1228,7 +1368,7 @@ $('[data-ctl-chime]')!.addEventListener('click', () => {
   setTimeout(() => chime('round'), 50);
 });
 $('[data-ctl-signout]')!.addEventListener('click', () => { controlsDialog.close(); void signOut(); });
-$('[data-86-search]')!.addEventListener('input', render86Menu);
+$('[data-86-search]')!.addEventListener('input', search86);
 
 // ---- 86 sheet (one tap from the top bar)
 
@@ -1237,8 +1377,8 @@ setupDialog(e86Dialog);
 function open86() {
   controlsDialog.close();
   $<HTMLInputElement>('[data-86-search]')!.value = '';
-  render86Menu();
-  void loadMenu();
+  search86();
+  void loadMenu(true);
   openDialog(e86Dialog, typeFocus($<HTMLInputElement>('[data-86-search]')!));
 }
 open86Btn.addEventListener('click', open86);

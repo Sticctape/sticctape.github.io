@@ -265,7 +265,7 @@ gets the badge **On after the party**.
 | The party is **Hidden** | **This menu isn't up**, with a button **See tonight's menu** | Your usual menu |
 | **Guests can preview** | The party menu, to read only, with **Just a preview for now.** at the top | Your usual menu |
 | **Tonight's menu**, bar closed | The party menu with **Closed.** at the top. No order buttons. | The same |
-| **Tonight's menu**, bar open | The party menu. After signing in they get **Add to round** on every drink, and **Request a custom drink** at the bottom. | The same |
+| **Tonight's menu**, bar open | The party menu. After signing in they get **Add to round** on every drink, and at the bottom **Request a custom drink** and **See everything we can make** (when [off-menu drinks](02-run-the-night.md#drinks-that-are-not-on-the-menu) are on). | The same |
 | Switched off again | Same as **Hidden** or **Guests can preview**, whichever you had set. If its date has passed, the top says **This party is over.** | Your usual menu |
 
 A seasonal menu's own QR code works the same way, with one other text: on a night when that season is not on, guests who may
@@ -275,9 +275,10 @@ What happens to your usual menu:
 
 - It is not changed and not deleted. A seasonal menu waits on the **Menus** page while the party is on, the regular one waits
   in Bar Assistant.
-- While a party is on, guests can only order drinks from the party menu, plus custom requests. Someone who still has a
-  regular drink in their round gets a message that it **just ran out or came off the menu**, with a button to
-  remove it and send the rest.
+- While a party is on, guests see the party menu, and can send custom requests. Drinks from your usual menu can still be
+  ordered as [off-menu drinks](02-run-the-night.md#drinks-that-are-not-on-the-menu), as long as the bar can make them.
+- With off-menu drinks switched off, only the party menu counts. Someone who still has a regular drink in their round then
+  gets a message that it **just ran out or came off the menu**, with a button to remove it and send the rest.
 - The front page shows the party's name, its tagline and its first four drinks. It keeps the normal look of the site.
   Someone who already has it open sees the change by itself within about a minute.
 - If Bar Assistant is slow to answer, an older version of the menu from Bar Assistant can show for about 30 seconds. Party
@@ -293,7 +294,8 @@ phone for it, sign out there first.
 **You need:** the owner password.
 
 1. Open `https://streeter.cc/parties/` and tap **Preview** on the party. Read the whole menu once more.
-2. Open the party and look for **Out of stock** next to a drink. Buy the bottle, or take the drink off.
+2. Open the party and look for **Out of stock** next to a drink. Buy the bottle, or take the drink off. This only knows the
+   stock in Bar Assistant, so have a look at the [Bottles page](03-bottles-and-stock.md) for empty ones too.
 3. Print the cards, the menu and the prep sheet. See [chapter 6](06-print-the-pack.md).
 4. Check that the password on the cards is the guest password, spelled right. The print page does not check it for you.
 

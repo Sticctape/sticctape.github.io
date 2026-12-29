@@ -45,7 +45,7 @@ Good to know:
 - Only one drink can start on a given day.
 - There is no off switch. To hide the spot, remove the drink under **On the home page**. If an earlier drink started less than seven days ago, that one can come back, so remove it too.
 - The badge "Out of stock" is for you. Guests still see the drink on the home page.
-- Guests get **Add to round** on that card only when they are signed in, the bar is open, and the drink is on tonight's menu and not 86'd.
+- Guests get **Add to round** on that card only when they are signed in, the bar is open, and the drink is on tonight's menu and not 86'd. For another drink, the page behind **See the drink** has the button, as long as [off-menu drinks](02-run-the-night.md#drinks-that-are-not-on-the-menu) are on and the bar can make it.
 - A home page that is already open keeps the old drink of the week until it is reloaded. Tonight's menu on that page does follow by itself when you switch a party or a seasonal menu on or off.
 - If you tap **Sign out** with a drink half filled in, a box asks "Sign out without saving?" Tap **Keep editing** to go back.
 
@@ -241,6 +241,7 @@ Every drink the bar knows how to make, with a search and a few filters.
 3. Turn on **In stock only** to see just the drinks the bar has everything for.
 4. Pick an order in the sorting menu: **Name A to Z**, **Name Z to A**, **Newest first**, **Top rated**, **Strongest first** or **Lightest first**.
 5. The list changes by itself, and the line above it says how many drinks were found. Tap a drink's name to open it.
+6. While the bar is open, guests can order from here too: **Add to round** is on every drink the bar can make. The bar can switch that off, see [Drinks that are not on the menu](02-run-the-night.md#drinks-that-are-not-on-the-menu).
 
 If it says "No cocktails match", tap **Clear filters** and start over.
 
@@ -274,8 +275,8 @@ What the buttons in **History** do:
 
 | Button | What it does |
 |---|---|
-| **Order again** | Puts a finished drink back in the round, with the same changes as far as they are still offered. It is only there while the bar is open and the drink is on tonight's menu and not 86'd. |
-| **Request again** | Opens an old custom request, filled in again. It is only there while the bar is open. |
+| **Order again** | Puts a finished drink back in the round, with the same note, and the same changes as far as they are still offered. It is only there while the bar is open and the drink is not 86'd. A drink that is not on tonight's menu needs [off-menu drinks](02-run-the-night.md#drinks-that-are-not-on-the-menu) switched on, and comes back without the changes. |
+| **Request again** | Opens an old custom request, filled in again. It is only there while the bar is open. A request with something to avoid, or without alcohol, always has this button, so that is not lost. |
 | **Receipt** next to a night, or **All-time receipt** at the top | Opens the joke receipt, with a **Print** and a **Share** button. Nobody pays anything. |
 
 What they can do under **Tab Options**:

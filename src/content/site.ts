@@ -41,6 +41,11 @@ export const site = {
     lede: 'What the bar is pouring right now. Order from your phone and we will bring it out.',
     closedNote: 'The bar is closed right now, but you can still look around. Ordering opens when the light comes on.',
     empty: 'Tonight\'s menu has not been set yet. Check back soon.',
+    more: {
+      title: 'Everything we can make',
+      text: 'Not feeling the menu? Order any drink we have the bottles for.',
+      cta: 'See everything we can make',
+    },
   },
 
   featured: {
@@ -51,6 +56,8 @@ export const site = {
   library: {
     title: 'The library',
     lede: 'Every drink we know how to make. Search by name or ingredient.',
+    ordering: 'You can order any drink here that is on the shelf. Not sure? Tonight\'s menu is the place to start.',
+    signIn: 'The bar is open, and you can order from here too. Sign in with the password from the card at the bar.',
   },
 
   shelf: {

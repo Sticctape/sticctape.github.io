@@ -19,6 +19,8 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 - **Seasonal menus.** Party menus is now called "Menus" and has two lists. A seasonal menu stays on until the owner switches to another one. A party goes on top of it, and the season is back when the party is over. The page keeps its address, and so do all menus and their QR codes. Needs: InventoryAPI, with D1 migration 0017.
 - **Looks for spring, summer and fall,** on the menu and on paper. Winter was already there.
+- **Guests can order any drink the bar can make.** Tonight's menu still comes first. Below it is a card, "Everything we can make", that opens the library, where every drink with all its bottles in stock has "Add to round". A drink's own page and "Order again" have it too. Staff switch it off and on in Bar controls on the queue, 86 and pause work for these drinks as well, and the kiosk keeps to the menu. Needs: InventoryAPI, with D1 migration 0018. Without it nothing changes.
+- **Tickets on the queue say "Off menu"** for a drink that isn't on tonight's menu, and every drink has its recipe under "More". It opens on the queue itself, with what the guest changed or wrote on top.
 - The Menus page looks again when you come back to it, so it shows a party that ended by itself or a switch from another device.
 
 ### Changed
@@ -27,6 +29,12 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 - QR cards for "Tonight's menu" leave out the name and look of the season, so they can stay on the bar all year.
 - A party's own link says "This party is over." once its date has passed.
 - **The shelf is for signed-in people now, the guest password is enough.** The Shelf link only shows once you are signed in, and `/shelf/` asks for the password. The bottles and their photos are locked in the API too, so this is more than a hidden link. On the Bottles page the switch is now called "Show it on the shelf page". Goes live before its API half, which is in InventoryAPI's changelog.
+
+### Fixed
+
+- **An old request with something to avoid, or without alcohol, has "Request again" on My tab.** When the bartender had linked it to a drink on tonight's menu it was "Order again", and that ordered the drink without the allergy note.
+- **"Order again" and "Request again" keep the note** the guest wrote with the drink.
+- The search on the 86 list finds a drink without its accents and apostrophes, and with the words in any order.
 
 ## 2026-12-29
 

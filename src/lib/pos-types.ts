@@ -81,6 +81,8 @@ export interface BarState {
   pause_message: string | null;
   eighty_six: string[];
   party?: PartyInfo | null;
+  /** Undefined with an older API. */
+  off_menu?: boolean;
 }
 
 export type NewItem =

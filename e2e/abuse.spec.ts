@@ -149,8 +149,9 @@ test('five wrong PINs lock out whoever typed them, not the guest whose tab it is
 });
 
 test('a broken, oversized or made-up round is refused, and none of it reaches the bar', async ({ stack }) => {
-  // One drink the bar knows how to make but does not have on tonight's menu.
+  // One drink the bar knows how to make but has no Falernum for, so it is not on tonight's menu and can't be ordered off it either.
   stack.ba.menu[0]!.slugs = stack.ba.menu[0]!.slugs.filter(s => s !== 'corn-and-oil');
+  stack.ba.setStock('Falernum', false);
   await openBar(stack);
   const mallory = await newGuest(stack, 'Mallory');
   const drink = { type: 'menu', cocktail: 'final-ward' };
@@ -189,7 +190,7 @@ test('a broken, oversized or made-up round is refused, and none of it reaches th
     for (const [what, body, error] of nonsense) expect(refusal(await post(body)), what).toEqual([400, 'bad_request', error]);
   });
 
-  await test.step('drinks that are not on tonight\'s menu, and two custom drinks at once', async () => {
+  await test.step('drinks the bar can\'t make, and two custom drinks at once', async () => {
     const off = await post({ items: [drink, { type: 'menu', cocktail: 'motor-oil' }, { type: 'menu', cocktail: 'corn-and-oil' }] });
     expect(off.status).toBe(409);
     expect(off.body).toEqual({ error: 'Some drinks just ran out', code: 'unavailable', items: [1, 2], names: ['motor-oil', 'corn-and-oil'] });
@@ -451,7 +452,7 @@ test('staff buttons need a staff login, owner pages the owner\'s, and a forged l
   type Call = [method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown];
   const STAFF: Call[] = [
     ['GET', '/queue?v=2'], ['POST', '/queue/ticket'], ['POST', '/bar/open'], ['POST', '/bar/close', { open_items: 'cancel' }],
-    ['POST', '/bar/pause', { paused: true }], ['POST', '/menu/86', { slug: 'final-ward', out: true }],
+    ['POST', '/bar/pause', { paused: true }], ['POST', '/bar/off-menu', { on: false }], ['POST', '/menu/86', { slug: 'final-ward', out: true }],
     ['POST', `/items/${drink!.id}/status`, { status: 'making', version: 1 }], ['POST', `/items/${drink!.id}/ask`, { message: 'Lime?', version: 1 }],
     ['POST', `/items/${drink!.id}/made`, { name: 'Free beer' }], ['POST', `/rounds/${drink!.round_id}/priority`, { priority: true }],
   ];

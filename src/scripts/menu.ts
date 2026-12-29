@@ -5,6 +5,7 @@ import { cartItems, onCart } from '../lib/cart';
 import { addToRound, startCustom, tweakDrink } from '../lib/cart-ui';
 import { cocktailCard, plainMenuCard, updateInRound } from '../lib/cards';
 import { $, h, skeletonCards, stateBlock } from '../lib/dom';
+import { CAN_MAKE_URL, takesOffMenu } from '../lib/off-menu';
 import { applyTheme, partyDates, partyIsOver, partyKey } from '../lib/party';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
@@ -84,17 +85,36 @@ function customCard() {
   );
 }
 
+/** The way from the menu to the rest of the library, while those drinks can be ordered. */
+function everythingCard() {
+  return h('article', { class: 'card card--custom' },
+    h('div', { class: 'card__body' },
+      h('p', { class: 'eyebrow' }, 'Off the menu'),
+      h('h3', { class: 'card__title' }, site.menu.more.title),
+      h('p', { class: 'card__desc' }, site.menu.more.text),
+    ),
+    h('div', { class: 'card__actions' }, h('a', { class: 'btn btn--sm', href: CAN_MAKE_URL }, site.menu.more.cta)),
+  );
+}
+
+/** Below the menu: what else can be ordered. */
+function renderMore(orderable: boolean) {
+  const cards = [orderable ? customCard() : null, isTonights() && takesOffMenu(bar) ? everythingCard() : null].filter(c => c !== null);
+  if (cards.length) host.append(h('section', { class: 'menu-section', 'aria-label': 'Off the menu' }, h('div', { class: 'grid grid--menu' }, ...cards)));
+}
+
 function render() {
   renderBanner();
   if (!menu) return;
   renderHead();
+  const orderable = isTonights() && !!bar?.open && canOrder(getSession()?.role);
   const cats = menu.categories.filter(c => c.items.length);
   if (!cats.length) {
     chips.hidden = true;
     host.replaceChildren(stateBlock('empty', 'Nothing on the menu yet', site.menu.empty));
+    if (takesOffMenu(bar)) renderMore(orderable);
     return;
   }
-  const orderable = isTonights() && !!bar?.open && canOrder(getSession()?.role);
   const out = new Set(bar?.eighty_six ?? []);
   const inRound = counts();
   chips.hidden = cats.length < 2;
@@ -118,9 +138,7 @@ function render() {
           : plainMenuCard(item.name, item.description),
       )),
     )));
-  if (orderable) {
-    host.append(h('section', { class: 'menu-section', 'aria-label': 'Custom request' }, h('div', { class: 'grid grid--menu' }, customCard())));
-  }
+  renderMore(orderable);
 }
 
 /** `quiet` keeps the current menu on screen while the new one loads, and if it can't be loaded. */
@@ -148,8 +166,8 @@ async function load(quiet = false) {
   }
 }
 
-// Re-render only when something that changes the cards changed (open, paused, the 86 list).
-const barKey = (b: Bar | null) => (b ? `${b.open}|${b.paused ? 1 : 0}|${b.pause_message ?? ''}|${(b.eighty_six ?? []).join(',')}` : '');
+// Re-render only when something that changes the cards changed (open, paused, off-menu orders, the 86 list).
+const barKey = (b: Bar | null) => (b ? `${b.open}|${b.paused ? 1 : 0}|${b.off_menu ? 1 : 0}|${b.pause_message ?? ''}|${(b.eighty_six ?? []).join(',')}` : '');
 /** Tonight's menu according to /bar no longer matches the one on screen: another one was switched on, or it was edited. */
 function menuIsStale(b: Bar | null) {
   if (!b || b.party === undefined || host.getAttribute('aria-busy') === 'true') return false;

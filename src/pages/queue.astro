@@ -75,6 +75,14 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
         </div>
       </section>
 
+      <section class="q-ctl" aria-labelledby="ctl-off-menu" data-ctl-off-menu-section hidden>
+        <h3 class="q-ctl__title" id="ctl-off-menu">Off-menu drinks</h3>
+        <div class="q-ctl__row">
+          <p class="q-ctl__state" data-ctl-off-menu-state></p>
+          <button class="btn q-btn-md" type="button" data-ctl-off-menu>Switch off</button>
+        </div>
+      </section>
+
       <section class="q-ctl" aria-labelledby="ctl-86">
         <h3 class="q-ctl__title" id="ctl-86">86 list</h3>
         <div class="q-ctl__row">
@@ -125,6 +133,19 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       <div class="q-actions" data-item-actions></div>
       <div class="q-actions q-actions--danger" data-item-danger></div>
       <button class="btn btn--ghost q-btn-md q-actions__close" type="button" data-close>Close</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal q-sheet" id="recipe-dialog" aria-labelledby="recipe-title">
+    <div class="modal__panel">
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close" set:html={close} />
+      <p class="q-recipe__gone" role="alert" data-recipe-gone hidden></p>
+      <h2 class="modal__title" id="recipe-title" data-recipe-title>Recipe</h2>
+      <p class="modal__lede" data-recipe-facts></p>
+      <div class="q-recipe" data-recipe-body aria-live="polite"></div>
+      <div class="modal__actions">
+        <button class="btn btn--primary q-btn-md" type="button" data-close>Done</button>
+      </div>
     </div>
   </dialog>
 
