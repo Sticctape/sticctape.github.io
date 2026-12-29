@@ -15,8 +15,14 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
+### Added
+
+- **Seasonal menus.** Party menus is now called "Menus" and has two lists. A seasonal menu stays on until the owner switches to another one. A party goes on top of it, and the season is back when the party is over. The page keeps its address, and so do all menus and their QR codes. Needs: InventoryAPI, with D1 migration 0017.
+- **Looks for spring, summer and fall,** on the menu and on paper. Winter was already there.
+
 ### Changed
 
+- **A party with a date switches itself off** the morning after its last day, once the bar is closed. The page says when. Needs: InventoryAPI, with D1 migration 0017.
 - **The third part of My tab is now called "Tab Options" instead of "Tab".** It is where a guest changes the name on their tab, sets a PIN and finds the receipts. The iPhone alert tip uses the new name too.
 
 ## 2026-12-28, after the release

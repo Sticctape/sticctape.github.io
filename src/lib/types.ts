@@ -46,7 +46,7 @@ export interface Bar {
   paused?: boolean;
   pause_message?: string | null;
   eighty_six?: string[];
-  /** The party whose menu is tonight's menu. Undefined with an older API. */
+  /** The seasonal or party menu that is on tonight. Null: Bar Assistant's own. Undefined with an older API. */
   party?: PartyInfo | null;
   /** The song on the owner's Spotify. Null while the bar is closed or nothing is playing; undefined when signed out. */
   now_playing?: Song | null;
@@ -60,15 +60,19 @@ export interface Song {
   url: string;
 }
 
-export type PartyTheme = 'house' | 'nye' | 'tiki' | 'spooky' | 'winter';
+export type PartyTheme = 'house' | 'spring' | 'summer' | 'fall' | 'winter' | 'nye' | 'tiki' | 'spooky';
+/** A season stays on until another one takes over. A party goes on top of it for the night. */
+export type PartyKind = 'party' | 'season';
 
 export interface PartyInfo {
   slug: string;
+  kind: PartyKind;
   name: string;
   tagline: string | null;
   theme: PartyTheme;
   starts_on: string | null; // YYYY-MM-DD
   ends_on: string | null;
+  /** It is tonight's menu: guests can order from it. */
   live: boolean;
   version: number;
 }
@@ -89,7 +93,7 @@ export interface MenuItem {
 
 export interface Menu {
   updated_at: string | null;
-  /** Set when this is a party menu. */
+  /** Set when this is a seasonal or party menu. */
   party?: PartyInfo | null;
   categories: { name: string; items: MenuItem[] }[];
 }

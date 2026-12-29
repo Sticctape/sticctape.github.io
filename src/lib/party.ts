@@ -1,26 +1,29 @@
-// Party menus: what the guest page, the owner page and the QR code share.
+// Seasonal and party menus: what the guest page, the owner page and the QR code share.
 import { site } from '../content/site';
 import type { PartyInfo, PartyTheme } from './types';
 
 /** The looks. Each has a `theme-<id>` class in src/styles/party.css; the ids are fixed by the API (THEMES in parties.ts). */
 export const THEMES: { id: PartyTheme; label: string }[] = [
   { id: 'house', label: 'House' },
+  { id: 'spring', label: 'Spring' },
+  { id: 'summer', label: 'Summer' },
+  { id: 'fall', label: 'Fall' },
+  { id: 'winter', label: 'Winter' },
   { id: 'nye', label: "New Year's Eve" },
   { id: 'tiki', label: 'Tiki' },
   { id: 'spooky', label: 'Halloween' },
-  { id: 'winter', label: 'Winter' },
 ];
 
-/** Puts the page in a party's look (null: the normal look). */
+/** Puts the page in a menu's look (null: the normal look). */
 export function applyTheme(theme: string | null | undefined) {
   const root = document.documentElement;
   for (const t of THEMES) root.classList.toggle(`theme-${t.id}`, t.id === theme);
 }
 
-/** Changes when a different party goes live or the live menu is edited. */
+/** Changes when another menu becomes tonight's, or tonight's is edited. */
 export const partyKey = (p: PartyInfo | null | undefined) => (p ? `${p.slug}@${p.version}` : '');
 
-/** What the QR code points at: the party's menu with the sign-in box open. Never carries a password. */
+/** What the QR code points at: that one menu with the sign-in box open. Never carries a password. */
 export const partyUrl = (slug: string) => `${site.url}/menu/?m=${encodeURIComponent(slug)}&signin`;
 
 const day = (iso: string) => {
@@ -37,12 +40,17 @@ export function partyDates(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>): string 
   return `${short(from)} - ${short(day(p.ends_on))}`;
 }
 
-/** True once the last night of the party is over: like nightLabel, the hours before 6 am still belong to it. */
-export function partyIsPast(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>, now = new Date()): boolean {
+/** When the last night of a party is over: 6 am the morning after, like nightLabel. Null without a date. */
+export function partyEnd(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>): Date | null {
   const last = p.ends_on ?? p.starts_on;
-  if (!last) return false;
+  if (!last) return null;
   const end = day(last);
   end.setDate(end.getDate() + 1);
   end.setHours(6);
-  return now >= end;
+  return end;
+}
+
+export function partyIsPast(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>, now = new Date()): boolean {
+  const end = partyEnd(p);
+  return !!end && now >= end;
 }

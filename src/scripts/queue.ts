@@ -303,7 +303,7 @@ function notice(prev: QueueState | null, next: QueueState) {
 function setState(next: QueueState) {
   const prev = st;
   st = next;
-  // A party was switched on or off, or its menu edited: the 86 list needs tonight's drinks.
+  // Another menu was switched on, or tonight's was edited: the 86 list needs tonight's drinks.
   if (prev && partyKey(prev.bar.party) !== partyKey(next.bar.party)) void loadMenu(true);
   notice(prev, next);
   if (prev) for (const id of changedElsewhere(prev, next, id => inflight.has(id))) elsewhere.add(id);

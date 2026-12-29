@@ -30,7 +30,7 @@ chapter tells you when you have reached that point.
 | Your phone does not buzz for every new round, or not at all | [No phone alert for a new round](#no-phone-alert-for-a-new-round) |
 | The last-pour line or a bottle level is wrong | [The bottle countdown is wrong](#the-bottle-countdown-is-wrong) |
 | A drink is not on the menu | [A drink is missing from the menu](#a-drink-is-missing-from-the-menu) |
-| The party is on but guests see something else, or the other way around | [The wrong menu is showing](#the-wrong-menu-is-showing) |
+| The party or season is on but guests see something else, or the other way around | [The wrong menu is showing](#the-wrong-menu-is-showing) |
 | **Bar status unavailable right now** on the front page | [Bar status unavailable right now](#bar-status-unavailable-right-now) |
 | Several things broke at once | [Bar Assistant or the homelab is down](#bar-assistant-or-the-homelab-is-down) |
 | **Create** or **Find** does nothing | [Create or Find does not answer](#create-or-find-does-not-answer) |
@@ -120,7 +120,7 @@ Changing the PIN does not throw the old phone out.
 | --- | --- | --- |
 | **Closed.** on the menu, or **The bar is closed** | Nobody opened the bar, or it closed itself after 4 quiet hours. | On the queue tap **Open the bar**. If it is open and the phone still says closed after a minute, check the phone's internet and reload the page. |
 | **Orders are paused.** | Somebody paused ordering. | On the queue tap **Resume ordering**. |
-| **Just a preview for now.** | They are looking at a party that is not on. | Tap **Tonight's menu** on their phone, or [switch the party on](01-set-up-a-party.md#switch-it-on). |
+| **Just a preview for now.** or **Not on tonight.** | They are looking at a party or a season that is not on. | Tap **Tonight's menu** on their phone, or [switch it on](01-set-up-a-party.md#switch-it-on). |
 | **Sign in to order** | They are not signed in. | Sign in with the guest password. |
 | **Out tonight** | The drink is on the 86 list. | Pick another, or take it off the list on the queue under **86**. |
 | A drink **just ran out or came off the menu** | It was put on the 86 list, or the menu changed. The message names the drink. | Tap **Remove it and send the rest**. |
@@ -316,10 +316,10 @@ You can not switch the countdown off for a night. It never blocks a drink, so yo
 ## A drink is missing from the menu
 
 1. Open `https://streeter.cc/parties/` with the owner password. Is there a badge **Tonight's menu**?
-2. **Yes, a party is on.** Guests only see that party's drinks. Open the party, tap **Add drinks**, add it, and tap
+2. **Yes, a party or a seasonal menu has it.** Guests only see the drinks on that one. Open it, tap **Add drinks**, add the drink, and tap
    **Save**. If the drink is there but marked **Not in the library anymore**, it was deleted from Bar Assistant and guests
    do not see it.
-3. **No party is on.** The regular menu comes from Bar Assistant. A drink can be left out for two reasons: it is
+3. **No.** Then the menu comes from Bar Assistant. A drink can be left out for two reasons: it is
    set there to follow your stock and Bar Assistant says you are out of something in it, or its menu category is switched
    off there. Fix it in Bar Assistant.
 4. Wait two minutes, then reload the menu page. Changes in Bar Assistant take about that long.
@@ -332,18 +332,21 @@ not load tonight's menu**, tap **Try again**, then see
 
 ## The wrong menu is showing
 
-1. Open `https://streeter.cc/parties/` with the owner password and look for the badge **Tonight's menu**.
+1. Open `https://streeter.cc/parties/` with the owner password. The line above the lists says what tonight's menu is, and the
+   menu itself has the badge **Tonight's menu**.
 
 | What you find | What to do |
 | --- | --- |
 | The wrong party has the badge | Tap **Switch on** on the right one. The other goes off by itself. |
-| An old party has the badge | Nobody switched it off. Tap **Switch off**. The dates do nothing by themselves. |
-| No party has the badge, but one should | Tap **Switch on**. |
-| The right party has the badge, one guest sees something else | They scanned an old card, or have an old page open. Let them open `https://streeter.cc/menu/`. |
-| A guest sees **Just a preview for now.** | They are on a party that is not on. Tap **Tonight's menu** on their phone. |
-| A guest sees **This party menu isn't up** | Their QR code is for a party that is hidden or deleted, or its link was changed. Tap **See tonight's menu**. |
-| The front page shows the old party | Wait a minute. Both the front page and the menu page follow by themselves. If it still shows the old one, check that phone's internet and reload. |
-| The regular menu looks like an older version | When Bar Assistant is slow, the site uses its saved copy for about 30 seconds. Reload after a minute. A party menu does not have this. |
+| The wrong season has the badge | The same. If a party has the badge, the season you switch on comes after it. |
+| An old party has the badge | Tap **Switch off**. A party goes off by itself only if it has a date, and only once the bar is closed. |
+| A party went off too early | It switches off from 6 AM the morning after its last day, once the bar is closed. Fix its **Last day** and tap **Switch on**. |
+| Nothing has the badge, but something should | Tap **Switch on**. |
+| The right menu has the badge, one guest sees something else | They scanned an old card, or have an old page open. Let them open `https://streeter.cc/menu/`. |
+| A guest sees **Just a preview for now.** or **Not on tonight.** | They are on a party or a season that is not on. Tap **Tonight's menu** on their phone. |
+| A guest sees **This menu isn't up** | Their QR code is for a menu that is hidden or deleted, or its link was changed. Tap **See tonight's menu**. |
+| The front page shows the old menu | Wait a minute. Both the front page and the menu page follow by themselves. If it still shows the old one, check that phone's internet and reload. |
+| The menu from Bar Assistant looks like an older version | When Bar Assistant is slow, the site uses its saved copy for about 30 seconds. Reload after a minute. Party and seasonal menus do not have this. |
 
 2. Check on a phone: open `https://streeter.cc/menu/` and look at the heading.
 
@@ -387,11 +390,11 @@ instead:
 | --- | --- |
 | Signing in, and opening a tab | The **Cocktails** page: **Could not load the library** |
 | Ordering, on every page, also after a reload | Most drink pages: **Could not load this cocktail** |
-| Reading the menu. It comes from a saved copy (up to 7 days old). A party also has the recipes that were saved with it. | Adding new drinks to a party |
+| Reading the menu. It comes from a saved copy (up to 7 days old). A party or seasonal menu also has the recipes that were saved with it. | Adding new drinks to a party or seasonal menu |
 | Custom requests | **Create**, **Find** and the gallery with created drinks, when the whole home server is down |
 | The whole queue: tickets, 86, pause, opening and closing the bar | Linking a drink to a bar recipe under **What I made**. A typed name still works. |
 | **My tab**, tabs, stats | **Save to Bar Assistant**. It is not set up yet anyway. |
-| Switching a party on and off. The stock warnings can be old, or the box says **Bar Assistant can't be reached, so stock was not checked.** | Up-to-date stock warnings |
+| Switching a party or a season on and off. The stock warnings can be old, or the box says **Bar Assistant can't be reached, so stock was not checked.** | Up-to-date stock warnings |
 | Alerts to your phone. If your home internet is down they take another way. | The bottle countdown. It catches up later by itself, for drinks from the last 24 hours. |
 | Drink photos that were shown before | |
 
@@ -453,13 +456,13 @@ First check the print box of your browser: **Letter paper, portrait, 100% scale*
 | The menu card comes out on more than one page | The menu is long. Turn off **Descriptions**, then **Ingredients**, until the note above the button is gone. |
 | Half of the table tent is upside down | That is on purpose. Fold it in half along the marks and both sides read the right way up. |
 | **This menu is too long for half a page. Use the menu card instead.** | Do that, or take some drinks off. |
-| The numbers in the party's name look different | The heading font has no numbers. Leave them out of the name. |
+| The numbers in the menu's name look different | The heading font has no numbers. Leave them out of the name. |
 | The wrong menu is on the paper | Pick the right one in the **Menu** box. |
-| You only see **Tonight's menu** to choose from | You are signed in as staff. Only the owner can pick a party there. |
-| **That party is gone** | It was deleted, or its link changed. Tap **Use tonight's menu**. After that the owner can pick another party in the **Menu** box. |
+| You only see **Tonight's menu** to choose from | You are signed in as staff. Only the owner can pick another menu there. |
+| **That menu is gone** | It was deleted, or its link changed. Tap **Use tonight's menu**. After that the owner can pick another one in the **Menu** box. |
 | The password on the card is wrong | The page prints what you typed and does not check it. Type it again and print again. |
-| "This party is hidden, so the code opens nothing until you switch the party on or let guests preview it." | A reminder for the owner, not a fault. Print it anyway. The code works once the party is on. |
-| The QR code opens **This party menu isn't up** | The party is hidden. Switch it on, or turn on **Let guests preview it before the party**. If the party's link was changed after printing, print new cards. |
+| "This menu is hidden, so the code opens nothing until you switch it on or let guests preview it." | A reminder for the owner, not a fault. Print it anyway. The code works once the menu is on. |
+| The QR code opens **This menu isn't up** | The menu is hidden. Switch it on, or turn on **Let guests preview it before it is on**. If its link was changed after printing, print new cards. |
 | **Could not load the menu** | Tap **Try again**. If it stays, see [Bar Assistant or the homelab is down](#bar-assistant-or-the-homelab-is-down). |
 | It looks wrong from the iPad | Print from a computer, or save it as a PDF there first. |
 
@@ -472,7 +475,7 @@ Print one page and scan it with your phone before you print the rest. More in [c
 | All ordering, for a while | Queue: **Pause** | **Resume ordering** |
 | All ordering, for good | Queue: **Bar**, then **Close the bar** | **Open the bar** |
 | One drink | Queue: **86**, then tap the drink | Tap it again. It also clears the next time you open the bar. |
-| The party menu | `https://streeter.cc/parties/`: **Switch off** (owner) | **Switch on** |
+| The party or seasonal menu | `https://streeter.cc/parties/`: **Switch off** (owner) | **Switch on** |
 | Guests changing their drinks (less sweet, stronger, lighter, another bottle) | `https://streeter.cc/options/`: switch off **Guests can change their drinks** (owner). You can also do this for one drink or one bottle. More in [chapter 5](05-drink-options.md#switch-it-all-off-for-a-night). | Switch it on again |
 | The drink of the week on the front page | `https://streeter.cc/featured/`: **Remove** in the row under **On the home page** (owner) | Queue it again. See [chapter 7](07-everyday-extras.md#drink-of-the-week). |
 | The last-pour line | **Got it**. It has no switch. | It comes back by itself |

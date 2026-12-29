@@ -46,7 +46,7 @@ Good to know:
 - There is no off switch. To hide the spot, remove the drink under **On the home page**. If an earlier drink started less than seven days ago, that one can come back, so remove it too.
 - The badge "Out of stock" is for you. Guests still see the drink on the home page.
 - Guests get **Add to round** on that card only when they are signed in, the bar is open, and the drink is on tonight's menu and not 86'd.
-- A home page that is already open keeps the old drink of the week until it is reloaded. Tonight's menu on that page does follow by itself when you switch a party on or off.
+- A home page that is already open keeps the old drink of the week until it is reloaded. Tonight's menu on that page does follow by itself when you switch a party or a seasonal menu on or off.
 - If you tap **Sign out** with a drink half filled in, a box asks "Sign out without saving?" Tap **Keep editing** to go back.
 
 ## Best next bottle
@@ -258,7 +258,7 @@ Good to know:
 
 - Everyone can open the link. They see amounts only when they are signed in as a friend or up.
 - If you change the photo or the text in Bar Assistant, give it about 12 minutes. Chat apps also keep their own copy of a link they have seen, so an old picture can hang around longer.
-- A link to a party menu shows the general Streeters picture, not the party's own.
+- A link to a party or seasonal menu shows the general Streeters picture, not one of its own.
 
 ## My tab, for guests
 

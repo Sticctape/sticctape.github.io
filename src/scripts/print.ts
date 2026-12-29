@@ -36,7 +36,7 @@ const params = new URLSearchParams(location.search);
 let ctl: AbortController | null = null;
 let parties: PartySummary[] = [];
 let menu: Menu | null = null;
-let source = params.get('m') ?? ''; // a party's slug, or '' for tonight's menu
+let source = params.get('m') ?? ''; // a seasonal or party menu's slug, or '' for tonight's menu
 let sheet: SheetId = SHEETS.find(s => s.id === params.get('sheet'))?.id ?? 'menu';
 const opt = { ingredients: true, descriptions: true, password: '', qrSize: 'cards' as 'cards' | 'sign', guests: 12, each: 3 };
 let fixed = new Map<string, number>(); // drinks whose number was set by hand on the prep sheet
@@ -58,7 +58,7 @@ async function load() {
   if (!isOwner() && sheet === 'prep') sheet = 'menu';
   host.replaceChildren(stateBlock('loading', 'Loading...'));
   try {
-    // Only the owner can list parties. Staff still get tonight's menu, or a party from its link.
+    // Only the owner can list the menus. Staff still get tonight's, or another one from its link.
     const [list, m] = await Promise.all([
       isOwner() ? listParties(mine.signal) : Promise.resolve([]),
       source ? getPartyMenu(source, mine.signal) : getMenu(mine.signal),
@@ -70,7 +70,7 @@ async function load() {
   } catch (err) {
     if (mine !== ctl || (err as Error)?.name === 'AbortError') return;
     if (source && err instanceof ApiError && err.kind === 'not_found') {
-      host.replaceChildren(stateBlock('empty', 'That party is gone', 'It was deleted, or its link was changed.', { label: 'Use tonight\'s menu', onClick: () => pick('') }));
+      host.replaceChildren(stateBlock('empty', 'That menu is gone', 'It was deleted, or its link was changed.', { label: 'Use tonight\'s menu', onClick: () => pick('') }));
       return;
     }
     host.replaceChildren(stateBlock('error', 'Could not load the menu', staffError(err), { label: 'Try again', onClick: () => void load() }));
@@ -193,7 +193,7 @@ function render() {
   const choice: HTMLSelectElement = h('select', { class: 'select', onchange: on(() => pick(choice.value)) },
     h('option', { value: '' }, 'Tonight\'s menu'),
     ...parties.map(p => h('option', { value: p.slug }, p.live ? `${p.name} (on now)` : p.name)),
-    // Staff can't list parties, so the one from the link stands on its own.
+    // Staff can't list the menus, so the one from the link stands on its own.
     source && !parties.some(p => p.slug === source) ? h('option', { value: source }, menu.party?.name ?? source) : null);
   choice.value = source;
 
@@ -228,7 +228,7 @@ function controls() {
 interface Look { theme: PartyTheme; title: string; date: string; tagline: string | null; url: string }
 function look(): Look {
   const p = menu!.party;
-  // "Tonight's menu" with a party on is that party's menu, but its card should still point at whatever is on.
+  // "Tonight's menu" can be a seasonal or party menu, but its card should still point at whatever is on.
   const url = source && p ? partyUrl(p.slug) : `${site.url}/menu/?signin`;
   return p
     ? { theme: p.theme, title: p.name, date: partyDates(p), tagline: p.tagline, url }
@@ -298,8 +298,8 @@ const NO_DRINKS = 'There are no drinks on this menu yet.';
 /** For the sheets with a QR code. */
 function codeNotes(): string[] {
   const p = parties.find(x => x.slug === source);
-  return p && !p.live && !p.listed
-    ? ['This party is hidden, so the code opens nothing until you switch the party on or let guests preview it.'] : [];
+  return p && !p.on && !p.listed
+    ? ['This menu is hidden, so the code opens nothing until you switch it on or let guests preview it.'] : [];
 }
 
 /** Puts the sheets in the preview and returns what the person should know before printing. */
@@ -339,7 +339,7 @@ function scanBlock(l: Look, cls = '') {
     opt.password
       ? h('p', { class: 'pk-scan__pass' }, 'Password ', h('strong', {}, opt.password))
       : h('p', { class: 'pk-scan__pass' }, 'Ask at the bar for the password'),
-    // During the party this short address is the party's menu too.
+    // While it is on, this short address opens this menu too.
     h('p', { class: 'pk-scan__url' }, `${site.url.replace(/^https?:\/\//, '')}/menu`));
 }
 

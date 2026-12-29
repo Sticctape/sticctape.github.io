@@ -35,6 +35,20 @@ function flake(x: number, y: number, r: number) {
 const bat = (x: number, y: number, r: number) => el('g', { transform: `translate(${r2(x - r)} ${r2(y - r / 2)}) scale(${r2(r / 20)})` },
   path('M20 6l-1.6-3-1 3.2C13 5 10 2.6 9 0 6 1.4 2 5 0 11c3-1.6 6-1.2 7.6 1.2C9.6 11 12 11.6 13.4 14c2.4-.6 5 .8 6.6 5 1.6-4.2 4.2-5.6 6.6-5 1.4-2.4 3.8-3 5.8-1.8C34 9.800 37 9.400 40 11 38 5 34 1.400 31 0c-1 2.600-4 5-8.400 6.200l-1-3.200z'));
 
+/** Five petals. */
+const blossom = (x: number, y: number, r: number) => el('g', { transform: `translate(${x} ${y}) scale(${r2(r / 11)})` },
+  ...[0, 72, 144, 216, 288].map(a => path('M0-2C-4.2-4.6-4-9.5 0-11 4-9.5 4.2-4.6 0-2z', { transform: `rotate(${a})` })));
+/** A slice of lemon with eight segments. */
+function slice(x: number, y: number, r: number) {
+  let cuts = '';
+  for (let i = 0; i < 8; i++) cuts += `M${x} ${y}L${r2(x + Math.cos((Math.PI / 4) * i + 0.2) * r * 0.76)} ${r2(y + Math.sin((Math.PI / 4) * i + 0.2) * r * 0.76)}`;
+  const ring = (at: number) => el('circle', { cx: x, cy: y, r: r2(at), fill: 'none', stroke: 'currentColor', 'stroke-width': Math.max(0.8, r2(r * 0.09)) });
+  return el('g', {}, ring(r), ring(r * 0.78), line(cuts, Math.max(0.8, r2(r * 0.07))));
+}
+/** A maple leaf 2r high, drawn on a 40 x 40 grid. */
+const leaf = (x: number, y: number, r: number, turn = 0) => el('g', { transform: `translate(${r2(x - r)} ${r2(y - r)}) scale(${r2(r / 20)}) rotate(${turn} 20 20)` },
+  path('M20 1l3.5 7L28 5.5 27 14l6.5-4 1 3 4.5-.5-2.5 6L39 21l-10 6.5 1 3.5-9-1.5V39h-2v-9.5L10 31l1-3.5L1 21l2.5-2.5-2.5-6 4.5.5 1-3 6.5 4-1-8.5L16.5 8z'));
+
 function sunburst() {
   const g: SVGElement[] = [];
   const cx = 150;
@@ -49,9 +63,12 @@ function sunburst() {
   return g;
 }
 
-/** Banner over the title: 300 x 64, or null for the plain rule of the house look. */
+/** Banner over the title: 300 x 64. */
 const HEADERS: Record<PartyTheme, () => SVGElement[]> = {
   house: () => [line('M30 34H132M168 34H270', 1.2), diamond(150, 34, 9), diamond(134, 34, 3), diamond(166, 34, 3)],
+  spring: () => [line('M20 36H118M182 36H280', 1.2), blossom(150, 34, 24), blossom(100, 22, 9), blossom(200, 22, 9), blossom(62, 48, 6), blossom(238, 48, 6)],
+  summer: () => [line('M20 34H118M182 34H280', 1.2), slice(150, 32, 24), slice(94, 18, 8), slice(206, 18, 8), slice(58, 48, 5), slice(242, 48, 5)],
+  fall: () => [line('M20 40H116M184 40H280', 1.2), leaf(150, 31, 25), leaf(98, 20, 11, -35), leaf(202, 20, 11, 35), leaf(58, 26, 7, 60), leaf(242, 26, 7, -60)],
   nye: sunburst,
   tiki: () => {
     const zig = (y: number) => `M30 ${y}${Array.from({ length: 20 }, (_, i) => `l12 ${i % 2 ? 10 : -10}`).join('')}`;
@@ -61,7 +78,7 @@ const HEADERS: Record<PartyTheme, () => SVGElement[]> = {
   winter: () => [line('M20 36H120M180 36H280', 1.2), flake(150, 34, 22), flake(98, 20, 7), flake(202, 20, 7), flake(62, 50, 5), flake(238, 50, 5)],
 };
 const MARKS: Record<PartyTheme, () => SVGElement> = {
-  house: () => diamond(16, 16, 7), nye: () => spark(16, 16, 13), tiki: () => diamond(16, 16, 9), spooky: () => bat(16, 17, 13), winter: () => flake(16, 16, 11),
+  house: () => diamond(16, 16, 7), spring: () => blossom(16, 16, 11), summer: () => slice(16, 16, 11), fall: () => leaf(16, 16, 12), nye: () => spark(16, 16, 13), tiki: () => diamond(16, 16, 9), spooky: () => bat(16, 17, 13), winter: () => flake(16, 16, 11),
 };
 
 const svg = (w: number, h: number, cls: string, kids: SVGElement[]) => el('svg', { viewBox: `0 0 ${w} ${h}`, class: cls, 'aria-hidden': 'true' }, ...kids) as SVGSVGElement;

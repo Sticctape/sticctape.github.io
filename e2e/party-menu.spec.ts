@@ -1,5 +1,6 @@
 // Party menus: the owner builds one ahead of time and switches it on for the night. Until it is switched off it is
-// tonight's menu for every guest, in the party's own look.
+// tonight's menu for every guest, in the party's own look. Seasonal menus, and what happens to them during a party, are in
+// seasonal-menu.spec.ts.
 import { newGuest, openBar } from './support/bar.ts';
 import { PASSWORDS, expect, expectNoSidewaysScroll, test, type Page, type Stack } from './support/test.ts';
 
@@ -9,7 +10,9 @@ interface Party { id: string; slug: string; live: boolean; listed: boolean }
 async function createNye(stack: Stack, listed = false): Promise<Party> {
   const r = await stack.api<{ party: Party }>('/parties', {
     method: 'POST', as: 'owner', body: {
-      name: "New Year's Eve", slug: 'nye-2026', tagline: 'Count it down with us. Bubbles at midnight.', theme: 'nye', starts_on: '2026-12-31', listed,
+      name: "New Year's Eve", slug: 'nye-2026', tagline: 'Count it down with us. Bubbles at midnight.', theme: 'nye',
+      starts_on: '2099-12-31', // a Thursday too, and never in the past: the page says other things once a party's date has passed
+      listed,
       sections: [
         { name: 'Before midnight', items: [{ slug: 'final-ward', blurb: 'Rye, sharp and herbal. The warm-up act.' }, { slug: 'painkiller', blurb: null }] },
         { name: 'After midnight', items: [{ slug: 'corpse-reviver-2', blurb: 'For the first bad idea of the year.' }] },
@@ -56,8 +59,10 @@ test('switching a party on takes over the menu on a guest\'s phone, and switchin
     await expect(row).toContainText('Hidden');
     await row.getByRole('button', { name: 'Switch on' }).click();
     await expect(confirm).toContainText("Guests see and order from New Year's Eve until you switch it off.");
+    await expect(confirm).toContainText('If you forget, it switches itself off on Jan 1 after 6 AM, once the bar is closed.');
     await confirm.getByRole('button', { name: 'Switch on' }).click();
     await expect(row.locator('.badge')).toHaveText("Tonight's menu");
+    await expect(owner.locator('[data-pm-now]')).toHaveText("Tonight's menu: New Year's Eve. Bar Assistant's regular menu is back after it.");
   });
 
   await test.step('the menu that was already open on the phone becomes the party menu, without a reload', async () => {
@@ -139,7 +144,7 @@ test('a guest scans the party\'s QR code, signs in and orders, and the drink lan
   await test.step('after the party the code leads to tonight\'s menu, and the ordered drink is still on the queue', async () => {
     await switchParty(stack, party, false);
     await phone.goto('/menu/?m=nye-2026&signin');
-    await expect(phone.locator('[data-menu]')).toContainText("This party menu isn't up");
+    await expect(phone.locator('[data-menu]')).toContainText("This menu isn't up");
     await phone.getByRole('button', { name: "See tonight's menu" }).tap();
     await expect(title(phone)).toHaveText("Tonight's menu");
     await expect(drinks(phone)).toHaveText(regularDrinks(stack));
@@ -157,7 +162,7 @@ test('before the night: a hidden party stays a secret, a listed one is a preview
 
   await test.step('hidden: its link shows nothing about it', async () => {
     const phone = await open('/menu/?m=nye-2026', { as: 'customer', device: 'phone' });
-    await expect(phone.locator('[data-menu]')).toContainText("This party menu isn't up");
+    await expect(phone.locator('[data-menu]')).toContainText("This menu isn't up");
     await expect(phone.locator('main')).not.toContainText("New Year's Eve");
     expect((await stack.api('/parties/nye-2026/menu', { as: 'customer' })).status).toBe(404);
   });
@@ -185,7 +190,7 @@ test('a guest can\'t reach the owner\'s party page or change a party', async ({ 
     await expect(phone.locator('main')).not.toContainText("New Year's Eve");
     await phone.locator('[data-account-toggle]').tap();
     await expect(phone.locator('#account-menu').getByRole('link', { name: 'My tab' })).toBeVisible();
-    await expect(phone.locator('#account-menu').getByRole('link', { name: 'Party menus' })).toBeHidden();
+    await expect(phone.locator('#account-menu').getByRole('link', { name: 'Menus', exact: true })).toBeHidden();
   });
 
   await test.step('the API refuses everyone but the owner', async () => {

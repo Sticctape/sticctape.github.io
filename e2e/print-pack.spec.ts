@@ -200,7 +200,7 @@ test('the menu card names drinks and ingredients, never amounts, method or glass
     await expect(sheet(page).locator('.pk-title')).toHaveText(Array(4).fill('Tiki Night'));
     await expect(sheet(page).locator('.pk-date').first()).toHaveText('Jul 3 - Jul 4');
     await expectQrCode(page, 'https://streeter.cc/menu/?m=tiki&signin', 4);
-    await expect(notes(page), 'guests can\'t see this party yet').toContainText('This party is hidden, so the code opens nothing until you switch the party on');
+    await expect(notes(page), 'guests can\'t see this party yet').toContainText('This menu is hidden, so the code opens nothing until you switch it on');
 
     await menu.selectOption({ label: "Tonight's menu" });
     await expect(sheet(page).locator('.pk-title')).toHaveText(Array(4).fill("Tonight's menu"));
@@ -212,7 +212,7 @@ test('the menu card names drinks and ingredients, never amounts, method or glass
   await test.step('a deleted party says so and offers tonight\'s menu', async () => {
     expect((await stack.api(`/parties/${party.id}`, { method: 'DELETE', as: 'owner' })).status).toBe(200);
     await page.goto('/print/?m=nye-2026');
-    await expect(page.locator('[data-pk]')).toContainText('That party is gone');
+    await expect(page.locator('[data-pk]')).toContainText('That menu is gone');
     await page.getByRole('button', { name: "Use tonight's menu" }).click();
     await expect(sheet(page).locator('.pk-title').first()).toHaveText("Tonight's menu");
     expect(new URL(page.url()).search).toBe('');

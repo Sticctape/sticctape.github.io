@@ -20,7 +20,7 @@ Do this on the day of the party. A kiosk stays on for 18 hours, then it needs st
 
 1. On the tablet, open https://streeter.cc/kiosk/.
 2. Tap **Staff sign in** and type the bar staff password. If the browser offers to save the password, say no. A saved password would let any guest leave the kiosk.
-3. Tap **Start the kiosk**. You should see the menu, with "What are you drinking?" or the name of the party on top.
+3. Tap **Start the kiosk**. You should see the menu, with "What are you drinking?" or the name of the party or season on top.
 4. On an iPad, press the top button (or the Home button) three times and tap **Start** to lock it to this page.
 
 Starting the kiosk signs you out on that tablet. That is meant to be: it can send orders and nothing else. The bar still has to be opened on the queue, otherwise the tablet says "The bar is closed."

@@ -1,9 +1,13 @@
-// Owner side of party menus (/api/v2/parties). Contract: InventoryAPI README, "Party menus".
+// Owner side of the seasonal and party menus (/api/v2/parties). Contract: InventoryAPI README, "Seasonal and party menus".
 import { api, CREATE_TIMEOUT_MS, photo } from './api';
-import type { PartyInfo, PartyTheme } from './types';
+import type { PartyInfo, PartyKind, PartyTheme } from './types';
 
 export interface PartySummary extends PartyInfo {
   id: string;
+  /** Switched on. A season that is on is not tonight's menu (`live`) while a party is on. */
+  on: boolean;
+  /** A party that is on and goes off by itself the morning after its last day. */
+  ends_itself: boolean;
   listed: boolean;
   drinks: number;
   updated_at: string;
@@ -24,6 +28,7 @@ export interface Party extends PartySummary {
   sections: { name: string; items: PartyDrink[] }[];
 }
 export interface PartyBody {
+  kind: PartyKind;
   name: string;
   slug?: string;
   tagline: string | null;

@@ -13,7 +13,7 @@
 // {"open":false} closes the bar; {"reset":true} restores the seed data.
 // POS v2 (tabs, rounds, items, 86, pause, stats) lives in mock/pos.mjs; its /__mock controls are documented there
 // (pos_advance, pos_ask, pos_86, pos_pause, ...). GET /__mock/pos dumps its state. Demo tabs: code PRYA, PIN 1234
-// (or header X-Tab-Key: demo-priya). Party menus live in mock/parties.mjs (seeded with a New Year's Eve menu, off).
+// (or header X-Tab-Key: demo-priya). Seasonal and party menus live in mock/parties.mjs (seeded with Winter and New Year's Eve, both off).
 // Bottles live in mock/bottles.mjs (made-up bottles and pictures; its /__mock controls are bottles_*), the shopping list in mock/shopping.mjs.
 
 import { createServer } from 'node:http';

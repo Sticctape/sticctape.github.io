@@ -92,7 +92,7 @@ onBar((bar, err) => {
   statusText.textContent = bar.open ? 'The bar is open - ordering is live' : 'The bar is closed - have a look around';
   renderPreview();
   renderSpot();
-  // A party was switched on or off, or the live one was edited, since the menu was read.
+  // Another menu was switched on, or tonight's was edited, since the menu was read.
   const loading = host.getAttribute('aria-busy') === 'true';
   if (menu && !loading && bar.party !== undefined && partyKey(menu.party) !== partyKey(bar.party)) void load(true);
 });
