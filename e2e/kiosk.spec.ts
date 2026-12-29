@@ -274,7 +274,7 @@ test('a kiosk lasts the party, and staff end it from the queue or on the tablet'
     const queue = await open('/queue/', { device: 'tablet' });
     await signIn(queue, 'staff');
     await queue.locator('[data-controls]').click();
-    await queue.getByRole('button', { name: 'Switch off' }).click();
+    await queue.locator('[data-ctl-kiosks]').getByRole('button', { name: 'Switch off' }).click(); // off-menu drinks have one too
     await queue.locator('#confirm-dialog').getByRole('button', { name: 'Switch off' }).click();
     await expect(queue.getByText('None on')).toBeVisible();
     await second.getByRole('button', { name: 'Review and send' }).tap();
