@@ -189,7 +189,7 @@ async function api(req, res, path, url) {
     return creator({ method, path: path + (url.search || ''), role, headers: req.headers, send,
       body: async () => (cb === undefined ? (cb = await readJson(req)) : cb) });
   }
-  if (bottles.open({ method, path, res, send })) return;
+  if (bottles.open({ method, path, session, res, send })) return;
   if (path === '/bottles' || path.startsWith('/bottles/')) {
     return bottles.handle({ method, path, role, session, req, body: () => readJson(req), send });
   }

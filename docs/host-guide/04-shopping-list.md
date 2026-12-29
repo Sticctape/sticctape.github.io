@@ -99,7 +99,7 @@ You need: your phone, signed in as owner, with a signal. Open: [streeter.cc/shop
 | What you bought | What happens on the Bottles page |
 |---|---|
 | A bottle you already have a record of, in any section | It is added as an unopened spare. If the old one was completely empty and there were no spares, the new one becomes the open bottle, full |
-| Something added by hand under Spirits, Liqueurs and amari, Vermouth and wine, or Bitters | A new bottle record: full, 750 ml, not on the public shelf page. More than one? The rest are spares |
+| Something added by hand under Spirits, Liqueurs and amari, Vermouth and wine, or Bitters | A new bottle record: full, 750 ml, not on the shelf page. More than one? The rest are spares |
 | Something added by hand under Fresh, Mixers and pantry, or Everything else | Nothing. It just leaves the list |
 
 ### Good to know
@@ -117,7 +117,7 @@ Open: [streeter.cc/shopping/](https://streeter.cc/shopping/)
 2. Correct **Brand**, **Name**, **Kind** and **Size in ml**. The site put the name from your list in both Brand and Name, and guessed the kind.
 3. Check **Pours as** and pick the ingredient if it is empty. Without it, drinks won't come off this bottle.
 4. Add a photo if you like.
-5. Turn on **Show it on the public shelf page**. Filling in the brand and size is not enough. Guests don't see the bottle until this switch is on.
+5. Turn on **Show it on the shelf page**. Filling in the brand and size is not enough. Guests don't see the bottle until this switch is on.
 6. Tap **Save**. You should see "Saved", and you are on the Bottles page at this bottle.
 7. Look for a box under it that says "You have a bottle of this, but Bar Assistant says ... is out." If it is there, mark the ingredient in stock in Bar Assistant, or its drinks stay out of stock. [Chapter 3](03-bottles-and-stock.md#what-the-page-asks-about-bar-assistant-stock) has the steps.
 

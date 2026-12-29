@@ -18,7 +18,7 @@ site, plus one small Worker for link previews. Every drink, tonight's menu and t
 | `/menu/` | Tonight's menu by category, with Add to round buttons for signed-in guests while the bar is open. `?m=<menu>` opens one seasonal or party menu |
 | `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
 | `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec and a "Make a batch" calculator |
-| `/shelf/` | The bottles behind the bar, with photos, grouped by spirit. Public; no prices, levels or notes |
+| `/shelf/` | The bottles behind the bar, with photos, grouped by spirit. Any signed-in person, the guest password is enough; no prices, levels or notes. The link to it only shows once signed in |
 | `/find/` | Describe a mood, get one to three recipes straight from the bar books, with book and page. Signed-in people; party guests need a tab, and share their tries until the bar has served them |
 | `/create/` | Describe a drink and the creator builds a new one on a book recipe. Signed-in people; same rule for party guests as `/find/` |
 | `/creations/` | Created drinks the owner approved. Public sees ingredient names; friends, staff and owner see the full spec |
@@ -155,7 +155,7 @@ Keep them on `/bottles/` (owner). Tap Empty, ¼, ½, ¾ or Full on a bottle; **N
 not counted, not linked, or disagree with Bar Assistant. Bar Assistant still decides what is in stock: finishing a bottle
 only asks whether to mark its ingredient out. **Recount** lists the bottles drinks came out of since you last
 checked, plus linked ones never counted, and the bar queue says which bottles are on their last pour. `/shelf/` leaves out
-finished bottles and any with "Show it on the public shelf page" off. Photos are shrunk to 1000 px in the browser before
+finished bottles and any with "Show it on the shelf page" off. Photos are shrunk to 1000 px in the browser before
 they are sent, and sit on a warm light with `mix-blend-mode: multiply`, so a white background disappears.
 
 ## Shopping list
@@ -163,7 +163,7 @@ they are sent, and sit on a warm light with `mix-blend-mode: multiply`, so a whi
 `/shopping/` (owner) is made for a phone at the store. Set **What to keep on hand** at the bottom (or on a bottle's own page) and a
 bottle goes on the list when it drops below that; the open one counts until it is down to a quarter. **Got it** adds it to the
 shelf and clears the line, and **Undo** takes that back while it is listed under **Just bought** (a day). A spirit, liqueur,
-wine or bitters we had no record of becomes a new bottle, hidden from `/shelf/` until "Show it on the public shelf page" is
+wine or bitters we had no record of becomes a new bottle, hidden from `/shelf/` until "Show it on the shelf page" is
 switched on. Best next bottle has an Add button on every suggestion.
 
 A tap sends an id that is reused when it has to be sent again (`taps` in `src/scripts/shopping.ts`), so bad store wifi can't buy

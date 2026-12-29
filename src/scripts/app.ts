@@ -17,6 +17,7 @@ function renderAccount(s: Session | null) {
   const account = $('[data-account]');
   if (signin) signin.hidden = !!s;
   if (account) account.hidden = !s;
+  for (const el of $$('[data-signed-in]')) el.hidden = !s;
   if (!s) return;
   const label = $('[data-account-label]');
   if (label) label.textContent = s.role === 'customer' ? 'Guest' : ROLE_LABEL[s.role].split(' ')[0]!;

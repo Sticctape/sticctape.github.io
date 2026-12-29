@@ -21,7 +21,7 @@ export const KINDS = [
 ] as const;
 export type BottleKind = (typeof KINDS)[number]['id'];
 
-/** What everyone may see. */
+/** What anyone signed in may see. */
 export interface ShelfBottle {
   brand: string;
   name: string;
@@ -104,7 +104,7 @@ const withPhoto = <T extends ShelfBottle>(b: T): T => ({ ...b, photo: photo(b.ph
 const path = (id: string, rest = '') => `/bottles/${encodeURIComponent(id)}${rest}`;
 const one = (p: Promise<{ bottle: Bottle }>) => p.then(r => withPhoto(r.bottle));
 
-export const getShelf = (signal?: AbortSignal) => api<{ bottles: ShelfBottle[] }>('/shelf', { signal, auth: false }).then(r => r.bottles.map(withPhoto));
+export const getShelf = (signal?: AbortSignal) => api<{ bottles: ShelfBottle[] }>('/shelf', { signal }).then(r => r.bottles.map(withPhoto));
 export const listBottles = (signal?: AbortSignal) => api<OwnerShelf>('/bottles', { signal }).then(r => ({ ...r, bottles: r.bottles.map(b => withPhoto({ ...b, pours: b.pours ?? 0 })) }));
 export const listIngredients = (signal?: AbortSignal) => api<{ ingredients: { id: number; name: string }[] }>('/bottles/ingredients', { signal }).then(r => r.ingredients);
 export const createBottle = (body: BottleBody) => one(api('/bottles', { method: 'POST', body, timeoutMs: CREATE_TIMEOUT_MS }));
