@@ -227,7 +227,8 @@ function controls() {
 
 interface Look { theme: PartyTheme; title: string; date: string; tagline: string | null; url: string }
 function look(): Look {
-  const p = menu!.party;
+  // Cards that only carry the code for "Tonight's menu" stay on the bar for longer than a season, so they don't name it.
+  const p = !source && sheet === 'qr' && menu!.party?.kind === 'season' ? null : menu!.party;
   // "Tonight's menu" can be a seasonal or party menu, but its card should still point at whatever is on.
   const url = source && p ? partyUrl(p.slug) : `${site.url}/menu/?signin`;
   return p

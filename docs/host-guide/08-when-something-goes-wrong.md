@@ -120,7 +120,7 @@ Changing the PIN does not throw the old phone out.
 | --- | --- | --- |
 | **Closed.** on the menu, or **The bar is closed** | Nobody opened the bar, or it closed itself after 4 quiet hours. | On the queue tap **Open the bar**. If it is open and the phone still says closed after a minute, check the phone's internet and reload the page. |
 | **Orders are paused.** | Somebody paused ordering. | On the queue tap **Resume ordering**. |
-| **Just a preview for now.** or **Not on tonight.** | They are looking at a party or a season that is not on. | Tap **Tonight's menu** on their phone, or [switch it on](01-set-up-a-party.md#switch-it-on). |
+| **Just a preview for now.**, **Not on tonight.** or **This party is over.** | They are looking at a party or a season that is not on. | Tap **Tonight's menu** on their phone, or [switch it on](01-set-up-a-party.md#switch-it-on). |
 | **Sign in to order** | They are not signed in. | Sign in with the guest password. |
 | **Out tonight** | The drink is on the 86 list. | Pick another, or take it off the list on the queue under **86**. |
 | A drink **just ran out or came off the menu** | It was put on the 86 list, or the menu changed. The message names the drink. | Tap **Remove it and send the rest**. |
@@ -343,7 +343,7 @@ not load tonight's menu**, tap **Try again**, then see
 | A party went off too early | It switches off from 6 AM the morning after its last day, once the bar is closed. Fix its **Last day** and tap **Switch on**. |
 | Nothing has the badge, but something should | Tap **Switch on**. |
 | The right menu has the badge, one guest sees something else | They scanned an old card, or have an old page open. Let them open `https://streeter.cc/menu/`. |
-| A guest sees **Just a preview for now.** or **Not on tonight.** | They are on a party or a season that is not on. Tap **Tonight's menu** on their phone. |
+| A guest sees **Just a preview for now.**, **Not on tonight.** or **This party is over.** | They are on a party or a season that is not on. Tap **Tonight's menu** on their phone. |
 | A guest sees **This menu isn't up** | Their QR code is for a menu that is hidden or deleted, or its link was changed. Tap **See tonight's menu**. |
 | The front page shows the old menu | Wait a minute. Both the front page and the menu page follow by themselves. If it still shows the old one, check that phone's internet and reload. |
 | The menu from Bar Assistant looks like an older version | When Bar Assistant is slow, the site uses its saved copy for about 30 seconds. Reload after a minute. Party and seasonal menus do not have this. |

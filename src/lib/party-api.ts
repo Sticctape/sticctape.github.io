@@ -40,16 +40,19 @@ export interface PartyBody {
 }
 
 const path = (id: string) => `/parties/${encodeURIComponent(id)}`;
+/** An API from before seasonal menus only knows parties, and one of them can be on. Without this its list looks empty. */
+const complete = <T extends PartySummary>(p: T): T => ({ ...p, kind: p.kind ?? 'party', on: p.on ?? p.live, ends_itself: p.ends_itself ?? false });
+const list = (r: { parties: PartySummary[] }) => r.parties.map(complete);
 const withPhotos = ({ party }: { party: Party }): Party => ({
-  ...party,
+  ...complete(party),
   sections: party.sections.map(s => ({ ...s, items: s.items.map(i => ({ ...i, thumb: photo(i.thumb) })) })),
 });
 
-export const listParties = (signal?: AbortSignal) => api<{ parties: PartySummary[] }>('/parties', { signal }).then(r => r.parties);
+export const listParties = (signal?: AbortSignal) => api<{ parties: PartySummary[] }>('/parties', { signal }).then(list);
 export const getParty = (id: string, signal?: AbortSignal) => api<{ party: Party }>(path(id), { signal }).then(withPhotos);
 export const createParty = (body: PartyBody) => api<{ party: Party }>('/parties', { method: 'POST', body, timeoutMs: CREATE_TIMEOUT_MS }).then(withPhotos);
 export const saveParty = (id: string, version: number, body: PartyBody) =>
   api<{ party: Party }>(path(id), { method: 'PATCH', body: { ...body, version } }).then(withPhotos);
 export const setPartyLive = (id: string, live: boolean) =>
-  api<{ parties: PartySummary[] }>(`${path(id)}/live`, { method: 'POST', body: { live } }).then(r => r.parties);
+  api<{ parties: PartySummary[] }>(`${path(id)}/live`, { method: 'POST', body: { live } }).then(list);
 export const deleteParty = (id: string) => api<{ ok: true }>(path(id), { method: 'DELETE' });

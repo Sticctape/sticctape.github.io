@@ -5,7 +5,7 @@ import { cartItems, onCart } from '../lib/cart';
 import { addToRound, startCustom, tweakDrink } from '../lib/cart-ui';
 import { cocktailCard, plainMenuCard, updateInRound } from '../lib/cards';
 import { $, h, skeletonCards, stateBlock } from '../lib/dom';
-import { applyTheme, partyDates, partyKey } from '../lib/party';
+import { applyTheme, partyDates, partyIsPast, partyKey } from '../lib/party';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
 import { setupSong } from '../lib/song';
@@ -51,7 +51,9 @@ function renderBanner() {
     banner.replaceChildren(h('div', { class: 'notice' },
       menu.party?.kind === 'season'
         ? h('span', {}, h('strong', {}, 'Not on tonight. '), 'Have a look around, and order from tonight\'s menu.')
-        : h('span', {}, h('strong', {}, 'Just a preview for now. '), 'You can order from this menu once the party starts.'),
+        : menu.party && partyIsPast(menu.party)
+          ? h('span', {}, h('strong', {}, 'This party is over. '), 'Have a look around, and order from tonight\'s menu.')
+          : h('span', {}, h('strong', {}, 'Just a preview for now. '), 'You can order from this menu once the party starts.'),
       h('a', { class: 'btn btn--sm', href: '/menu/' }, 'Tonight\'s menu')));
   } else if (bar && !bar.open) {
     banner.replaceChildren(h('div', { class: 'notice notice--warn' }, h('strong', {}, 'Closed. '), site.menu.closedNote));

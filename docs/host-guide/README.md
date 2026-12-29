@@ -121,7 +121,7 @@ You need the iPad and the bar staff or owner password. A line marked "owner" nee
 7. Tap **Ready** when it is made, and **Picked up** when the guest has it. Wrong button? **Undo** stays at the bottom of the screen for 10 seconds. After that, a finished drink has a **Reopen** button for 10 minutes.
 8. Out of something? Tap **86** at the top and tap the drink. It shows as "Out tonight" and nobody can order it.
 9. Too busy? Tap **Pause**, then **Pause** again in the box. The message for guests is optional. Guests then see that orders are paused. Tap **Resume** when you have caught up.
-10. Done: tap **Bar**, then **Close the bar**, and **Close the bar** again in the box. If drinks are still open, the box asks instead: **Complete all and close** counts them as served, **Cancel all and close** cancels them. A party with a date switches itself off in the morning, and your seasonal menu is back. A party without one is for the owner: **Switch off** on the **Menus** page, and **Switch off** again in the box. Last, on the iPad's queue tap **Bar**, then **Sign out**. If you skip that, anyone who picks up the iPad can work the queue until the sign-in runs out.
+10. Done: tap **Bar**, then **Close the bar**, and **Close the bar** again in the box. If drinks are still open, the box asks instead: **Complete all and close** counts them as served, **Cancel all and close** cancels them. A party with a date switches itself off the morning after its last day, and your seasonal menu is back. A party without one is for the owner: **Switch off** on the **Menus** page, and **Switch off** again in the box. Last, on the iPad's queue tap **Bar**, then **Sign out**. If you skip that, anyone who picks up the iPad can work the queue until the sign-in runs out.
 
 The long version is in [Run the night](02-run-the-night.md).
 
@@ -148,7 +148,8 @@ Step 7 matters most. Several of these pages have not been used on the live site 
 | Ticket | The card on the bar queue for one round, with a row for each drink. |
 | 86 | Bar talk for "we're out of it". An 86'd drink stays on the menu but can't be ordered. The list is cleared the next time you open the bar. |
 | Tonight's menu | What guests see and can order from right now. It is the party that is switched on. If none is, it is your seasonal menu, and without one of those the menu from Bar Assistant. |
-| Regular menu | The menu kept in Bar Assistant. |
+| Seasonal menu | A menu you build on the **Menus** page that stays on until you switch to another one. |
+| Regular menu | The menu kept in Bar Assistant. Guests see it when no party and no seasonal menu is on. |
 | Bar Assistant | The separate app at https://bar.streeter.cc that holds the recipes and what is in stock. It has its own login. The passwords of this site don't work there. A message on **Best next bottle** calls it "Salt Rim". That is the name of the program that shows its pages, so it means the same app. |
 | Spec | The full recipe: amounts, method, glass and garnish. |
 

@@ -6,7 +6,7 @@ import { expect, expectNoSidewaysScroll, signIn, test, type Page, type Stack } f
 
 interface Party { id: string; slug: string; name: string }
 interface PartyInput {
-  name: string; slug: string; tagline?: string; theme?: 'house' | 'nye' | 'tiki' | 'spooky' | 'winter';
+  name: string; slug: string; tagline?: string; kind?: 'party' | 'season'; theme?: 'house' | 'spring' | 'summer' | 'fall' | 'winter' | 'nye' | 'tiki' | 'spooky';
   starts_on?: string; ends_on?: string; listed?: boolean;
   sections?: { name: string; items: { slug: string; blurb: string | null }[] }[];
 }
@@ -417,18 +417,21 @@ test('every sheet fits its letter paper, with no blank or extra pages', async ({
   });
 });
 
-test('the other looks fit their paper too: tonight\'s menu, tiki, winter and spooky', async ({ stack, open }) => {
+test('the other looks fit their paper too: tonight\'s menu, tiki, spooky and the four seasons', async ({ stack, open }) => {
   const slugs = stack.ba.cocktails.map(c => c.slug);
   const drinks = (from: number, to: number, blurb: string | null) => slugs.slice(from, to).map(slug => ({ slug, blurb }));
   await createParty(stack, {
     name: 'Tiki Night on the Back Porch with Everyone', slug: 'tiki', theme: 'tiki', tagline: 'Shoes optional.',
     starts_on: '2027-07-03', ends_on: '2027-07-04', sections: [{ name: 'Rum', items: drinks(0, 10, null) }],
   });
-  await createParty(stack, { name: 'Winter Warmer', slug: 'winter', theme: 'winter', listed: true, sections: [{ name: 'Warm', items: drinks(0, 8, 'Warm hands.') }] });
+  for (const theme of ['spring', 'summer', 'fall', 'winter'] as const) {
+    await createParty(stack, { kind: 'season', name: `Drinks for ${theme}`, slug: theme, theme, listed: true, sections: [{ name: 'Warm', items: drinks(0, 8, 'Warm hands.') }] });
+  }
   await createParty(stack, { name: 'Fright Night', slug: 'spooky', theme: 'spooky', listed: true, sections: [{ name: 'Boo', items: drinks(3, 9, null) }] });
 
   const page = await open('/print/', { as: 'owner' });
-  for (const [look, query, count] of [['house', '', null], ['tiki', 'm=tiki&', 10], ['winter', 'm=winter&', 8], ['spooky', 'm=spooky&', 6]] as const) {
+  for (const [look, query, count] of [['house', '', null], ['tiki', 'm=tiki&', 10], ['spooky', 'm=spooky&', 6],
+    ['spring', 'm=spring&', 8], ['summer', 'm=summer&', 8], ['fall', 'm=fall&', 8], ['winter', 'm=winter&', 8]] as const) {
     await test.step(look === 'house' ? 'tonight\'s menu' : look, async () => {
       for (const [name, key] of [['menu card', 'menu'], ['table tent', 'fold'], ['QR cards', 'qr']] as const) {
         await page.goto(`/print/?${query}sheet=${key}`);
@@ -441,4 +444,22 @@ test('the other looks fit their paper too: tonight\'s menu, tiki, winter and spo
       }
     });
   }
+});
+
+test('QR cards for "Tonight\'s menu" can stay on the bar all year: they never carry the season\'s name', async ({ stack, open }) => {
+  const winter = await createParty(stack, { kind: 'season', name: 'Winter', slug: 'winter', theme: 'winter', sections: [{ name: 'Warm', items: [{ slug: 'final-ward', blurb: null }] }] });
+  expect((await stack.api(`/parties/${winter.id}/live`, { method: 'POST', as: 'owner', body: { live: true } })).status).toBe(200);
+  const titles = (page: Page) => sheet(page).locator('.pk-title');
+
+  const page = await open('/print/?sheet=qr', { as: 'owner' });
+  await expect(titles(page)).toHaveText(Array(4).fill("Tonight's menu"));
+  await expect(sheet(page)).toHaveClass(/\bpk-house\b/);
+  await expectQrCode(page, 'https://streeter.cc/menu/?signin', 4);
+  await pickSheet(page, 'Menu card'); // this one lists the drinks, so it is Winter's
+  await expect(titles(page)).toHaveText('Winter');
+  await expect(sheet(page)).toHaveClass(/\bpk-winter\b/);
+
+  await page.goto('/print/?m=winter&sheet=qr'); // and so are the cards for Winter's own code
+  await expect(titles(page)).toHaveText(Array(4).fill('Winter'));
+  await expectQrCode(page, 'https://streeter.cc/menu/?m=winter&signin', 4);
 });

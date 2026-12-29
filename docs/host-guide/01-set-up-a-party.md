@@ -1,10 +1,10 @@
 # 1. Set up a party
 
 A party is a menu you build ahead of time, with its own name, look and QR code. You switch it on for the night, and
-guests see and order from it instead of the regular menu. When it is over, the regular menu comes back.
+guests see and order from it instead of your usual menu. When it is over, your usual menu comes back.
 
-The regular menu is your seasonal menu, if one is on. If none is, it is the menu from Bar Assistant. You build seasonal menus
-on the same page and in the same way. What is different about them is under [Seasonal menus](#seasonal-menus).
+Your usual menu is the seasonal menu that is on. If none is, it is the regular menu from Bar Assistant. You build seasonal
+menus on the same page and in the same way. What is different about them is under [Seasonal menus](#seasonal-menus).
 
 This chapter goes from nothing to a live party menu. The running example is a New Year's Eve party.
 
@@ -18,7 +18,7 @@ In this chapter:
 - [Switch it off](#switch-it-off)
 - [Delete a party](#delete-a-party)
 - [Seasonal menus](#seasonal-menus)
-- [What guests see, and what happens to the regular menu](#what-guests-see-and-what-happens-to-the-regular-menu)
+- [What guests see, and what happens to your usual menu](#what-guests-see-and-what-happens-to-your-usual-menu)
 - [Day before checklist](#day-before-checklist)
 
 ## Build the menu
@@ -44,8 +44,9 @@ In this chapter:
 6. **Tagline**: one line under the name, for example `One more round before midnight`. You can leave it empty.
 7. **Date**: pick 2026-12-31. The party switches itself off the morning after its last day, so get this one right. See
    [Switch it off](#switch-it-off).
-8. **Last day (optional)**: leave it empty, or pick 2027-01-01 if you want the menu to say it runs past midnight. With
-   one day guests see **Thursday, December 31**. With both they see **Dec 31 - Jan 1**.
+8. **Last day (optional)**: leave it empty for one night. Everything until 6 AM still counts as that night, so a party that
+   runs past midnight does not need a second day. Guests see **Thursday, December 31**. If you pick 2027-01-01, they see
+   **Dec 31 - Jan 1**, and the party's menu also stays up for the whole of January 1.
 9. **Look**: tap one of **House**, **Spring**, **Summer**, **Fall**, **Winter**, **New Year's Eve**, **Tiki** or
    **Halloween**. For the example, tap **New Year's Eve**.
 10. **Let guests preview it before it is on**: leave this off for now. [Preview it](#preview-it) explains what it does.
@@ -141,7 +142,7 @@ browser window. Close the **Sign in** box there, or use the guest password. Whil
 - While the party is hidden, anyone who scans the code sees **This menu isn't up**. The **QR code** box warns you
   about that. It starts working the moment you switch the party on or allow previews.
 - Do not change the **Link** after you print. The page warns you: **Changing this breaks QR codes you already printed.**
-- The code for the regular menu is a different one: `https://streeter.cc/menu/?signin`. That one always opens whatever is
+- The code for tonight's menu is a different one: `https://streeter.cc/menu/?signin`. That one always opens whatever is
   on tonight, party or not.
 
 ## Switch it on
@@ -184,7 +185,7 @@ off first.**
 ## Switch it off
 
 A party with a date does this by itself. From 6 AM the morning after its last day it goes off as soon as the bar is closed,
-and your regular menu is back. For the example that is January 1, or January 2 if you filled in 2027-01-01 as the last day.
+and your usual menu is back. For the example that is January 1, or January 2 if you filled in 2027-01-01 as the last day.
 The list says so while the party is on: **Switches itself off on Jan 1 after 6 AM, once the bar is closed.**
 
 To do it yourself, at the end of the night for example:
@@ -200,7 +201,7 @@ To do it yourself, at the end of the night for example:
 
 ### Good to know
 
-- These parties stay on until you switch them off: one without a date, and one you switched on after its date had passed. If
+- Two kinds of parties stay on until you switch them off: one without a date, and one you switched on after its date had passed. If
   the date has passed, the list says **The date has passed, but this is still tonight's menu. Switch it off when you're
   done.**
 - While the bar is open, a party never goes off by itself, however late it gets. If nobody closes the bar, it closes itself
@@ -251,28 +252,28 @@ gets the badge **On after the party**.
 - The line at the top of the page says what is on, for example **Tonight's menu: New Year's Eve. Winter is back after it.**
 - Seasons never switch by themselves. You pick the day.
 - If you switch the season off without switching another one on, guests see the menu from Bar Assistant.
-- For QR cards that stay out all year, print the ones for **Tonight's menu**. Their code opens whatever is on. See
-  [chapter 6](06-print-the-pack.md#which-menu-does-the-code-open).
+- For QR cards that stay out all year, print the ones for **Tonight's menu**. Their code opens whatever is on, and they don't
+  carry the season's name. See [chapter 6](06-print-the-pack.md#which-menu-does-the-code-open).
 - To turn a party into a seasonal menu, or the other way around, open it, change **What is it for?** and tap **Save**. It has
   to be off for that. Its link and QR code stay the same.
 - Menus made before seasonal menus existed are parties.
 
-## What guests see, and what happens to the regular menu
+## What guests see, and what happens to your usual menu
 
 | When | Someone scans the party's QR code | Someone opens the menu page without the code |
 | --- | --- | --- |
-| The party is **Hidden** | **This menu isn't up**, with a button **See tonight's menu** | The regular menu |
-| **Guests can preview** | The party menu, to read only, with **Just a preview for now.** at the top | The regular menu |
+| The party is **Hidden** | **This menu isn't up**, with a button **See tonight's menu** | Your usual menu |
+| **Guests can preview** | The party menu, to read only, with **Just a preview for now.** at the top | Your usual menu |
 | **Tonight's menu**, bar closed | The party menu with **Closed.** at the top. No order buttons. | The same |
 | **Tonight's menu**, bar open | The party menu. After signing in they get **Add to round** on every drink, and **Request a custom drink** at the bottom. | The same |
-| Switched off again | Same as **Hidden** or **Guests can preview**, whichever you had set | The regular menu |
+| Switched off again | Same as **Hidden** or **Guests can preview**, whichever you had set. If its date has passed, the top says **This party is over.** | Your usual menu |
 
 A seasonal menu's own QR code works the same way, with one other text: on a night when that season is not on, guests who may
 look at it see **Not on tonight. Have a look around, and order from tonight's menu.**
 
-What happens to the regular menu:
+What happens to your usual menu:
 
-- It is not changed and not deleted. A seasonal menu waits on the **Menus** page while the party is on, the other one waits
+- It is not changed and not deleted. A seasonal menu waits on the **Menus** page while the party is on, the regular one waits
   in Bar Assistant.
 - While a party is on, guests can only order drinks from the party menu, plus custom requests. Someone who still has a
   regular drink in their round gets a message that it **just ran out or came off the menu**, with a button to
@@ -354,8 +355,8 @@ and the guest password.
 
 ### The day after
 
-29. If you gave the party a date and closed the bar, there is nothing to do: it switches itself off in the morning. Open
-    `https://streeter.cc/menu/` later that day to see that your regular menu is back.
+29. If you gave the party a date and closed the bar, there is nothing to do: it switches itself off the morning after its last
+    day. Open `https://streeter.cc/menu/` after that to see that your usual menu is back.
 
 ## Not tried yet
 

@@ -88,7 +88,9 @@ route `streeter.cc/api/v2/*`, so both live on one domain.
 3. `npm install`, then `npm run deploy` (builds, then uploads `dist/` and the small Worker). The `routes` block in
    `wrangler.toml` puts it live on `streeter.cc` right away. The domain moved here from GitHub Pages on 2026-12-19.
 4. Check home, menu, library, a cocktail, sign in, the queue. `npm run smoke` checks the live link previews. It only reads.
-5. Rollback: `npx wrangler rollback` goes back to an earlier version of this Worker. Taking the route out no longer brings
+5. Rollback: `npx wrangler rollback` goes back to an earlier version of this Worker. If the API has to go back too, do the site
+   first and then the API: a version from before seasonal menus does not know them. That older site can't print a menu that has
+   the spring, summer or fall look, so give such a menu another look first. Taking the route out no longer brings
    the old site back: `main` holds the new one, and GitHub Pages only serves the `pages-redirect` branch, a page that
    sends people to streeter.cc. Nobody has tried a rollback of this Worker for real.
 

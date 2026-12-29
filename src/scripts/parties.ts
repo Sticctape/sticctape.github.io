@@ -46,6 +46,12 @@ interface Draft {
   sections: DraftSection[];
 }
 
+/** Building a new one: what it is called, and its address on this page. */
+const NEW: Record<PartyKind, { title: string; hash: string }> = {
+  season: { title: 'New seasonal menu', hash: 'new-season' },
+  party: { title: 'New party', hash: 'new' },
+};
+
 let draft: Draft | null = null;
 let dirty = false;
 let ctl: AbortController | null = null;
@@ -58,6 +64,8 @@ function go(hash: string) {
 }
 
 let shown = '';
+/** What the list on the page shows. Null while something else is on the page. */
+let onPage: PartySummary[] | null = null;
 async function route() {
   const to = location.hash.slice(1);
   if (dirty && to !== shown) {
@@ -70,6 +78,7 @@ async function route() {
   shown = to;
   setDirty(false);
   draft = null;
+  onPage = null;
   head.hidden = !!to;
   ctl?.abort();
   ctl = new AbortController();
@@ -78,8 +87,8 @@ async function route() {
     host.replaceChildren(stateBlock('empty', 'Owner only', 'Sign in with the owner password.', { label: 'Sign in', onClick: () => openSignIn() }));
     return;
   }
-  if (to === 'new' || to === 'new-season') {
-    openEditor(null, to === 'new' ? 'party' : 'season');
+  if (to === NEW.party.hash || to === NEW.season.hash) {
+    openEditor(null, to === NEW.party.hash ? 'party' : 'season');
     return;
   }
   host.replaceChildren(stateBlock('loading', 'Loading...'));
@@ -131,21 +140,31 @@ function endNote(p: PartySummary) {
 }
 
 function renderList(all: PartySummary[]) {
+  onPage = all;
   const party = partyOn(all);
   const season = seasonOn(all);
   host.replaceChildren(
     h('p', { class: 'pm-now', 'data-pm-now': true }, 'Tonight\'s menu: ', h('strong', {}, (party ?? season)?.name ?? REGULAR), '.',
       party ? ` ${season?.name ?? REGULAR} is back after it.` : ''),
-    group('season', all, 'Seasonal menus', 'New seasonal menu', 'No seasonal menus yet', `Build one for each season and switch between them. Until one is on, guests see ${REGULAR}.`),
-    group('party', all, 'Parties', 'New party', 'No parties yet', 'Pick a look, add drinks from the library, and switch it on when the doors open.'));
+    group('season', all, 'Seasonal menus', 'No seasonal menus yet', `Build one for each season and switch between them. Until one is on, guests see ${REGULAR}.`),
+    group('party', all, 'Parties', 'No parties yet', 'Pick a look, add drinks from the library, and switch it on when the doors open.'));
 }
 
-function group(kind: PartyKind, all: PartySummary[], title: string, add: string, none: string, hint: string) {
+/** A party ends by itself, and menus are switched from other devices. So look again when somebody comes back to the page. */
+async function refreshList() {
+  const before = onPage;
+  if (document.hidden || !before || !isOwner() || $('dialog[open]')) return;
+  const all = await listParties().catch(() => null);
+  // Not over a newer list, or under an open box.
+  if (all && onPage === before && !$('dialog[open]') && JSON.stringify(all) !== JSON.stringify(before)) renderList(all);
+}
+
+function group(kind: PartyKind, all: PartySummary[], title: string, none: string, hint: string) {
   const rows = all.filter(p => p.kind === kind);
   return h('section', { class: 'pm-group', 'aria-labelledby': `pm-${kind}-title` },
     h('div', { class: 'pm-group__head' },
       h('h2', { id: `pm-${kind}-title` }, title),
-      h('button', { class: 'btn btn--sm btn--primary', type: 'button', onclick: on(() => go(kind === 'season' ? 'new-season' : 'new')) }, add)),
+      h('button', { class: 'btn btn--sm btn--primary', type: 'button', onclick: on(() => go(NEW[kind].hash)) }, NEW[kind].title)),
     rows.length ? h('ul', { class: 'pm-list' }, ...rows.map(row)) : h('p', { class: 'pm-none' }, h('strong', {}, `${none}. `), hint));
 }
 
@@ -161,40 +180,45 @@ function row(p: PartySummary) {
       h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => showQr(p)) }, 'QR code'),
       h('a', { class: 'btn btn--sm', href: `/menu/?m=${encodeURIComponent(p.slug)}` }, 'Preview'),
       h('a', { class: 'btn btn--sm', href: `/print/?m=${encodeURIComponent(p.slug)}` }, 'Print'),
-      liveButton(p, 'btn--sm', renderList)),
+      liveButton(p)),
   );
 }
 
-function liveButton(p: PartySummary, cls: string, done: (parties: PartySummary[]) => void) {
+function liveButton(p: PartySummary) {
   const b: HTMLButtonElement = h('button', {
-    class: `btn ${cls}${p.on ? '' : ' btn--primary'}`, type: 'button', disabled: !p.on && !p.drinks,
+    class: `btn btn--sm${p.on ? '' : ' btn--primary'}`, type: 'button', disabled: !p.on && !p.drinks, 'data-live': p.id,
     onclick: on(async () => {
       b.disabled = true;
       const parties = await switchLive(p).catch(err => { toast(staffError(err), 'error'); return null; });
       b.disabled = false;
-      if (parties) done(parties);
+      if (!parties) return;
+      renderList(parties);
+      $(`[data-live="${CSS.escape(p.id)}"]`, host)?.focus(); // the button that was tapped is gone
     }),
   }, p.on ? 'Switch off' : 'Switch on');
   return b;
 }
 
-/** Asks first, naming what changes for guests. Resolves to the new list, or null if called off. */
+/** Asks first, naming what changes for guests. Resolves to the list as it is then, or null if called off. */
 async function switchLive(p: PartySummary): Promise<PartySummary[] | null> {
+  const [menu, before] = await Promise.all([p.on ? null : getParty(p.id), listParties()]);
+  if (before.find(x => x.id === p.id)?.on !== p.on) { // done already, from another device or by itself
+    toast(`${p.name} is already ${p.on ? 'off' : 'on'}.`);
+    return before;
+  }
   const covered = (all: PartySummary[]) => (p.kind === 'season' ? partyOn(all) : undefined); // the party on top of this season
   const back = (all: PartySummary[]) => (p.kind === 'party' && seasonOn(all)?.name) || REGULAR; // what is on once this is off
-  if (p.on) {
-    const all = await listParties();
-    const party = covered(all);
+  if (!menu) {
+    const party = covered(before);
     const body = party ? `${party.name} stays on. ${REGULAR} comes after it instead of ${p.name}.`
-      : `${back(all)} takes over from ${p.name}. Drinks already ordered stay in the queue.`;
+      : `${back(before)} takes over from ${p.name}. Drinks already ordered stay in the queue.`;
     if (!await confirmAction({ title: 'Switch it off?', body, ok: 'Switch off' })) return null;
   } else {
-    const [menu, all] = await Promise.all([getParty(p.id), listParties()]);
     const drinks = menu.sections.flatMap(s => s.items);
     const out = drinks.filter(i => i.in_stock === false).map(i => i.name);
     const gone = drinks.filter(i => i.missing).map(i => i.name);
-    const party = covered(all);
-    const other = all.find(x => x.on && x.kind === p.kind && x.id !== p.id);
+    const party = covered(before);
+    const other = before.find(x => x.on && x.kind === p.kind && x.id !== p.id);
     const body = [
       party ? `${party.name} is on, so guests see ${p.name} once that's over.`
         : p.kind === 'season' ? `Guests see and order from ${p.name} until you switch to another menu.`
@@ -202,7 +226,7 @@ async function switchLive(p: PartySummary): Promise<PartySummary[] | null> {
       p.kind === 'party' && partyEnd(menu) ? partyIsPast(menu) ? 'Its date has passed, so it won\'t switch itself off.'
         : `If you forget, it switches itself off on ${endDay(menu)} after 6 AM, once the bar is closed.` : '',
       other ? `It replaces ${other.name}.` : '',
-      p.kind === 'party' && seasonOn(all) ? `${seasonOn(all)!.name} is back after it.` : '',
+      p.kind === 'party' ? `${back(before)} is back after it.` : '',
       out.length ? `Not in stock according to Bar Assistant: ${out.join(', ')}.` : '',
       gone.length ? `No longer in the library, so guests won't see: ${gone.join(', ')}.` : '',
       menu.stock_checked ? '' : 'Bar Assistant can\'t be reached, so stock was not checked.',
@@ -211,7 +235,7 @@ async function switchLive(p: PartySummary): Promise<PartySummary[] | null> {
   }
   const all = await setPartyLive(p.id, !p.on);
   const party = covered(all);
-  toast(p.on ? party ? `${p.name} is off.` : `${p.name} is off. ${back(all)} is back.`
+  toast(p.on ? party ? `${p.name} is off.` : `${p.name} is off. ${all.find(x => x.live)?.name ?? REGULAR} is back.`
     : party ? `${p.name} is on after ${party.name}.` : `${p.name} is tonight's menu.`, 'success');
   return all;
 }
@@ -288,11 +312,21 @@ function renderEditor() {
   listed.checked = d.listed;
   const dates = h('div', { class: 'pm-dates' },
     field('pm-from', 'Date', date(d.starts_on, v => { d.starts_on = v; }), 'The menu switches itself off the morning after the last day.'),
-    field('pm-to', 'Last day (optional)', date(d.ends_on, v => { d.ends_on = v; })));
+    field('pm-to', 'Last day (optional)', date(d.ends_on, v => { d.ends_on = v; }), 'Leave it empty for one night, also if that runs past midnight.'));
   const showDates = () => { dates.hidden = d.kind === 'season'; };
   showDates();
+  const title = h('h1', { class: 'pm-edit__title' }, p?.name ?? NEW[d.kind].title);
+  const setKind = (id: PartyKind) => {
+    d.kind = id;
+    showDates();
+    setDirty(true);
+    if (p) return;
+    title.textContent = NEW[id].title;
+    shown = NEW[id].hash; // so that a reload starts with the same choice
+    history.replaceState(null, '', `#${shown}`);
+  };
   const kind = (id: PartyKind, label: string, what: string) => {
-    const r: HTMLInputElement = h('input', { type: 'radio', name: 'kind', value: id, class: 'visually-hidden', disabled: !!p?.on, onchange: on(() => { d.kind = id; showDates(); setDirty(true); }) });
+    const r: HTMLInputElement = h('input', { type: 'radio', name: 'kind', value: id, class: 'visually-hidden', disabled: !!p?.on, onchange: on(() => setKind(id)) });
     r.checked = d.kind === id;
     return h('label', { class: 'pm-kind' }, r, h('strong', {}, label), h('span', {}, what));
   };
@@ -300,7 +334,7 @@ function renderEditor() {
   host.replaceChildren(h('form', { class: 'pm-edit', novalidate: true, onsubmit: ((e: Event) => { e.preventDefault(); void save(); }) as EventListener },
     h('div', { class: 'pm-edit__top' },
       h('a', { class: 'btn btn--ghost btn--sm', href: '#' }, 'All menus'),
-      h('h1', { class: 'pm-edit__title' }, p ? p.name : d.kind === 'season' ? 'New seasonal menu' : 'New party'),
+      title,
       p ? badge(p) : null,
       p ? h('div', { class: 'pm-edit__actions' },
         h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => showQr(p)) }, 'QR code'),
@@ -498,7 +532,10 @@ async function toggleFromEditor() {
   const btn = $<HTMLButtonElement>('[data-live-btn]', host);
   if (btn) btn.disabled = true;
   try {
-    if (await switchLive(p)) openEditor(await getParty(p.id));
+    if (await switchLive(p)) {
+      openEditor(await getParty(p.id));
+      $('[data-live-btn]', host)?.focus();
+    }
   } catch (err) {
     toast(staffError(err), 'error');
   } finally {
@@ -614,5 +651,6 @@ setupDialog(picker);
 
 window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 window.addEventListener('hashchange', () => void route());
+document.addEventListener('visibilitychange', () => void refreshList());
 guardForm(host, () => dirty, () => { dirty = false; void route(); });
 void route();

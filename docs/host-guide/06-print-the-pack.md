@@ -115,7 +115,7 @@ Then print as many as you need.
 
 | You picked in the **Menu** box | The code opens | Reuse the cards? |
 |---|---|---|
-| **Tonight's menu** | Whatever menu is on when somebody scans it | Yes, for any night. If a party or a seasonal menu is on while you print, the card carries its name and look, though. |
+| **Tonight's menu** | Whatever menu is on when somebody scans it | Yes, for any night. If a party is on while you print, the QR cards carry its name and look, though. With a seasonal menu on they stay neutral, so they can lie on the bar all year. The menu card and the table tent list the drinks, so they always carry the name of the menu that is on. |
 | A party or a season by name | That one menu | Only for that menu |
 
 A menu that is hidden shows nothing to guests until you switch it on or let them preview it. On the table tent and the QR cards, the owner sees this above **Print**: "This menu is hidden, so the code opens nothing until you switch it on or let guests preview it." The paper is fine. The codes start working when you switch the menu on. When a hidden one goes off again, they go back to "This menu isn't up".

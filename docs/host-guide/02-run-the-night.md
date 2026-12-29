@@ -450,7 +450,7 @@ there.
 
    Choose with care. Once the bar is closed, no drink of that night can be undone or reopened.
 5. You should see **The bar is closed.**
-6. If a party menu is on, you can leave it: a party with a date switches itself off in the morning. To do it now, or for a
+6. If a party menu is on, you can leave it: a party with a date switches itself off the morning after its last day. To do it now, or for a
    party without a date, you need the owner password: [chapter 1](01-set-up-a-party.md#switch-it-off).
 
 If you open the bar again later the same night, that counts as a new night. The 86 list starts empty.

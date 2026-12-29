@@ -159,6 +159,7 @@ test('nobody switched the party off: the morning after, once the bar is closed, 
   await switchMenu(stack, nye, true);
   const phone = await open('/menu/', { as: 'customer', device: 'phone' });
   const ipad = await open('/queue/', { as: 'staff', device: 'tablet' });
+  const pocket = await open('/parties/', { as: 'owner', device: 'phone' }); // the owner's, with the list still open
   await expect(title(phone)).toHaveText("New Year's Eve");
 
   // The party was last week: switched on in the afternoon, and never off.
@@ -182,6 +183,42 @@ test('nobody switched the party off: the morning after, once the bar is closed, 
     const list = await stack.api<{ parties: Menu[] }>('/parties', { as: 'owner' });
     expect(list.body.parties.map(m => [m.slug, m.on, m.live])).toEqual([['winter', true, true], ['nye-2026', false, false]]);
   });
+
+  await test.step('the list on the owner\'s phone says so too, without a reload', async () => {
+    await expect(badge(pocket, "New Year's Eve")).toHaveText("Tonight's menu");
+    await unlockPhone(pocket);
+    await expect(now(pocket)).toHaveText("Tonight's menu: Winter.");
+    await expect(badge(pocket, "New Year's Eve")).toHaveText('Hidden');
+  });
+});
+
+test('two devices: a switch that was already flipped is not flipped again, and says so', async ({ stack, open }) => {
+  const [winter, spring] = [await make(stack, WINTER), await make(stack, SPRING)];
+  await switchMenu(stack, winter, true);
+  const owner = await open('/parties/', { as: 'owner' });
+  await expect(badge(owner, 'Winter')).toHaveText("Tonight's menu");
+  await switchMenu(stack, spring, true); // on the phone, and that switches Winter off
+  await row(owner, 'Winter').getByRole('button', { name: 'Switch off' }).click();
+  await expect(owner.getByText('Winter is already off.')).toBeVisible();
+  await expect(owner.locator('#confirm-dialog')).toBeHidden();
+  await expect(now(owner)).toHaveText("Tonight's menu: Spring.");
+  await expect(row(owner, 'Winter').getByRole('button', { name: 'Switch on' })).toBeFocused(); // still there for the keyboard
+});
+
+test('a new menu can still change its mind about what it is for, and a party that is over says so', async ({ stack, open }) => {
+  const owner = await open('/parties/#new', { as: 'owner' });
+  const heading = owner.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('New party');
+  await owner.locator('.pm-kind', { hasText: 'A season' }).click();
+  await expect(heading).toHaveText('New seasonal menu');
+  await expect(owner).toHaveURL(/#new-season$/);
+  await owner.locator('.pm-kind', { hasText: 'A party' }).click();
+  await expect(heading).toHaveText('New party');
+  await expect(owner.locator('#pm-from')).toBeVisible();
+
+  await make(stack, { ...NYE, slug: 'last-year', starts_on: '2025-12-31', listed: true });
+  const card = await open('/menu/?m=last-year&signin', { as: 'customer', device: 'phone' });
+  await expect(card.locator('[data-menu-banner]')).toContainText('This party is over.');
 });
 
 test('a menu built as a party can become a seasonal one, but not while it is on', async ({ stack, open }) => {
