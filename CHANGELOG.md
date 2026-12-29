@@ -26,7 +26,12 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 - **A party with a date switches itself off** the morning after its last day, once the bar is closed. The page says when. Needs: InventoryAPI, with D1 migration 0017.
 - QR cards for "Tonight's menu" leave out the name and look of the season, so they can stay on the bar all year.
 - A party's own link says "This party is over." once its date has passed.
-- **The third part of My tab is now called "Tab Options" instead of "Tab".** It is where a guest changes the name on their tab, sets a PIN and finds the receipts. The iPhone alert tip uses the new name too.
+
+## 2026-12-29
+
+### Changed
+
+- **The third part of My tab is now called "Tab Options" instead of "Tab".** It is where a guest changes the name on their tab, sets a PIN and finds the receipts. The iPhone alert tip uses the new name too. ([#35](https://github.com/Sticctape/sticctape.github.io/pull/35))
 
 ## 2026-12-28, after the release
 
