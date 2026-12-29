@@ -15,22 +15,21 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-### Added
-
-- **Seasonal menus.** Party menus is now called "Menus" and has two lists. A seasonal menu stays on until the owner switches to another one. A party goes on top of it, and the season is back when the party is over. The page keeps its address, and so do all menus and their QR codes. Needs: InventoryAPI, with D1 migration 0017.
-- **Looks for spring, summer and fall,** on the menu and on paper. Winter was already there.
-- The Menus page looks again when you come back to it, so it shows a party that ended by itself or a switch from another device.
-
-### Changed
-
-- **A party with a date switches itself off** the morning after its last day, once the bar is closed. The page says when. Needs: InventoryAPI, with D1 migration 0017.
-- QR cards for "Tonight's menu" leave out the name and look of the season, so they can stay on the bar all year.
-- A party's own link says "This party is over." once its date has passed.
+Empty. Everything merged so far is live.
 
 ## 2026-12-29
 
+### Added
+
+- **Seasonal menus.** Party menus is now called "Menus" and has two lists. A seasonal menu stays on until the owner switches to another one. A party goes on top of it, and the season is back when the party is over. The page keeps its address, and so do all menus and their QR codes. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37)) Needs: [InventoryAPI 33](https://github.com/Sticctape/InventoryAPI/pull/33), with D1 migration 0017.
+- **Looks for spring, summer and fall,** on the menu and on paper. Winter was already there. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37))
+- The Menus page looks again when you come back to it, so it shows a party that ended by itself or a switch from another device. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37))
+
 ### Changed
 
+- **A party with a date switches itself off** the morning after its last day, once the bar is closed. The page says when. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37)) Needs: [InventoryAPI 33](https://github.com/Sticctape/InventoryAPI/pull/33), with D1 migration 0017.
+- QR cards for "Tonight's menu" leave out the name and look of the season, so they can stay on the bar all year. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37))
+- A party's own link says "This party is over." once its date has passed. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37))
 - **The third part of My tab is now called "Tab Options" instead of "Tab".** It is where a guest changes the name on their tab, sets a PIN and finds the receipts. The iPhone alert tip uses the new name too. ([#35](https://github.com/Sticctape/sticctape.github.io/pull/35))
 
 ## 2026-12-28, after the release
