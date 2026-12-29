@@ -41,13 +41,19 @@ export function partyDates(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>): string 
 }
 
 /** When the last night of a party is over: 6 am the morning after, like nightLabel. Null without a date. */
-export function partyEnd(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>): Date | null {
+export function partyEnd(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>, hour = 6): Date | null {
   const last = p.ends_on ?? p.starts_on;
   if (!last) return null;
   const end = day(last);
   end.setDate(end.getDate() + 1);
-  end.setHours(6);
+  end.setHours(hour);
   return end;
+}
+
+/** For a party that is not on: switched off after midnight it is over, and not still to come. */
+export function partyIsOver(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>, now = new Date()): boolean {
+  const midnight = partyEnd(p, 0);
+  return !!midnight && now >= midnight;
 }
 
 export function partyIsPast(p: Pick<PartyInfo, 'starts_on' | 'ends_on'>, now = new Date()): boolean {

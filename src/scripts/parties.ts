@@ -156,7 +156,11 @@ async function refreshList() {
   if (document.hidden || !before || !isOwner() || $('dialog[open]')) return;
   const all = await listParties().catch(() => null);
   // Not over a newer list, or under an open box.
-  if (all && onPage === before && !$('dialog[open]') && JSON.stringify(all) !== JSON.stringify(before)) renderList(all);
+  if (all && onPage === before && !$('dialog[open]') && JSON.stringify(all) !== JSON.stringify(before)) {
+    const used = document.activeElement?.getAttribute('data-live');
+    renderList(all);
+    if (used) focusSwitch(used);
+  }
 }
 
 function group(kind: PartyKind, all: PartySummary[], title: string, none: string, hint: string) {
@@ -188,16 +192,20 @@ function liveButton(p: PartySummary) {
   const b: HTMLButtonElement = h('button', {
     class: `btn btn--sm${p.on ? '' : ' btn--primary'}`, type: 'button', disabled: !p.on && !p.drinks, 'data-live': p.id,
     onclick: on(async () => {
+      const page = ctl;
       b.disabled = true;
       const parties = await switchLive(p).catch(err => { toast(staffError(err), 'error'); return null; });
       b.disabled = false;
-      if (!parties) return;
-      renderList(parties);
-      $(`[data-live="${CSS.escape(p.id)}"]`, host)?.focus(); // the button that was tapped is gone
+      if (page !== ctl) return void refreshList(); // the owner went on to something else while the bar answered
+      if (parties) renderList(parties);
+      focusSwitch(p.id);
     }),
   }, p.on ? 'Switch off' : 'Switch on');
   return b;
 }
+
+/** For the keyboard: a redraw takes the button that was used away, and the box that asks can't give focus back to a grey one. */
+const focusSwitch = (id: string) => $(`[data-live="${CSS.escape(id)}"]`, host)?.focus();
 
 /** Asks first, naming what changes for guests. Resolves to the list as it is then, or null if called off. */
 async function switchLive(p: PartySummary): Promise<PartySummary[] | null> {
@@ -268,6 +276,7 @@ const slugify = (name: string) => name.normalize('NFKD').replace(/[\u0300-\u036f
   .replace(/[^a-z0-9]+/g, '-').slice(0, SLUG_MAX).replace(/^-+|-+$/g, '');
 
 function openEditor(p: Party | null, kind: PartyKind = 'party') {
+  onPage = null;
   draft = {
     saved: p,
     kind: p?.kind ?? kind,
@@ -523,6 +532,7 @@ async function save(): Promise<Party | null> {
 }
 
 async function toggleFromEditor() {
+  const page = ctl;
   let p = draft?.saved;
   if (!p) return;
   if (dirty) {
@@ -532,15 +542,15 @@ async function toggleFromEditor() {
   const btn = $<HTMLButtonElement>('[data-live-btn]', host);
   if (btn) btn.disabled = true;
   try {
-    if (await switchLive(p)) {
-      openEditor(await getParty(p.id));
-      $('[data-live-btn]', host)?.focus();
-    }
+    const saved = await switchLive(p) && await getParty(p.id);
+    if (page !== ctl) return void refreshList(); // the owner went on to something else while the bar answered
+    if (saved) openEditor(saved);
   } catch (err) {
     toast(staffError(err), 'error');
   } finally {
     if (btn) btn.disabled = false;
   }
+  $('[data-live-btn]', host)?.focus();
 }
 
 async function remove() {

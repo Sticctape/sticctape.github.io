@@ -340,7 +340,7 @@ not load tonight's menu**, tap **Try again**, then see
 | The wrong party has the badge | Tap **Switch on** on the right one. The other goes off by itself. |
 | The wrong season has the badge | The same. If a party has the badge, the season you switch on comes after it. |
 | An old party has the badge | Tap **Switch off**. A party goes off by itself only if it has a date, and only once the bar is closed. |
-| A party went off too early | It switches off from 6 AM the morning after its last day, once the bar is closed. Fix its **Last day** and tap **Switch on**. |
+| A party went off too early | It switches off from 6 AM the morning after its last day, once the bar is closed. Open it, fix **Date** or **Last day (optional)**, and tap **Switch on**. |
 | Nothing has the badge, but something should | Tap **Switch on**. |
 | The right menu has the badge, one guest sees something else | They scanned an old card, or have an old page open. Let them open `https://streeter.cc/menu/`. |
 | A guest sees **Just a preview for now.**, **Not on tonight.** or **This party is over.** | They are on a party or a season that is not on. Tap **Tonight's menu** on their phone. |

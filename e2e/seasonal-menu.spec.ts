@@ -205,6 +205,52 @@ test('two devices: a switch that was already flipped is not flipped again, and s
   await expect(row(owner, 'Winter').getByRole('button', { name: 'Switch on' })).toBeFocused(); // still there for the keyboard
 });
 
+test('a slow answer to a switch never takes the page away from what the owner went on to do', async ({ stack, open }) => {
+  const winter = await make(stack, WINTER);
+  const owner = await open('/parties/', { as: 'owner' });
+  let answer = () => {};
+  await owner.route('**/parties/*/live', async r => {
+    await new Promise<void>(go => { answer = go; });
+    await r.continue();
+  });
+  const done = () => owner.waitForResponse(r => r.url().endsWith('/live'));
+
+  await test.step('called off: the keyboard is still where it was', async () => {
+    const button = row(owner, 'Winter').getByRole('button', { name: 'Switch on' });
+    await button.press('Enter');
+    await expect(owner.locator('#confirm-dialog')).toBeVisible();
+    await owner.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+  });
+
+  await test.step('from the list on to a new party', async () => {
+    const asked = owner.waitForRequest('**/parties/*/live');
+    await flip(owner, 'Winter', 'Switch on');
+    await asked;
+    await owner.getByRole('button', { name: 'New party' }).click();
+    await owner.locator('#pm-name').fill('Birthday');
+    const answered = done();
+    answer();
+    await answered;
+    await expect(owner.getByText('Winter is tonight\'s menu.')).toBeVisible();
+    await expect(owner.locator('#pm-name')).toHaveValue('Birthday');
+  });
+
+  await test.step('from the editor back to the list', async () => {
+    await owner.goto('/parties/');
+    await owner.goto(`/parties/#${winter.id}`);
+    const asked = owner.waitForRequest('**/parties/*/live');
+    await owner.locator('[data-live-btn]').click();
+    await owner.locator('#confirm-dialog').getByRole('button', { name: 'Switch off' }).click();
+    await asked;
+    await owner.getByRole('link', { name: 'All menus' }).click();
+    await expect(badge(owner, 'Winter')).toHaveText("Tonight's menu");
+    answer();
+    await expect(badge(owner, 'Winter')).toHaveText('Hidden');
+    await expect(owner.locator('.pm-edit')).toHaveCount(0);
+  });
+});
+
 test('a new menu can still change its mind about what it is for, and a party that is over says so', async ({ stack, open }) => {
   const owner = await open('/parties/#new', { as: 'owner' });
   const heading = owner.getByRole('heading', { level: 1 });

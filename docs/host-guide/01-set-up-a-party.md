@@ -201,14 +201,14 @@ To do it yourself, at the end of the night for example:
 
 ### Good to know
 
-- Two kinds of parties stay on until you switch them off: one without a date, and one you switched on after its date had passed. If
-  the date has passed, the list says **The date has passed, but this is still tonight's menu. Switch it off when you're
-  done.**
+- Two kinds of parties stay on until you switch them off: one without a date, and one you switched on after its date had
+  passed. For the second kind the list says **The date has passed, but this is still tonight's menu. Switch it off when
+  you're done.**
 - While the bar is open, a party never goes off by itself, however late it gets. If nobody closes the bar, it closes itself
   after 4 hours in which nothing happens, and the party can go off then.
 - Drinks that guests already ordered stay in the queue.
-- Switching the party off does not close the bar, and closing the bar does not switch the party off. Do both at the end
-  of the night.
+- Switching the party off does not close the bar, and closing the bar does not switch the party off right away. So close the
+  bar at the end of the night, and switch off a party without a date yourself.
 - The party is kept. You can switch it on again next year, or change it and use it for something else.
 
 ## Delete a party
@@ -237,10 +237,10 @@ build all four seasons ahead of time and change between them with two taps.
    [Build the menu](#build-the-menu). There is no date.
 3. Tap **Create menu**. It is hidden until you switch it on.
 
-### Change to another season
+### Switch one on, or change to another
 
 1. Tap **Switch on** on the season you want.
-2. A box asks **Make this tonight's menu?** and says which one it replaces. Tap **Switch on**.
+2. A box asks **Make this tonight's menu?** If another season is on, it says which one this replaces. Tap **Switch on**.
 3. You should see **Winter is tonight's menu.**, with the name of yours. The season that was on goes off by itself. It is
    kept, so you can bring it back next year.
 
