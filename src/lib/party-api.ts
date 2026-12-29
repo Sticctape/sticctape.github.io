@@ -1,9 +1,13 @@
-// Owner side of party menus (/api/v2/parties). Contract: InventoryAPI README, "Party menus".
+// Owner side of the seasonal and party menus (/api/v2/parties). Contract: InventoryAPI README, "Seasonal and party menus".
 import { api, CREATE_TIMEOUT_MS, photo } from './api';
-import type { PartyInfo, PartyTheme } from './types';
+import type { PartyInfo, PartyKind, PartyTheme } from './types';
 
 export interface PartySummary extends PartyInfo {
   id: string;
+  /** Switched on. A season that is on is not tonight's menu (`live`) while a party is on. */
+  on: boolean;
+  /** A party that is on and goes off by itself the morning after its last day. */
+  ends_itself: boolean;
   listed: boolean;
   drinks: number;
   updated_at: string;
@@ -24,6 +28,7 @@ export interface Party extends PartySummary {
   sections: { name: string; items: PartyDrink[] }[];
 }
 export interface PartyBody {
+  kind: PartyKind;
   name: string;
   slug?: string;
   tagline: string | null;
@@ -35,16 +40,19 @@ export interface PartyBody {
 }
 
 const path = (id: string) => `/parties/${encodeURIComponent(id)}`;
+/** An API from before seasonal menus only knows parties, and one of them can be on. Without this its list looks empty. */
+const complete = <T extends PartySummary>(p: T): T => ({ ...p, kind: p.kind ?? 'party', on: p.on ?? p.live, ends_itself: p.ends_itself ?? false });
+const list = (r: { parties: PartySummary[] }) => r.parties.map(complete);
 const withPhotos = ({ party }: { party: Party }): Party => ({
-  ...party,
+  ...complete(party),
   sections: party.sections.map(s => ({ ...s, items: s.items.map(i => ({ ...i, thumb: photo(i.thumb) })) })),
 });
 
-export const listParties = (signal?: AbortSignal) => api<{ parties: PartySummary[] }>('/parties', { signal }).then(r => r.parties);
+export const listParties = (signal?: AbortSignal) => api<{ parties: PartySummary[] }>('/parties', { signal }).then(list);
 export const getParty = (id: string, signal?: AbortSignal) => api<{ party: Party }>(path(id), { signal }).then(withPhotos);
 export const createParty = (body: PartyBody) => api<{ party: Party }>('/parties', { method: 'POST', body, timeoutMs: CREATE_TIMEOUT_MS }).then(withPhotos);
 export const saveParty = (id: string, version: number, body: PartyBody) =>
   api<{ party: Party }>(path(id), { method: 'PATCH', body: { ...body, version } }).then(withPhotos);
 export const setPartyLive = (id: string, live: boolean) =>
-  api<{ parties: PartySummary[] }>(`${path(id)}/live`, { method: 'POST', body: { live } }).then(r => r.parties);
+  api<{ parties: PartySummary[] }>(`${path(id)}/live`, { method: 'POST', body: { live } }).then(list);
 export const deleteParty = (id: string) => api<{ ok: true }>(path(id), { method: 'DELETE' });

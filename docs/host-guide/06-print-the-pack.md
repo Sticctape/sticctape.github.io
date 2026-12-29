@@ -27,11 +27,11 @@ Text in **bold** is exactly what you see on the screen.
 4. Tap **Print pack**. You see the heading **Print pack**, a box called **Menu**, a list called **What to print**, and a preview of the page. On a wide screen the preview is on the right. On a phone, or on a narrow window, scroll down to it.
 5. In the **Menu** box, pick what to print:
    - **Tonight's menu** is whatever guests see right now.
-   - Below it are your parties by name. The one that is switched on says "(on now)" behind its name.
-   - Bar staff only see **Tonight's menu** in the list. To let them print a party's cards, the owner picks the party here and sends them the address of this page. Once they sign in, it opens with that party picked.
+   - Below it are your seasonal menus and parties by name. The one guests see right now says "(on now)" behind its name.
+   - Bar staff only see **Tonight's menu** in the list. To let them print the cards of another menu, the owner picks it here and sends them the address of this page. Once they sign in, it opens with that menu picked.
 6. Under **What to print**, tap the sheet you want. The preview changes right away.
 
-Owner shortcut: account menu, **Party menus**, then **Print** next to a party. The print page opens with that party already picked.
+Owner shortcut: account menu, **Menus**, then **Print** next to a menu. The print page opens with that one already picked.
 
 What you see in the preview is what gets printed. The buttons and boxes around it don't come out on paper.
 
@@ -75,7 +75,7 @@ To keep a PDF, share it from that preview instead of printing it. If the page co
 4. Read the note above the **Print** button, if there is one. "This menu needs 2 pages at a readable size. Turn off descriptions to get it onto one." means what it says.
 5. Print it.
 
-The card takes the look you picked for the party, on white paper with dark ink.
+The card takes the look you picked for the menu, on white paper with dark ink.
 
 ## Table tent
 
@@ -94,7 +94,7 @@ Notes you may see above **Print**:
 | Note | What to do |
 |---|---|
 | "Print it, then fold it in half along the marks so both sides face out." | There whenever the menu fits on the tent. It is steps 7 to 9 in short. |
-| "This party is hidden, so the code opens nothing until you switch the party on or let guests preview it." | Only the owner sees this. The tent is fine to print. See [Which menu does the code open?](#which-menu-does-the-code-open) |
+| "This menu is hidden, so the code opens nothing until you switch it on or let guests preview it." | Only the owner sees this. The tent is fine to print. See [Which menu does the code open?](#which-menu-does-the-code-open) |
 | "Half a page is too small for everything on this menu, so the descriptions are left off." | Nothing. It already made room. It may also say "descriptions and ingredients". |
 | "This menu is too long for half a page. Use the menu card instead." | Print the menu card and put QR cards on the tables. |
 
@@ -107,7 +107,7 @@ Notes you may see above **Print**:
 5. Check the password in the preview, letter by letter. The page does not check it for you, so a typo gets printed.
 6. Print one page.
 7. For the four cards, cut the page twice: once down the middle (4.25 inches from the side) and once across the middle (5.5 inches from the top). Every card has a frame, so you can trim closer to it if you like. The big sign needs no cutting.
-8. Scan one card with your own phone's camera. The menu should open. If that phone is not signed in, the sign-in box opens on top of it. If the party is still hidden, you see "This party menu isn't up" until you sign in there as owner or bar staff. The card is fine: guests see the menu once you switch the party on.
+8. Scan one card with your own phone's camera. The menu should open. If that phone is not signed in, the sign-in box opens on top of it. If the menu is still hidden, you see "This menu isn't up" until you sign in there as owner or bar staff. The card is fine: guests see the menu once you switch it on.
 
 Then print as many as you need.
 
@@ -115,10 +115,10 @@ Then print as many as you need.
 
 | You picked in the **Menu** box | The code opens | Reuse the cards? |
 |---|---|---|
-| **Tonight's menu** | Whatever menu is on when somebody scans it | Yes, for any night. If a party is on while you print, the card carries that party's name and look, though. |
-| A party by name | That party's own menu | Only for that party |
+| **Tonight's menu** | Whatever menu is on when somebody scans it | Yes, for any night. If a party is on while you print, the QR cards carry its name and look, though. With a seasonal menu on they stay neutral, so they can lie on the bar all year. The menu card and the table tent list the drinks, so they always carry the name of the menu that is on. |
+| A party or a season by name | That one menu | Only for that menu |
 
-A party that is hidden shows nothing to guests until you switch it on or let them preview it. On the table tent and the QR cards, the owner sees this above **Print**: "This party is hidden, so the code opens nothing until you switch the party on or let guests preview it." The paper is fine. The codes start working when you switch the party on. When you switch a hidden party off again, they go back to "This party menu isn't up".
+A menu that is hidden shows nothing to guests until you switch it on or let them preview it. On the table tent and the QR cards, the owner sees this above **Print**: "This menu is hidden, so the code opens nothing until you switch it on or let guests preview it." The paper is fine. The codes start working when you switch the menu on. When a hidden one goes off again, they go back to "This menu isn't up".
 
 All of this goes for the table tent as well, the password included.
 
@@ -132,8 +132,8 @@ All of this goes for the table tent as well, the password included.
 
 ### What breaks a printed card
 
-- Changing the **Link** of a party. The party editor warns about it: "Changing this breaks QR codes you already printed."
-- Deleting the party.
+- Changing the **Link** of a menu. The page warns about it: "Changing this breaks QR codes you already printed."
+- Deleting the menu.
 
 Changing the drinks, the name or the look breaks nothing. The card just shows the old name.
 
@@ -173,10 +173,10 @@ Good to know:
 ## Good to know about printing
 
 - Guests' sheets never show amounts, method or prices. Optional ingredients are left out too.
-- Long descriptions are cut short on paper. A line you wrote for the drink on the party menu is used instead of the standard description.
+- Long descriptions are cut short on paper. A line you wrote for the drink on a party or seasonal menu is used instead of the standard description.
 - If you change the menu after printing, print it again. Paper doesn't update.
 - **Print** stays grey when the menu has no drinks: "There are no drinks on this menu yet."
-- "That party is gone" means it was deleted or its link was changed. Tap **Use tonight's menu** and pick again.
+- "That menu is gone" means it was deleted or its link was changed. Tap **Use tonight's menu** and pick again.
 
 ## Make one drink in bulk
 

@@ -1,9 +1,42 @@
-/* Party menus: the looks (theme-*) and the owner page /parties/. */
+/* Seasonal and party menus: the looks (theme-*) and the owner page /parties/. */
 
 /* ---------------------------------------------------------------- looks
    A look only sets tokens and --party-*; it works on <html> (the whole page) and on a swatch or list row.
    The site's CSP blocks inline styles, so every look has to be a class here. */
 .theme-house { --party-panel: linear-gradient(180deg, rgb(36 28 22 / 0.88), rgb(22 17 13 / 0.92)); --party-specks: none; --party-bg: #0c0907; --party-ink: #ecc27c; }
+
+/* New leaves, falling blossom. */
+.theme-spring {
+  --c-bg: #0a1007; --c-bg-2: #11190c; --c-surface: rgb(27 39 19 / 0.8); --c-surface-solid: #1b2713; --c-surface-2: #25341b; --c-surface-3: #314425;
+  --c-line: rgb(232 244 210 / 0.12); --c-line-strong: rgb(232 244 210 / 0.24);
+  --c-text: #f5f7ec; --c-text-muted: #c2cbb0; --c-text-faint: #949f82;
+  --c-accent: #b9d57c; --c-accent-strong: #d5ec9d; --c-accent-soft: rgb(185 213 124 / 0.14); --c-accent-ink: #131b07;
+  --party-bg: #0a1007; --party-ink: #d5ec9d;
+  --party-panel: linear-gradient(180deg, rgb(33 47 24 / 0.9), rgb(18 27 12 / 0.94));
+  --party-specks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' fill='%23f4bcd0'%3E%3Cdefs%3E%3Cpath id='p' d='M0 0C-4.2-3.6-4-9.5 0-11 4-9.5 4.2-3.6 0 0z'/%3E%3Cg id='f'%3E%3Cuse href='%23p' transform='rotate(0)'/%3E%3Cuse href='%23p' transform='rotate(72)'/%3E%3Cuse href='%23p' transform='rotate(144)'/%3E%3Cuse href='%23p' transform='rotate(216)'/%3E%3Cuse href='%23p' transform='rotate(288)'/%3E%3C/g%3E%3C/defs%3E%3Cg opacity='.26'%3E%3Cuse href='%23f' transform='translate(46 52)'/%3E%3Cuse href='%23f' transform='translate(236 126) rotate(20) scale(.8)'/%3E%3Cuse href='%23f' transform='translate(112 226) rotate(40) scale(.65)'/%3E%3C/g%3E%3Cg opacity='.2'%3E%3Cuse href='%23p' transform='translate(140 70) rotate(60)'/%3E%3Cuse href='%23p' transform='translate(262 38) rotate(130) scale(.8)'/%3E%3Cuse href='%23p' transform='translate(30 168) rotate(200) scale(.9)'/%3E%3Cuse href='%23p' transform='translate(176 178) rotate(-30) scale(.7)'/%3E%3Cuse href='%23p' transform='translate(222 262) rotate(100)'/%3E%3Cuse href='%23p' transform='translate(64 276) rotate(-70) scale(.8)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Watermelon at sundown, slices of lemon. */
+.theme-summer {
+  --c-bg: #13060a; --c-bg-2: #1e0b11; --c-surface: rgb(50 18 28 / 0.8); --c-surface-solid: #32121c; --c-surface-2: #411925; --c-surface-3: #552331;
+  --c-line: rgb(255 224 214 / 0.13); --c-line-strong: rgb(255 224 214 / 0.25);
+  --c-text: #fdf2ea; --c-text-muted: #d9b9b5; --c-text-faint: #b08c8b;
+  --c-accent: #ff8b72; --c-accent-strong: #ffb09c; --c-accent-soft: rgb(255 139 114 / 0.15); --c-accent-ink: #290a05;
+  --party-bg: #13060a; --party-ink: #ffdb6e;
+  --party-panel: linear-gradient(180deg, rgb(60 22 34 / 0.9), rgb(33 12 19 / 0.94));
+  --party-specks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='280' fill='none' stroke='%23ffd75e' stroke-width='1.4'%3E%3Cdefs%3E%3Cg id='c'%3E%3Ccircle r='17'/%3E%3Ccircle r='13.5'/%3E%3Cpath d='M0 0L12.5 0.0M0 0L8.8 8.8M0 0L0.0 12.5M0 0L-8.8 8.8M0 0L-12.5 0.0M0 0L-8.8 -8.8M0 0L-0.0 -12.5M0 0L8.8 -8.8'/%3E%3C/g%3E%3C/defs%3E%3Cg opacity='.17'%3E%3Cuse href='%23c' transform='translate(52 58) rotate(12)'/%3E%3Cuse href='%23c' transform='translate(224 118) rotate(30) scale(.75)'/%3E%3Cuse href='%23c' transform='translate(104 206) rotate(5) scale(.6)'/%3E%3Cuse href='%23c' transform='translate(262 246) rotate(20) scale(.5)'/%3E%3Cuse href='%23c' transform='translate(158 28) scale(.4)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Cider and maple leaves. */
+.theme-fall {
+  --c-bg: #100c04; --c-bg-2: #1a1408; --c-surface: rgb(42 32 14 / 0.8); --c-surface-solid: #2a200e; --c-surface-2: #392c14; --c-surface-3: #4a3a1c;
+  --c-line: rgb(248 230 190 / 0.12); --c-line-strong: rgb(248 230 190 / 0.23);
+  --c-text: #f8f1e2; --c-text-muted: #cfc0a2; --c-text-faint: #a29274;
+  --c-accent: #ec8152; --c-accent-strong: #fba27b; --c-accent-soft: rgb(236 129 82 / 0.15); --c-accent-ink: #210b02;
+  --party-bg: #100c04; --party-ink: #fb9468;
+  --party-panel: linear-gradient(180deg, rgb(52 40 18 / 0.9), rgb(28 21 9 / 0.94));
+  --party-specks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='300' fill='%23f08a4e'%3E%3Cdefs%3E%3Cpath id='l' d='M20 1l3.5 7L28 5.5 27 14l6.5-4 1 3 4.5-.5-2.5 6L39 21l-10 6.5 1 3.5-9-1.5V39h-2v-9.5L10 31l1-3.5L1 21l2.5-2.5-2.5-6 4.5.5 1-3 6.5 4-1-8.5L16.5 8z'/%3E%3C/defs%3E%3Cg opacity='.17'%3E%3Cuse href='%23l' transform='translate(34 38) rotate(24 20 20)'/%3E%3Cuse href='%23l' transform='translate(214 92) rotate(-38 20 20) scale(.8)'/%3E%3Cuse href='%23l' transform='translate(96 176) rotate(70 20 20) scale(.7)'/%3E%3Cuse href='%23l' transform='translate(250 226) rotate(150 20 20) scale(.6)'/%3E%3Cuse href='%23l' transform='translate(150 24) rotate(-110 20 20) scale(.45)'/%3E%3Cuse href='%23l' transform='translate(20 250) rotate(-20 20 20) scale(.5)'/%3E%3C/g%3E%3C/svg%3E");
+}
 
 /* Midnight blue, champagne gold, a few sparks. */
 .theme-nye {
@@ -50,7 +83,7 @@
 }
 
 /* The whole page in a look. */
-html:is(.theme-nye, .theme-tiki, .theme-spooky, .theme-winter) {
+html:is(.theme-spring, .theme-summer, .theme-fall, .theme-winter, .theme-nye, .theme-tiki, .theme-spooky) {
   & .backdrop::before, & .backdrop::after { content: ''; position: absolute; inset: 0; }
   & .backdrop::before { background: linear-gradient(180deg, color-mix(in srgb, var(--party-bg) 55%, transparent), color-mix(in srgb, var(--party-bg) 92%, transparent) 65%); }
   & .backdrop::after { background: var(--party-specks); mask: linear-gradient(180deg, #000, rgb(0 0 0 / 0.35) 70%); }
@@ -65,7 +98,7 @@ html:is(.theme-nye, .theme-tiki, .theme-spooky, .theme-winter) {
   & .btn--primary { box-shadow: var(--inset-hi), 0 6px 20px -8px color-mix(in srgb, var(--c-accent) 60%, transparent); }
 }
 
-/* Heading of a party menu. */
+/* Heading of a seasonal or party menu. */
 .party-head { display: grid; justify-items: center; row-gap: var(--sp-2); text-align: center; }
 .party-head h1 { font-size: clamp(3rem, 1.8rem + 6vw, 6.5rem); line-height: 0.98; color: var(--party-ink); }
 .party-head .lede { max-width: 34rem; }
@@ -73,7 +106,14 @@ html:is(.theme-nye, .theme-tiki, .theme-spooky, .theme-winter) {
 
 /* ---------------------------------------------------------------- owner page */
 .badge--warn { background: var(--c-warn-soft); color: var(--c-warn); }
-.pm-list__top { display: flex; justify-content: flex-end; margin-bottom: var(--sp-4); }
+.badge--next { background: var(--c-info-soft); color: var(--c-info); }
+.pm-now { margin-bottom: var(--sp-6); color: var(--c-text-muted); }
+.pm-now strong { color: var(--c-text); }
+.pm-group + .pm-group { margin-top: var(--sp-7); }
+.pm-group__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.pm-group__head h2 { font-size: var(--step-2); }
+.pm-none { padding: var(--sp-5); border: 1px dashed var(--c-line-strong); border-radius: var(--r-lg); color: var(--c-text-muted); }
+.pm-none strong { color: var(--c-text); }
 .pm-list { list-style: none; padding: 0; display: grid; gap: var(--sp-3); }
 .pm-row {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4);
@@ -103,8 +143,16 @@ html:is(.theme-nye, .theme-tiki, .theme-spooky, .theme-winter) {
 .pm-dates .input { min-width: 0; }
 @media (min-width: 760px) { .pm-fields { grid-template-columns: 1fr 1fr; } }
 
-.pm-themes { border: 0; padding: 0; min-width: 0; }
-.pm-themes legend { padding: 0; margin-bottom: var(--sp-2); font-size: var(--step--1); font-weight: 600; }
+.pm-kinds, .pm-themes { border: 0; padding: 0; min-width: 0; }
+.pm-kinds__row { display: grid; gap: var(--sp-3); }
+@media (min-width: 760px) { .pm-kinds__row { grid-template-columns: 1fr 1fr; } }
+.pm-kind { display: grid; gap: 0.1rem; align-content: start; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--c-line-strong); border-radius: var(--r-md); cursor: pointer; }
+.pm-kind span { font-size: var(--step--1); color: var(--c-text-muted); line-height: 1.4; }
+.pm-kind:has(:checked) { border-color: var(--c-accent); background: var(--c-accent-soft); }
+.pm-kind:has(:focus-visible) { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+.pm-kind:has(:disabled) { cursor: default; opacity: 0.6; }
+.pm-kinds .hint { margin-top: var(--sp-2); font-size: var(--step--1); color: var(--c-text-faint); }
+:is(.pm-kinds, .pm-themes) legend { padding: 0; margin-bottom: var(--sp-2); font-size: var(--step--1); font-weight: 600; }
 .pm-themes__row { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 .pm-theme { position: relative; display: grid; gap: var(--sp-2); cursor: pointer; font-size: var(--step--1); color: #f5eee3; }
 .pm-theme__art { display: grid; place-items: center; height: 5rem; border-radius: var(--r-md); border: 2px solid var(--c-line-strong); background: var(--party-specks), var(--party-bg); color: var(--party-ink); font-family: var(--font-display); font-size: var(--step-3); }

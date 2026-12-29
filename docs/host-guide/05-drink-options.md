@@ -2,7 +2,7 @@
 
 Guests can change a drink from tonight's menu before they order it: less sweet, lighter, stronger, or with another spirit
 from your shelf. On the site this is called **Make it yours**. It is on for every drink until you switch something off, so
-look at the switches once before the party, and again right after you switch a party menu on.
+look at the switches once before the party, and again right after you switch a party or seasonal menu on.
 
 ## What guests can change
 
@@ -48,8 +48,8 @@ You need: the owner password.
 Open: [streeter.cc/options/](https://streeter.cc/options/), or sign in, tap **Owner** at the top right, then **Drink options**.
 
 1. At the top is **Guests can change their drinks**. This one switch covers the whole menu.
-2. Below it are tonight's drinks, or the drinks of the party that is on. Each has a line that says what guests can change, like "Less sweet, lighter, stronger; swap Rye for ...", and a switch at the right end of the row. Turn it off for a drink that should stay as it is. The page only knows the menu that is on right now, so the drinks of a party you haven't switched on yet are missing here. Open it again right after you [switch the party on](01-set-up-a-party.md#switch-it-on).
-3. At the bottom is **Bottles to swap in**, grouped by kind. Turn off every bottle you don't want poured into someone's sour. You can do this any time, also before the party is switched on.
+2. Below it are the drinks of tonight's menu. Each has a line that says what guests can change, like "Less sweet, lighter, stronger; swap Rye for ...", and a switch at the right end of the row. Turn it off for a drink that should stay as it is. The page only knows the menu that is on right now, so the drinks of a party or season you haven't switched on yet are missing here. Open it again right after you [switch it on](01-set-up-a-party.md#switch-it-on).
+3. At the bottom is **Bottles to swap in**, grouped by kind. Turn off every bottle you don't want poured into someone's sour. You can do this any time, also before the menu is switched on.
 4. Every switch saves the moment you flip it. After you flip a bottle, the drinks above update, so you can see what each one offers now. If saving fails, the switch jumps back and a message says why.
 
 If Bar Assistant has the same bottle twice, with the same words in another order, switching one off switches off both. You can turn the other one back on by itself. From then on each of the two has its own switch.
@@ -74,7 +74,7 @@ Go through the list before the party and turn off what you want to keep back.
 ### Good to know
 
 - A drink that says "Nothing to change on this one." has no switch.
-- A drink keeps its switch. If it comes back on another menu or a party menu, it is still set the way you left it.
+- A drink keeps its switch. If it comes back on another menu, it is still set the way you left it.
 - Your switches count right away for new orders. **Make it yours** asks the bar when a guest taps it, so they see what is allowed now, even on a menu they opened an hour ago. If the bar doesn't answer within a second or two, they get what the page already had. The bar still refuses a change you switched off.
 - When you change what is in stock in Bar Assistant, it can take about five minutes to show here. A linked bottle you set to **Empty** on the Bottles page drops out right away, unless there is a spare or a second bottle of it. If Bar Assistant has it twice under two names, both drop out.
 

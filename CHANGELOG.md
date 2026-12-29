@@ -15,7 +15,17 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Seasonal menus.** Party menus is now called "Menus" and has two lists. A seasonal menu stays on until the owner switches to another one. A party goes on top of it, and the season is back when the party is over. The page keeps its address, and so do all menus and their QR codes. Needs: InventoryAPI, with D1 migration 0017.
+- **Looks for spring, summer and fall,** on the menu and on paper. Winter was already there.
+- The Menus page looks again when you come back to it, so it shows a party that ended by itself or a switch from another device.
+
+### Changed
+
+- **A party with a date switches itself off** the morning after its last day, once the bar is closed. The page says when. Needs: InventoryAPI, with D1 migration 0017.
+- QR cards for "Tonight's menu" leave out the name and look of the season, so they can stay on the bar all year.
+- A party's own link says "This party is over." once its date has passed.
 
 ## 2026-12-29
 

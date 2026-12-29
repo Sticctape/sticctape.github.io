@@ -5,7 +5,7 @@ import { cartItems, onCart } from '../lib/cart';
 import { addToRound, startCustom, tweakDrink } from '../lib/cart-ui';
 import { cocktailCard, plainMenuCard, updateInRound } from '../lib/cards';
 import { $, h, skeletonCards, stateBlock } from '../lib/dom';
-import { applyTheme, partyDates, partyKey } from '../lib/party';
+import { applyTheme, partyDates, partyIsOver, partyKey } from '../lib/party';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
 import { setupSong } from '../lib/song';
@@ -15,13 +15,13 @@ const host = $('[data-menu]')!;
 const chips = $('[data-menu-chips]')!;
 const banner = $('[data-menu-banner]')!;
 
-// /menu/?m=<party> is what a party's QR code opens; without it this is tonight's menu.
+// /menu/?m=<slug> is one seasonal or party menu, and what its QR code opens; without it this is tonight's menu.
 const wanted = new URLSearchParams(location.search).get('m');
 
 let menu: Menu | null = null;
 let bar: Bar | null = null;
 
-/** False on a party menu that isn't switched on: it can be read but not ordered from. */
+/** False on a menu that isn't tonight's: it can be read but not ordered from. */
 const isTonights = () => !menu?.party || menu.party.live;
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
@@ -35,7 +35,7 @@ function counts() {
 function renderHead() {
   const p = menu?.party;
   $('[data-menu-head]')!.classList.toggle('party-head', !!p);
-  $('[data-menu-eyebrow]')!.textContent = p ? partyDates(p) || (p.live ? 'Tonight' : 'Party menu') : 'Tonight';
+  $('[data-menu-eyebrow]')!.textContent = p ? partyDates(p) || (p.live ? 'Tonight' : p.kind === 'season' ? 'Seasonal menu' : 'Party menu') : 'Tonight';
   $('[data-menu-title]')!.textContent = p?.name ?? site.menu.title;
   const lede = $('[data-menu-lede]')!;
   lede.textContent = p ? p.tagline : site.menu.lede;
@@ -49,7 +49,11 @@ function renderBanner() {
   banner.hidden = false;
   if (menu && !isTonights()) {
     banner.replaceChildren(h('div', { class: 'notice' },
-      h('span', {}, h('strong', {}, 'Just a preview for now. '), 'You can order from this menu once the party starts.'),
+      menu.party?.kind === 'season'
+        ? h('span', {}, h('strong', {}, 'Not on tonight. '), 'Have a look around, and order from tonight\'s menu.')
+        : menu.party && partyIsOver(menu.party)
+          ? h('span', {}, h('strong', {}, 'This party is over. '), 'Have a look around, and order from tonight\'s menu.')
+          : h('span', {}, h('strong', {}, 'Just a preview for now. '), 'You can order from this menu once the party starts.'),
       h('a', { class: 'btn btn--sm', href: '/menu/' }, 'Tonight\'s menu')));
   } else if (bar && !bar.open) {
     banner.replaceChildren(h('div', { class: 'notice notice--warn' }, h('strong', {}, 'Closed. '), site.menu.closedNote));
@@ -134,7 +138,7 @@ async function load(quiet = false) {
     renderHead();
     renderBanner();
     if (gone) {
-      host.replaceChildren(stateBlock('empty', 'This party menu isn\'t up', 'The party may be over, or its menu hasn\'t been announced yet.',
+      host.replaceChildren(stateBlock('empty', 'This menu isn\'t up', 'It may be over, or it hasn\'t been announced yet.',
         { label: 'See tonight\'s menu', onClick: () => location.assign('/menu/') }));
       return;
     }
@@ -146,7 +150,7 @@ async function load(quiet = false) {
 
 // Re-render only when something that changes the cards changed (open, paused, the 86 list).
 const barKey = (b: Bar | null) => (b ? `${b.open}|${b.paused ? 1 : 0}|${b.pause_message ?? ''}|${(b.eighty_six ?? []).join(',')}` : '');
-/** The live party according to /bar no longer matches the menu on screen: it was switched on or off, or edited. */
+/** Tonight's menu according to /bar no longer matches the one on screen: another one was switched on, or it was edited. */
 function menuIsStale(b: Bar | null) {
   if (!b || b.party === undefined || host.getAttribute('aria-busy') === 'true') return false;
   if (!wanted) return !!menu && partyKey(menu.party) !== partyKey(b.party);

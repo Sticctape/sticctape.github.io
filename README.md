@@ -14,8 +14,8 @@ site, plus one small Worker for link previews. Every drink, tonight's menu and t
 
 | Page | What it does |
 | --- | --- |
-| `/` | Hero, live open / closed status, the drink of the week when one is running, tonight's menu preview (follows a party being switched on or off), how ordering works, About |
-| `/menu/` | Tonight's menu by category, with Add to round buttons for signed-in guests while the bar is open. `?m=<party>` opens one party's menu |
+| `/` | Hero, live open / closed status, the drink of the week when one is running, tonight's menu preview (follows a menu being switched on or off), how ordering works, About |
+| `/menu/` | Tonight's menu by category, with Add to round buttons for signed-in guests while the bar is open. `?m=<menu>` opens one seasonal or party menu |
 | `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
 | `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec and a "Make a batch" calculator |
 | `/shelf/` | The bottles behind the bar, with photos, grouped by spirit. Public; no prices, levels or notes |
@@ -25,11 +25,11 @@ site, plus one small Worker for link previews. Every drink, tonight's menu and t
 | `/orders/` | My tab: drinks on the way, every night before, tab settings. Updates every 5 s while a drink is on the way (30 s otherwise), alerts when a drink is Ready |
 | `/tab/receipt/` | A joke receipt for one night or the whole tab, to print or share. Nothing to pay |
 | `/queue/` | Bar queue for staff and owner, made for a phone or tablet at the bar |
-| `/parties/` | Owner only: build party menus, pick a look, switch one on, get its QR code (linked from the owner menu) |
+| `/parties/` | "Menus", owner only: build seasonal and party menus, pick a look, switch between them, get their QR codes (linked from the owner menu) |
 | `/featured/` | Owner only: queue the drink of the week by start date, with a line or two about each (linked from the owner menu). Each runs seven days or until the next one starts |
 | `/options/` | Owner only: which drinks on tonight's menu guests may change (less sweet, stronger or lighter, another spirit), with one switch for all of them, and which bottles they may swap in (linked from the owner menu) |
 | `/now-playing/` | Owner only: connect Spotify so the menu and the bar queue show signed-in people the current song while the bar is open. Signed out, nothing you can see on the site mentions it. Spotify needs a new approval every 180 days (linked from the owner menu) |
-| `/print/` | Bar staff: printable menu card, table tent and QR cards for a party or tonight's menu, plus a prep sheet for the owner. `?m=<party>` picks the party, `&sheet=` (`menu`, `fold`, `qr` or `prep`) the sheet |
+| `/print/` | Bar staff: printable menu card, table tent and QR cards for tonight's menu or any other, plus a prep sheet for the owner. `?m=<menu>` picks the menu, `&sheet=` (`menu`, `fold`, `qr` or `prep`) the sheet |
 | `/bottles/` | Owner only: every bottle, how full it is, its photo and its Bar Assistant ingredient (linked from the owner menu) |
 | `/shopping/` | Owner only: what to buy, by store section. Bottles below what you want on hand land on it by themselves; Got it puts them on the shelf |
 | `/next-bottle/` | Owner: which bottle (or pair, or next three) adds the most cocktails, from our recipes or the bar books, plus a "what if" box. Friends and staff get a "What to bring" list of up to five bottles. Guests get nothing |
@@ -88,7 +88,9 @@ route `streeter.cc/api/v2/*`, so both live on one domain.
 3. `npm install`, then `npm run deploy` (builds, then uploads `dist/` and the small Worker). The `routes` block in
    `wrangler.toml` puts it live on `streeter.cc` right away. The domain moved here from GitHub Pages on 2026-12-19.
 4. Check home, menu, library, a cocktail, sign in, the queue. `npm run smoke` checks the live link previews. It only reads.
-5. Rollback: `npx wrangler rollback` goes back to an earlier version of this Worker. Taking the route out no longer brings
+5. Rollback: `npx wrangler rollback` goes back to an earlier version of this Worker. If the API has to go back too, do the site
+   first and then the API: a version from before seasonal menus does not know them. That older site can't print a menu that has
+   the spring, summer or fall look, so give such a menu another look first. Taking the route out no longer brings
    the old site back: `main` holds the new one, and GitHub Pages only serves the `pages-redirect` branch, a page that
    sends people to streeter.cc. Nobody has tried a rollback of this Worker for real.
 
@@ -110,14 +112,18 @@ address that runs the Worker (`run_worker_first` in `wrangler.toml`); the rest o
 - **Chat apps remember previews** too. To see a change right away, add something to the address, like `&v=2`.
 - **To switch it off,** delete `run_worker_first` and deploy.
 
-## Party menus
+## Seasonal and party menus
 
-Build them on `/parties/` (owner). A party has a name, date, look, sections and drinks from the library with an optional
-one-line blurb each. **Switch on** makes it tonight's menu everywhere; **Switch off** brings Bar Assistant's menu back.
-Nothing switches by date. Guests can't see a party before it is on unless "Let guests preview it before the party" is
-switched on.
+Build them on `/parties/` (owner), which is called "Menus". The address is from when it only had parties; it stays, because
+bookmarks point at it. A menu has a name, look, sections and drinks from the library with an optional one-line blurb each.
 
-- **QR code** on each party points at `/menu/?m=<party>&signin`. It is drawn in the browser (`src/lib/qr.ts`).
+- **A season** stays on until another season is switched on. **A party** goes on top of it and has a date. One of each can be
+  on. Tonight's menu is the party, else the season, else Bar Assistant's menu. In code: `on` means switched on, `live` means
+  it is tonight's menu, so a season under a party is `on` but not `live`.
+- **A party with a date ends by itself**, the morning after its last day (`ends_itself`). streeter-api does that. Everything
+  else is switched by hand.
+- **Guests can't see a menu** before it is on, unless "Let guests preview it before it is on" is switched on.
+- **QR code** on each menu points at `/menu/?m=<menu>&signin`. It is drawn in the browser (`src/lib/qr.ts`).
 - **Looks** are `theme-*` classes in `src/styles/party.css`. To add one: a class there (and its name in the `html:is(...)`
   list below the looks), its id in `PartyTheme` in `src/lib/types.ts`, an entry in `THEMES` in `src/lib/party.ts`, its paper
   version (see "Print pack"), and its id in `THEMES` in streeter-api's `src/parties.ts`. `npm run check` reports errors
@@ -133,13 +139,13 @@ page that prints. No API of its own: it reads `/menu` or `/parties/<slug>/menu`.
   the card, three for the prep sheet) and the page says so. The table tent stays on one page: it leaves off the descriptions,
   then the ingredients, and past that it tells you to use the menu card.
 - **Guest cards** are built from `menuParts` (`src/lib/print-text.ts`), which only keeps names, ingredient names and a short
-  description (the party's blurb, else the start of Bar Assistant's). So anything typed in a description can end up on
+  description (the menu's blurb, else the start of Bar Assistant's). So anything typed in a description can end up on
   paper. The owner's copy of a menu has amounts in it, so never render a guest card from the menu itself.
 - **The guest password** is typed in on the page and lives in a variable. Don't store it, send it or put it in a URL.
 - **Notes above Print** come from each sheet's draw function. The tent and the QR cards share `codeNotes()`, which tells the
-  owner when the picked party is still hidden and the code opens nothing yet.
+  owner when the picked menu is still hidden and the code opens nothing yet.
 - **Looks on paper** are the `pk-<theme>` classes in `src/styles/print.css` and the line art in `src/lib/print-art.ts`. A
-  new party look needs an entry in both. Art is SVG because printers drop CSS backgrounds.
+  new look needs an entry in both. Art is SVG because printers drop CSS backgrounds.
 - **Prep math** is in `src/lib/prep.ts`, on top of `planBatch`: ounces are added across drinks before rounding to bottles.
 - Everything sits in the top 10.6 inches of the page, so a browser that adds its own margins still prints one page.
 
@@ -183,8 +189,8 @@ rounds **Kiosk: call the name**.
 
 ## Party QR codes
 
-Point the QR code at `https://streeter.cc/menu/?signin` for whatever menu is on that night (each party on `/parties/`
-also has its own code, see "Party menus"). The password prompt opens straight away; the guest
+Point the QR code at `https://streeter.cc/menu/?signin` for whatever menu is on that night (each menu on `/parties/`
+also has its own code, see "Seasonal and party menus"). The password prompt opens straight away; the guest
 types the party password once and can order all night (8 hour session). Never put a password in the URL.
 
 ## How it fits together

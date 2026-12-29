@@ -1,6 +1,6 @@
 # Streeters host guide
 
-Streeters is the site for the home bar at https://streeter.cc: guests open tonight's menu on their own phone, order drinks, and the rounds land in a queue you work through on an iPad behind the bar. The same site keeps the party menus, the bottles, the shopping list and the printed cards.
+Streeters is the site for the home bar at https://streeter.cc: guests open tonight's menu on their own phone, order drinks, and the rounds land in a queue you work through on an iPad behind the bar. The same site keeps the seasonal and party menus, the bottles, the shopping list and the printed cards.
 
 This guide is for whoever is running the bar. You don't need to have seen the site before. If the party is tomorrow, do the [day before checklist](01-set-up-a-party.md#day-before-checklist) first. If you only have two minutes, read "The night in ten lines" below, then open [Run the night](02-run-the-night.md).
 
@@ -10,7 +10,7 @@ Text in **bold** is exactly what you see on the screen.
 
 | | Chapter | What it covers |
 |---|---|---|
-| 1 | [Set up a party](01-set-up-a-party.md) | Build a menu ahead of time, check it, get its QR code, switch it on and off. |
+| 1 | [Set up a party](01-set-up-a-party.md) | Build a menu ahead of time, check it, get its QR code, switch it on and off. Seasonal menus are in here too. |
 | 2 | [Run the night](02-run-the-night.md) | Set up the iPad, open the bar, work the queue, pause, close. |
 | 3 | [Bottles and stock](03-bottles-and-stock.md) | Say how full each bottle is, and recount after a party. |
 | 4 | [Shopping list](04-shopping-list.md) | What to keep on hand, and ticking things off in the store. |
@@ -41,7 +41,7 @@ To sign in:
 To sign out:
 
 1. Tap the button at the top right (it says **Owner**, **Bar**, **Friend** or **Guest**), then **Sign out**. On the bar queue it is **Bar**, then **Sign out**.
-2. Owner only: if you changed something on **Party menus**, **Bottles** or **Drink of the week** and didn't save it, a box asks **Sign out without saving?** Tap **Keep editing** to go back and save it, or **Sign out** to drop the changes.
+2. Owner only: if you changed something on **Menus**, **Bottles** or **Drink of the week** and didn't save it, a box asks **Sign out without saving?** Tap **Keep editing** to go back and save it, or **Sign out** to drop the changes.
 3. If a tab is open on that device, a box asks "Also forget your tab on this phone?" On a shared iPad or phone tap **Forget my tab**. On your own phone tap **Keep it here**.
 4. You should see "Signed out."
 
@@ -67,9 +67,9 @@ Good to know:
 | Scale a drink up with **Make a batch** | no | no | yes | yes | yes |
 | See **What to bring** | no | no | yes | yes | sees **Best next bottle** instead |
 | Work the bar queue, open and close the bar, 86 a drink | no | no | no | yes | yes |
-| Print menu cards, table tents and QR cards | no | no | no | yes, for tonight's menu, or a party the owner sent the link for | yes, for any party |
+| Print menu cards, table tents and QR cards | no | no | no | yes, for tonight's menu, or another one the owner sent the link for | yes, for any menu |
 | Print the prep sheet | no | no | no | no | yes |
-| Party menus, bottles, shopping list, drink options, drink of the week, stats, the review board | no | no | no | no | yes |
+| Seasonal and party menus, bottles, shopping list, drink options, drink of the week, stats, the review board | no | no | no | no | yes |
 
 A guest does see the full recipe of a drink they looked up with **Find** or created themselves.
 
@@ -94,7 +94,7 @@ The links in the top row are there for everyone. On a phone, and on most iPads h
 | Kiosk | streeter.cc/kiosk/ | bar staff and owner start it, then anyone at the tablet | On the queue **Bar**, then **Use this device as a kiosk** |
 | Review board | streeter.cc/review/ | owner | Account menu, **Review creations** |
 | Best next bottle | streeter.cc/next-bottle/ | friend, bar staff, owner | Account menu, **Best next bottle** (friends and staff: **What to bring**) |
-| Party menus | streeter.cc/parties/ | owner | Account menu, **Party menus** |
+| Menus | streeter.cc/parties/ | owner | Account menu, **Menus** |
 | Drink of the week | streeter.cc/featured/ | owner | Account menu, **Drink of the week** |
 | Drink options | streeter.cc/options/ | owner | Account menu, **Drink options** |
 | Now playing | streeter.cc/now-playing/ | owner | Account menu, **Now playing** (not set up yet) |
@@ -112,7 +112,7 @@ Good to know:
 
 You need the iPad and the bar staff or owner password. A line marked "owner" needs the owner password.
 
-1. Owner, only if there is a party menu: account menu, **Party menus**, then **Switch on** next to the party, and **Switch on** again in the box.
+1. Owner, only if there is a party: account menu, **Menus**, then **Switch on** next to the party, and **Switch on** again in the box.
 2. Early in the day: plug the iPad in, turn the volume up and set Auto-Lock to Never in its settings. Then open https://streeter.cc/queue/ on it and sign in. Sign in the phones you use for the bar too, and leave everything signed in.
 3. Tap the big **Tap to start the queue** button. That turns on the chime for new rounds.
 4. Tap **Open the bar**. From now on guests can order.
@@ -121,7 +121,7 @@ You need the iPad and the bar staff or owner password. A line marked "owner" nee
 7. Tap **Ready** when it is made, and **Picked up** when the guest has it. Wrong button? **Undo** stays at the bottom of the screen for 10 seconds. After that, a finished drink has a **Reopen** button for 10 minutes.
 8. Out of something? Tap **86** at the top and tap the drink. It shows as "Out tonight" and nobody can order it.
 9. Too busy? Tap **Pause**, then **Pause** again in the box. The message for guests is optional. Guests then see that orders are paused. Tap **Resume** when you have caught up.
-10. Done: tap **Bar**, then **Close the bar**, and **Close the bar** again in the box. If drinks are still open, the box asks instead: **Complete all and close** counts them as served, **Cancel all and close** cancels them. If there was a party menu, the owner also taps **Switch off** on the party page, and **Switch off** again in the box. Last, on the iPad's queue tap **Bar**, then **Sign out**. If you skip that, anyone who picks up the iPad can work the queue until the sign-in runs out.
+10. Done: tap **Bar**, then **Close the bar**, and **Close the bar** again in the box. If drinks are still open, the box asks instead: **Complete all and close** counts them as served, **Cancel all and close** cancels them. A party with a date switches itself off the morning after its last day, and your seasonal menu is back. A party without a date is for the owner: **Switch off** on the **Menus** page, and **Switch off** again in the box. Last, on the iPad's queue tap **Bar**, then **Sign out**. If you skip that, anyone who picks up the iPad can work the queue until the sign-in runs out.
 
 The long version is in [Run the night](02-run-the-night.md).
 
@@ -132,8 +132,8 @@ Do these in order, a few days before the first party. All of it needs the owner 
 1. **Link and count the bottles.** Account menu, **Bottles**. Tell each bottle which ingredient it pours as, then tap how full it is. Until you do, serving drinks takes nothing off that bottle. See [Bottles and stock](03-bottles-and-stock.md).
 2. **Say what you want to keep on hand.** Account menu, **Shopping list**, then **What to keep on hand** at the bottom. Low bottles then show up on the list by themselves. See [Shopping list](04-shopping-list.md).
 3. **Check what guests may change.** Account menu, **Drink options**. Switch off the drinks that should stay as they are and the bottles you want to keep back. The page only shows the drinks of the menu that is on right now, so open it again as soon as you have switched the party on, even if that is only for the dry run. See [Drink options](05-drink-options.md).
-4. **Build the party menu.** Account menu, **Party menus**, then **New party**. Use **Preview** to look at it. See [Set up a party](01-set-up-a-party.md).
-5. **Print the cards.** Account menu, **Print pack**. Print one page first and scan it with your own phone before you print the rest. If the party is still hidden, the phone says "This party menu isn't up" until you sign in on it as owner or bar staff. That is normal: guests see the menu once you switch the party on. See [Print the pack](06-print-the-pack.md).
+4. **Build the menus.** Account menu, **Menus**, then **New party**, or **New seasonal menu** for the one guests see on every other night. Use **Preview** to look at it. See [Set up a party](01-set-up-a-party.md).
+5. **Print the cards.** Account menu, **Print pack**. Print one page first and scan it with your own phone before you print the rest. If the party is still hidden, the phone says "This menu isn't up" until you sign in on it as owner or bar staff. That is normal: guests see the menu once you switch the party on. See [Print the pack](06-print-the-pack.md).
 6. **Set up the iPad.** Set Auto-Lock to Never in the iPad's settings for the night, whatever the queue says about the screen. Then open the queue, start it, and tap **Bar**, then **Test chime**. See [Run the night](02-run-the-night.md#get-the-ipad-ready).
 7. **Do a dry run.** If you built a party menu, switch it on first and go through **Drink options** for its drinks (step 3). Then open the bar, sign in on a phone with the guest password, send one drink (type a name when the site asks for one), and take it all the way to **Picked up**. If your own phone has the ntfy app set up for this bar, check that an alert called "New round" arrives there. On a busy night some rounds share one alert, so [the queue is what counts, not the phone](02-run-the-night.md#phone-alerts-when-it-gets-busy). The test drink comes off your bottle levels like a real one. You can only put it back within 10 minutes, and before you close the bar. After that, close the bar and switch the party off again. The [practice run in chapter 1](01-set-up-a-party.md#practice-run-one-order-start-to-finish) has every tap. Right below it is how to put the pour back and how to keep the practice drink out of your stats.
 
@@ -147,8 +147,9 @@ Step 7 matters most. Several of these pages have not been used on the live site 
 | Round | The drinks one person sends in one go, up to six. A round shows up as one ticket in the queue. |
 | Ticket | The card on the bar queue for one round, with a row for each drink. |
 | 86 | Bar talk for "we're out of it". An 86'd drink stays on the menu but can't be ordered. The list is cleared the next time you open the bar. |
-| Tonight's menu | What guests see and can order from right now. It is the party menu that is switched on, or the regular menu when none is. |
-| Regular menu | The menu kept in Bar Assistant. |
+| Tonight's menu | What guests see and can order from right now. It is the party that is switched on. If none is, it is your seasonal menu, and without one of those the menu from Bar Assistant. |
+| Seasonal menu | A menu you build on the **Menus** page that stays on until you switch to another one. |
+| Regular menu | The menu kept in Bar Assistant. Guests see it when no party and no seasonal menu is on. |
 | Bar Assistant | The separate app at https://bar.streeter.cc that holds the recipes and what is in stock. It has its own login. The passwords of this site don't work there. A message on **Best next bottle** calls it "Salt Rim". That is the name of the program that shows its pages, so it means the same app. |
 | Spec | The full recipe: amounts, method, glass and garnish. |
 

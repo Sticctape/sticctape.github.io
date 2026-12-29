@@ -47,10 +47,13 @@
   margin-bottom: calc(11in * (var(--scale, 1) - 1));
   margin-right: calc(8.5in * (var(--scale, 1) - 1));
 }
+.pk-spring { --ink: #1b2a10; --ink-soft: #4d5c40; --mark: #4d7320; }
+.pk-summer { --ink: #3a0d18; --ink-soft: #6e4650; --mark: #b3234a; }
+.pk-fall { --ink: #2c1c08; --ink-soft: #5f4e38; --mark: #9d3f12; }
+.pk-winter { --ink: #12302a; --ink-soft: #475f58; --mark: #a02f39; }
 .pk-nye { --ink: #11172b; --ink-soft: #474e66; --mark: #94701d; }
 .pk-tiki { --ink: #0c2a25; --ink-soft: #3f5a53; --mark: #b14e1b; }
 .pk-spooky { --ink: #231433; --ink-soft: #574a66; --mark: #b3540c; }
-.pk-winter { --ink: #12302a; --ink-soft: #475f58; --mark: #a02f39; }
 
 .pk-sheet :is(h1, h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
 .pk-frame { position: absolute; inset: 0.07in; border: 2pt solid var(--mark); pointer-events: none; }
