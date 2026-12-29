@@ -417,6 +417,7 @@ test('signed out there is no shelf: no link to it, no bottles, and no photos', a
     expect([r.status, r.body.code]).toEqual([401, 'login_required']);
     expect(r.text).not.toMatch(/Polar|Vodka/);
     const status = async (path: string) => (await fetch(stack.url + path)).status;
+    expect(photo, 'it carries a pass').toMatch(/\/bottle-photos\/[^/]+\/[0-9a-f]{40}$/);
     expect(await status(photo), 'the address a signed-in person gets').toBe(200);
     expect(await status(photo.slice(0, photo.lastIndexOf('/'))), 'the address from when the shelf was public').toBe(404);
   });

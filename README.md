@@ -83,7 +83,8 @@ GitHub runs all of them on every pull request (`.github/workflows/ci.yml` and `e
 The site deploys as the Worker `streeters-site` (see `wrangler.toml`). The API is its own Worker on the more specific
 route `streeter.cc/api/v2/*`, so both live on one domain.
 
-1. Make sure the `streeter-api` Worker is deployed and its smoke test passes (see its own README).
+1. Make sure the `streeter-api` Worker is deployed and its smoke test passes (see its own README). The version that puts the
+   shelf behind sign-in is the exception: this site first, then the API, then its smoke test.
 2. `npx wrangler login` (opens a browser to sign in to Cloudflare, one time only).
 3. `npm install`, then `npm run deploy` (builds, then uploads `dist/` and the small Worker). The `routes` block in
    `wrangler.toml` puts it live on `streeter.cc` right away. The domain moved here from GitHub Pages on 2026-12-19.
