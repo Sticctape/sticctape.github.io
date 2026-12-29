@@ -28,6 +28,7 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 - **A party with a date switches itself off** the morning after its last day, once the bar is closed. The page says when. Needs: InventoryAPI, with D1 migration 0017.
 - QR cards for "Tonight's menu" leave out the name and look of the season, so they can stay on the bar all year.
 - A party's own link says "This party is over." once its date has passed.
+- **The shelf is for signed-in people now, the guest password is enough.** The Shelf link only shows once you are signed in, and `/shelf/` asks for the password. The bottles and their photos are locked in the API too, so this is more than a hidden link. On the Bottles page the switch is now called "Show it on the shelf page". Goes live before its API half, which is in InventoryAPI's changelog.
 
 ### Fixed
 

@@ -61,7 +61,7 @@ export function createBottles() {
   reset();
 
   const has = b => b.spares > 0 || b.level_ml !== 0;
-  const publicView = ({ brand, name, kind, style, abv, photo }) => ({ brand, name, kind, style, abv, photo });
+  const guestView = ({ brand, name, kind, style, abv, photo }) => ({ brand, name, kind, style, abv, photo });
   function view(b) {
     const { ingredient_id, ...rest } = b;
     const ing = INGREDIENTS.find(i => i.id === ingredient_id);
@@ -76,10 +76,14 @@ export function createBottles() {
       suggestion: suggestion && { id: suggestion.id, name: suggestion.name }, offer };
   }
 
-  /** Answers a public path, or returns false. */
-  function open({ method, path, res, send }) {
+  /** Answers what every signed-in person may see (the photos here open for anyone), or returns false. */
+  function open({ method, path, session, res, send }) {
     if (method !== 'GET') return false;
-    if (path === '/shelf') { send(200, { bottles: bottles.filter(b => b.listed && has(b)).map(publicView) }); return true; }
+    if (path === '/shelf') {
+      if (session) send(200, { bottles: bottles.filter(b => b.listed && has(b)).map(guestView) });
+      else send(401, { error: 'Sign in first', code: 'login_required' });
+      return true;
+    }
     const photo = path.startsWith('/bottle-photos/') && photos.get(`/api/v2${path}`);
     if (!photo) return false;
     res.writeHead(200, { 'Content-Type': photo.type, 'Cache-Control': 'public, max-age=60' });

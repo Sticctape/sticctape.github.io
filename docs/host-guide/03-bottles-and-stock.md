@@ -4,7 +4,7 @@ The site keeps a record of every bottle behind the bar: what it is, how full the
 stand behind it, and a photo. There are two pages:
 
 - **Bottles**, at [streeter.cc/bottles/](https://streeter.cc/bottles/). Only the owner password opens it. This is where you count and link.
-- **The shelf**, at [streeter.cc/shelf/](https://streeter.cc/shelf/). Anyone can look at it. It shows photos and names, never levels or prices.
+- **The shelf**, at [streeter.cc/shelf/](https://streeter.cc/shelf/). Anyone signed in can look at it, the guest password is enough. It shows photos and names, never levels or prices.
 
 **Read this first. Nothing counts down until a bottle has BOTH of these:**
 
@@ -102,7 +102,7 @@ Open: [streeter.cc/bottles/](https://streeter.cc/bottles/)
 7. Set **Unopened spares** if you have more than one. Don't count the open bottle.
 8. In **Pours as**, start typing and pick the ingredient. Without this, drinks won't come off the bottle.
 9. Fill in the rest if you want it: **Style (optional)**, **ABV % (optional)**, **Keep on hand** (see [chapter 4](04-shopping-list.md)), and under **Only you see this** the price, date, barcode and notes.
-10. Leave the switch **Show it on the public shelf page** on, or turn it off to keep the bottle to yourself.
+10. Leave the switch **Show it on the shelf page** on, or turn it off to keep the bottle to yourself.
 11. Tap **Add bottle**. You should land back on the list with the message "... is on the shelf". With a slow connection this can take up to a minute. Leave the page open until then.
 
 If something is missing, a red line above the button says what, for example "Pick what kind of bottle it is."
@@ -113,7 +113,7 @@ If it says "We could not reach the bar. Check your connection and try again.", o
 
 1. In the list, tap the bottle's name or photo. The form opens.
 2. To change something, edit it and tap **Save**. You should see "Saved".
-3. To hide it from guests, turn off **Show it on the public shelf page** and tap **Save**. The list then says "not on the public shelf" under that bottle. This only hides it from the shelf page. Guests can still pick it as a swap in a drink. You switch that off under **Drink options**, see [chapter 5](05-drink-options.md#the-switches).
+3. To hide it from guests, turn off **Show it on the shelf page** and tap **Save**. The list then says "not on the shelf page" under that bottle. This only hides it from the shelf page. Guests can still pick it as a swap in a drink. You switch that off under **Drink options**, see [chapter 5](05-drink-options.md#the-switches).
 4. To delete it, tap **Delete**, then **Delete** again in the box. This can't be undone. The photo, the notes, the level, the keep-on-hand number and the bottle's line on the shopping list all go too. For a bottle you just finished, don't delete it: tap **Empty** instead.
 
 ### Good to know
@@ -131,7 +131,7 @@ You need: the owner password. Open: [streeter.cc/bottles/](https://streeter.cc/b
 
 1. When a bottle is finished, tap **Empty** on it.
 2. If it has a spare, a box says "Finished. There is a spare." Tap **Open a spare**. You should see the bottle jump to **Full** and the number of spares go down by one.
-3. If it has no spare, the bottle stays at **Empty**. It leaves the public shelf page by itself.
+3. If it has no spare, the bottle stays at **Empty**. It leaves the shelf page by itself.
 
 ### Good to know
 
@@ -140,12 +140,12 @@ You need: the owner password. Open: [streeter.cc/bottles/](https://streeter.cc/b
 
 ## What guests see on the shelf page
 
-You need: nothing, no password. Open: [streeter.cc/shelf/](https://streeter.cc/shelf/), or tap **Shelf** in the row of links at the top.
+You need: any password, the guest one is enough. Open: [streeter.cc/shelf/](https://streeter.cc/shelf/), or tap **Shelf** in the row of links at the top. The link is only there once you are signed in. Without a password the page says "Sign in to see the shelf" and shows no bottles.
 
 - Guests see the bottles grouped by kind, each with its photo, brand, name, style and strength.
 - They never see how full a bottle is, how many spares there are, prices, notes or barcodes.
 - A finished bottle (empty, no spares) drops off the page by itself. A bottle nobody has counted yet is shown.
-- A change can take up to a minute to show.
+- A change shows the next time somebody opens the page.
 
 ## How a drink marked Ready takes its pours off
 

@@ -18,8 +18,8 @@ export default defineConfig({
   build: { format: 'directory', inlineStylesheets: 'never' },
   integrations: [
     sitemap({
-      // Staff-only and per-visitor pages stay out of search results.
-      filter: page => !/\/(queue|orders|cocktail|stats|parties|print|next-bottle|bottles|featured|shopping|now-playing|options|create|find|review|kiosk)\/?$/.test(page) && !page.includes('/tab/'),
+      // Pages that need a sign-in and per-visitor pages stay out of search results.
+      filter: page => !/\/(queue|orders|cocktail|stats|parties|print|next-bottle|bottles|featured|shopping|now-playing|options|create|find|review|kiosk|shelf)\/?$/.test(page) && !page.includes('/tab/'),
     }),
   ],
   security: {
