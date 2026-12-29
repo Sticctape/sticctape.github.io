@@ -147,8 +147,8 @@ The numbers at the top of the page count your drinks: **new**, **asked**, **maki
 - A drink that stays on **Ready** for 30 minutes finishes by itself.
 - If nobody comes for a drink, tap **More** on it and then **No-show**.
 - The guest's page updates by itself. If they tapped **Turn on alerts** on **My tab**, their phone also buzzes when the
-  drink is ready, even with the page closed. On an iPhone that takes a few more steps: they set a PIN under **Tab**, add
-  the site to their Home Screen, sign in there and open their tab with its code and PIN. **My tab** tells them so.
+  drink is ready, even with the page closed. On an iPhone that takes a few more steps: they set a PIN under **Tab Options**,
+  add the site to their Home Screen, sign in there and open their tab with its code and PIN. **My tab** tells them so.
   Guests without alerts have to keep the page open, or you call their name.
 - **Ready** is also the moment the drink's pours come off your bottle levels, if you keep count of bottles.
 
@@ -411,14 +411,14 @@ away. The owner can do the rest later, even the next day.
 **You need:** the guest's phone, and from step 3 on the owner password on your own phone or laptop.
 
 1. Let the guest start a new tab. On **My tab** they tap **Start a tab**, type their name and tap **Open my tab**.
-2. Have them open **Tab** on that page and read you the new code.
+2. Have them open **Tab Options** on that page and read you the new code.
 3. On your device, open `https://streeter.cc/stats/` and find the **Tabs** heading.
 4. Search for the guest's name and find the row of the **old** tab. Check the code.
 5. Tap **Merge** on the old tab.
 6. In the box **Merge tab**, search for the **new** tab and tap it. Read the line under it: it says which tab moves into
    which.
 7. Tap **Merge**. You should see a message that starts with **Merged**.
-8. The guest's phone now shows their old drinks too. Ask them to set a PIN: **My tab**, **Tab**, **Set PIN**.
+8. The guest's phone now shows their old drinks too. Ask them to set a PIN: **My tab**, **Tab Options**, **Set PIN**.
 
 Get the direction right. The old tab is deleted, and a merge can not be undone. Drinks the guest created or looked up with
 **Find** do not move along. Only what they ordered does.

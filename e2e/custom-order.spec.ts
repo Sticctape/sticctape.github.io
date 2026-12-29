@@ -187,10 +187,10 @@ test('a custom drink from first wish to history: question, answer and what was m
   expect([ipadLoads(), phoneLoads()], 'neither screen was reloaded since the round was sent').toEqual([0, 0]);
 
   await test.step('the tab panel has the code, and the receipt charges nothing for the ego surcharge', async () => {
-    await phone.getByRole('tab', { name: 'Tab', exact: true }).tap();
+    await phone.getByRole('tab', { name: 'Tab Options', exact: true }).tap();
     await expect(phone.locator('.tab-code--big')).toHaveText(`#${code}`);
     await expect(phone.getByLabel('Name on your tab')).toHaveValue('Mike');
-    await phone.getByRole('tabpanel', { name: 'Tab' }).getByRole('link', { name: 'Tonight' }).tap();
+    await phone.getByRole('tabpanel', { name: 'Tab Options' }).getByRole('link', { name: 'Tonight' }).tap();
     const line = phone.locator('.receipt__lines li', { hasText: 'Campfire Sour' });
     await expect(line.locator('.receipt__name')).toHaveText("Campfire Sour + bartender's ego surcharge");
     await expect(line.locator('.receipt__amt')).toHaveText('$18.00');
