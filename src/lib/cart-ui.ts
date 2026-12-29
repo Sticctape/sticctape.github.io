@@ -40,7 +40,7 @@ function needSignIn(message: string, then: () => void) {
 }
 
 /** "Add" on a menu card, the cocktail page or "Order again". */
-export function addToRound(d: { slug: string; name: string; image?: string | null }, extra: { for_name?: string; options?: DrinkOptions | null } = {}) {
+export function addToRound(d: { slug: string; name: string; image?: string | null }, extra: { for_name?: string; notes?: string; options?: DrinkOptions | null } = {}) {
   if (needSignIn('Sign in to order. The password is on the card at the bar.', () => addToRound(d, extra))) return;
   const bar = barState();
   if (bar && !bar.open) return toast('The bar is closed right now. Ordering opens when the light comes on.', 'error');
@@ -104,8 +104,8 @@ async function loadOffers() {
 }
 
 /** Opens the custom builder (optionally pre-filled) and adds the result to the round. */
-export function startCustom(spec?: CustomSpec) {
-  if (needSignIn('Sign in to order. The password is on the card at the bar.', () => startCustom(spec))) return;
+export function startCustom(spec?: CustomSpec, extra: { for_name?: string; notes?: string } = {}) {
+  if (needSignIn('Sign in to order. The password is on the card at the bar.', () => startCustom(spec, extra))) return;
   const bar = barState();
   if (bar && !bar.open) return toast('The bar is closed right now. Custom requests open with the bar.', 'error');
   const why = customBlocked();
@@ -117,7 +117,7 @@ export function startCustom(spec?: CustomSpec) {
   openCustomDialog({
     spec,
     then: s => {
-      addCustomItem(s);
+      addCustomItem(s, extra);
       openCart();
     },
   });

@@ -1,4 +1,5 @@
 import { site } from '../content/site';
+import { amount } from '../lib/amount';
 import { ApiError, friendlyError, getCocktail, getMenu } from '../lib/api';
 import { onBar } from '../lib/bar';
 import { batchSection } from '../lib/batch-ui';
@@ -6,10 +7,11 @@ import { tagList } from '../lib/cards';
 import { $, drinkMedia, h, stateBlock, toast } from '../lib/dom';
 import { cartItems, onCart } from '../lib/cart';
 import { addToRound, tweakDrink } from '../lib/cart-ui';
+import { takesOffMenu } from '../lib/off-menu';
 import { canOrder, canSeeSpecs, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
 import { sharePreview, slugFrom } from '../lib/share-preview';
-import type { Bar, Cocktail, Ingredient, MenuItem } from '../lib/types';
+import type { Bar, Cocktail, MenuItem } from '../lib/types';
 
 const host = $('[data-detail]')!;
 const crumb = $('[data-crumb]')!;
@@ -18,23 +20,8 @@ const slug = slugFrom(new URLSearchParams(location.search));
 let cocktail: Cocktail | null = null;
 let batch: HTMLElement | null = null; // built once per load, so a bar status change does not reset it
 let onMenu: MenuItem | null = null;
+let menuKnown = false; // tonight's menu loaded, so a drink that isn't on it really isn't
 let bar: Bar | null = null;
-
-const FRACTIONS: Record<string, string> = { '0.25': '¼', '0.33': '⅓', '0.5': '½', '0.66': '⅔', '0.67': '⅔', '0.75': '¾' };
-function qty(n: number, units: string | null | undefined) {
-  if (units && /^oz$/i.test(units)) {
-    const whole = Math.floor(n);
-    const frac = FRACTIONS[(n - whole).toFixed(2).replace(/0$/, '')] ?? FRACTIONS[(n - whole).toFixed(2)];
-    if (frac) return `${whole ? `${whole} ` : ''}${frac}`;
-  }
-  return String(Math.round(n * 100) / 100);
-}
-function amount(i: Ingredient) {
-  if (i.amount == null) return '';
-  const a = qty(i.amount, i.units);
-  const max = i.amount_max != null ? `-${qty(i.amount_max, i.units)}` : '';
-  return `${a}${max}${i.units ? ` ${i.units}` : ''}`;
-}
 
 // The same words the Worker puts in the page for link previews (worker/index.ts), for when it could not.
 function setMeta(c: Cocktail) {
@@ -65,21 +52,24 @@ async function share(c: Cocktail) {
 let out86 = false;
 
 function orderArea(c: Cocktail) {
-  if (!onMenu) return null;
+  if (!onMenu && !(takesOffMenu(bar) && (menuKnown || c.in_stock))) return null;
   const role = getSession()?.role;
   const wrap = h('div', { class: 'detail__order' });
+  const listed = onMenu ? [h('span', { class: 'badge badge--ok' }, 'On tonight\'s menu')] : menuKnown ? [h('span', { class: 'badge badge--muted' }, 'Off the menu')] : [];
   const add = () => addToRound({ slug: c.slug, name: c.name, image: c.thumb || c.image });
   const out = bar?.eighty_six ? bar.eighty_six.includes(c.slug) : out86;
   if (bar && !bar.open) {
     wrap.append(h('span', { class: 'badge badge--muted' }, 'On tonight\'s menu'), h('span', { class: 'muted' }, 'Ordering opens when the bar does.'));
   } else if (out) {
     wrap.append(h('span', { class: 'badge badge--out' }, 'Out tonight'), h('span', { class: 'muted' }, 'We ran out of something for this one. Try another drink from tonight\'s menu.'));
+  } else if (!onMenu && !c.in_stock) {
+    wrap.append(h('span', { class: 'badge badge--muted' }, 'Not on the shelf'), h('span', { class: 'muted' }, 'We\'re missing something for this one.'));
   } else if (!canOrder(role)) {
-    wrap.append(h('span', { class: 'badge badge--ok' }, 'On tonight\'s menu'),
+    wrap.append(...listed,
       h('button', { class: 'btn btn--primary', type: 'button', onclick: (() => openSignIn({ then: add })) as EventListener }, 'Sign in to order'));
   } else {
     const n = cartItems().filter(i => i.type === 'menu' && i.slug === c.slug).length;
-    wrap.append(h('span', { class: 'badge badge--ok' }, 'On tonight\'s menu'),
+    wrap.append(...listed,
       h('span', { class: 'card__inround', 'data-inround': c.slug, hidden: !n }, `${n} in your round`),
       h('button', { class: 'btn btn--primary btn--lg', type: 'button', onclick: add as EventListener }, 'Add to round'));
     const tweak = tweakDrink(onMenu);
@@ -148,6 +138,7 @@ async function load() {
     batch = canSeeSpecs(getSession()?.role) ? batchSection(c) : null;
     const entry = menu?.categories.flatMap(cat => cat.items).find(i => i.slug === c.slug);
     onMenu = entry ?? null;
+    menuKnown = !!menu;
     out86 = !!entry?.eighty_six;
     setMeta(c);
     render();
@@ -170,7 +161,7 @@ onCart(() => {
   }
 });
 onBar(b => {
-  const changed = bar?.open !== b?.open || bar?.paused !== b?.paused || (bar?.eighty_six ?? []).join() !== (b?.eighty_six ?? []).join();
+  const changed = bar?.open !== b?.open || bar?.paused !== b?.paused || bar?.off_menu !== b?.off_menu || (bar?.eighty_six ?? []).join() !== (b?.eighty_six ?? []).join();
   bar = b;
   if (changed) render();
 });

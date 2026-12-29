@@ -19,6 +19,7 @@ In this chapter:
 - [Custom requests](#custom-requests)
 - [Decline or cancel a drink](#decline-or-cancel-a-drink)
 - [86 a drink](#86-a-drink)
+- [Drinks that are not on the menu](#drinks-that-are-not-on-the-menu)
 - [Pause and resume](#pause-and-resume)
 - [Bump a round to the top](#bump-a-round-to-the-top)
 - [Undo and reopen](#undo-and-reopen)
@@ -64,7 +65,7 @@ password.
   in the house. Whoever is signed in already keeps working.
 - After you reload the page, tap **Tap to start the queue** again. Browsers only allow sound after a tap.
 - **Bar** on the queue opens the **Bar controls** box. Opening, closing, pausing, the 86 list and signing out are all in
-  there. If you are signed in as bar staff, the other pages of the site have a **Bar** button too, but that one is only
+  there. The switch for off-menu drinks is too. If you are signed in as bar staff, the other pages of the site have a **Bar** button too, but that one is only
   your account menu. If you can't find **Open the bar** or **Close the bar** after tapping **Bar**, you are not on the
   queue: tap **Bar queue** in that menu.
 - The logo at the top left leaves the queue. If you tap it by accident, open `https://streeter.cc/queue/` again. Nothing
@@ -111,6 +112,7 @@ On the ticket, from top to bottom:
 | A box with text | A note from the guest. |
 | **Custom** | Not on the menu. The request is under it. |
 | **Avoid:** in red | An allergy or something they do not want. Read this before you pour. |
+| **Off menu** | Not on tonight's menu, but the bar can make it. **More**, then **Recipe** shows how. See [Drinks that are not on the menu](#drinks-that-are-not-on-the-menu). |
 | **86 tonight** | You put this drink on the 86 list after they ordered it. |
 
 The numbers at the top of the page count your drinks: **new**, **asked**, **making** and **ready**.
@@ -245,11 +247,52 @@ To bring a drink back, do the same and switch it off again.
 - The quick way from a ticket: **More**, then **86 this drink**.
 - Drinks that were already ordered are not touched. Make them, or decline them.
 - Only this one drink is out. If you ran out of a bottle, 86 every drink that uses it.
+- The list shows tonight's menu. To 86 a drink that is not on it, type its name in **Find a drink**. That works while
+  off-menu drinks are switched on.
+- If you keep your bottles in [Bottles and stock](03-bottles-and-stock.md), the owner can set a finished one to **Empty** there.
+  Off-menu drinks that need it then stop right away. That takes the owner password and a bottle that is linked to its
+  ingredient, with no spare and no second bottle left. Drinks on tonight's menu do not stop, so 86 those.
 - Don't rename a drink in Bar Assistant during the night. If it was on the 86 list, guests can order it again under its new
   name.
 - The list is cleared the next time you open the bar.
 - The **86** and **Pause** buttons are only there while the bar is open. If you know before the party that something is
   out, tap **Open the bar** first and then 86 the drink right away.
+
+## Drinks that are not on the menu
+
+Guests can order any drink the bar can make, not just tonight's menu. The menu still comes first. Below it is a card,
+**Everything we can make**, that opens the library. Every drink there with all its bottles in stock has **Add to round**.
+
+You need nothing for this. It is on until somebody switches it off, and it stays the way you leave it, also on the next
+night.
+
+**To switch it off, or on again:**
+
+1. On the queue, tap **Bar**.
+2. Under **Off-menu drinks**, tap **Switch off**. You should see **Off: tonight's menu only**.
+3. To switch it on again, tap **Switch on** in the same place.
+
+**To see how a drink is made:** tap **More** on it, then **Recipe**. What the guest changed or wrote is on top. The queue keeps
+running behind it, and if the drink is cancelled meanwhile, the box says so. Tap **Done** to go back.
+
+### Good to know
+
+- Switching it off does not touch drinks that are already on the queue.
+- A phone that has the library open can show the old buttons for up to a minute. An order from it is refused, and the
+  guest is told which drink it is.
+- "Can make" comes from the stock in Bar Assistant, minus the bottles that are empty in
+  [Bottles and stock](03-bottles-and-stock.md). It is only as good as those two. An empty bottle counts at once. A change in Bar
+  Assistant takes about five minutes, and sometimes one more reload.
+- When a bottle is finished, mark it out of stock in Bar Assistant too when you get to it. A recipe that lists a substitute
+  only goes by what Bar Assistant says.
+- A general entry in Bar Assistant, such as **Gin**, counts as gone when the last gin on the Bottles page is empty, even if it is
+  still in stock there. Opened a new one? Add it to the Bottles page, or tap its level there.
+- A bottle is also empty when the countdown gets to zero, and that is an estimate. If guests can't order a drink you can still
+  make, the owner taps the right level on the Bottles page and it is back.
+- Limes, eggs, syrups and ice are only as right as Bar Assistant is. If one runs out, 86 the drinks that need it, or
+  switch off-menu drinks off.
+- Guests can leave a note, but **Make it yours** is only for tonight's menu.
+- A [kiosk tablet](09-kiosk-tablet.md) only offers tonight's menu.
 
 ## Pause and resume
 
@@ -345,7 +388,9 @@ drinks you marked **Ready**, there is one pour or less left (60 ml or under).
 
 ### Good to know
 
-- It is an estimate. It never blocks a drink. If the bottle and the line disagree, believe the bottle.
+- It is an estimate. It never blocks a drink on tonight's menu. [Off-menu drinks](#drinks-that-are-not-on-the-menu) do stop
+  when the last bottle they need gets to zero. If the bottle and the line disagree, believe the bottle, and have the owner
+  tap the right level on the Bottles page.
 - It only knows bottles that have a level and a linked ingredient. [Chapter 3](03-bottles-and-stock.md) explains how to
   set that up, and how to correct the levels the next day.
 - It waits until you have not touched the screen for 3 seconds, so tickets do not move under your finger.
@@ -503,6 +548,8 @@ selection.
 | Drop a drink | **More**, **Cancel drink** |
 | Mark a drink nobody came for | **More**, **No-show** |
 | Take a drink off for tonight | **86**, tap the drink, **Done** |
+| Only take orders from tonight's menu | **Bar**, **Off-menu drinks**, **Switch off** |
+| See how a drink is made | **More**, **Recipe** |
 | Get a breather | **Pause**, pick a message, **Pause** |
 | Take orders again | **Resume ordering** |
 | Do one round first | **Bump up** |

@@ -50,6 +50,7 @@ export function createPos(deps) {
     s = {
       nights: [], // { id, opened_at, closed_at }
       bar: { open: false, night_id: null, opened_at: null, paused: false, pause_message: null, eighty_six: [] },
+      offMenu: true, // guests may order what isn't on tonight's menu
       tabs: new Map(), // id -> { id, name, code, pin_hash, banned, created_at, last_active }
       keys: new Map(), // sha(key) -> tab id
       rounds: [], // { id, night_id, tab_id, priority, created_at }
@@ -185,7 +186,7 @@ export function createPos(deps) {
     emit('bar.updated', { bar: barState() });
     return affected;
   }
-  const barState = () => ({ ...s.bar, eighty_six: [...s.bar.eighty_six], party: deps.party?.() ?? null });
+  const barState = () => ({ ...s.bar, eighty_six: [...s.bar.eighty_six], off_menu: s.offMenu, party: deps.party?.() ?? null });
 
   // ---- views ----------------------------------------------------------------
   const roundOf = it => s.rounds.find(r => r.id === it.round_id);
@@ -415,6 +416,14 @@ export function createPos(deps) {
       emit('bar.updated', { bar: barState() });
       return send(200, barState()), true;
     }
+    if (method === 'POST' && path === '/bar/off-menu') {
+      if (needStaff()) return true;
+      const body = (await ctx.body()) ?? {};
+      if (typeof body.on !== 'boolean') return err(400, 'on must be true or false', 'bad_request'), true;
+      s.offMenu = body.on;
+      emit('bar.updated', { bar: barState() });
+      return send(200, barState()), true;
+    }
     if (method === 'POST' && path === '/menu/86') {
       if (needStaff()) return true;
       const body = (await ctx.body()) ?? {};
@@ -586,7 +595,7 @@ export function createPos(deps) {
       if (s.bar.paused) return err(409, s.bar.pause_message || 'The bar has paused orders for a moment', 'paused', { message: s.bar.pause_message }), true;
       const staff = QUEUE_ROLES.includes(role);
       if (!staff && !hit(s.tabRoundHits, t.id, 5 * 60000, 8)) return err(429, 'Easy there - too many rounds in a few minutes. Try again shortly.', 'rate_limited'), true;
-      const menu = deps.menuSlugs();
+      const menu = s.offMenu && ctx.ip !== 'kiosk' ? [...deps.menuSlugs(), ...deps.cocktails.filter(c => c.in_stock).map(c => c.slug)] : deps.menuSlugs();
       const bad = parsed.map((p, i) => (p.slug && (!menu.includes(p.slug) || s.bar.eighty_six.includes(p.slug)) ? i : -1)).filter(i => i >= 0);
       if (bad.length) {
         const names = bad.map(i => deps.cocktails.find(c => c.slug === parsed[i].slug)?.name ?? parsed[i].slug);
@@ -784,6 +793,7 @@ export function createPos(deps) {
    *  { pos_made: { id, name } }                      what the bartender made
    *  { pos_86: { slug, out } }                       86 a drink
    *  { pos_pause: { paused, message? } }             pause / resume ordering
+   *  { pos_off_menu: true|false }                    take off-menu orders or not
    *  { pos_open: true|false, pos_close_mode? }       open a new night / close (cancel|complete)
    *  { pos_age: { id, minutes } }                    pretend an item was last changed N minutes ago (for cron)
    *  { pos_cron: true }                              run the cron now
@@ -802,6 +812,7 @@ export function createPos(deps) {
     if (body.pos_made) { const it = find(body.pos_made.id); if (it) { it.made_name = body.pos_made.name; it.made_slug = body.pos_made.slug ?? null; it.version++; it.updated_at = nowIso(); } }
     if (body.pos_86) s.bar.eighty_six = body.pos_86.out ? [...new Set([...s.bar.eighty_six, body.pos_86.slug])] : s.bar.eighty_six.filter(x => x !== body.pos_86.slug);
     if (body.pos_pause) { s.bar.paused = !!body.pos_pause.paused; s.bar.pause_message = s.bar.paused ? body.pos_pause.message ?? null : null; }
+    if ('pos_off_menu' in body) s.offMenu = !!body.pos_off_menu;
     if ('pos_open' in body) { if (body.pos_open && !s.bar.open) openNight(); if (!body.pos_open && s.bar.open) closeNight(body.pos_close_mode === 'complete' ? 'complete' : 'cancel'); }
     if (body.pos_age) { const it = find(body.pos_age.id); if (it) { const t = new Date(Date.now() - body.pos_age.minutes * 60000).toISOString(); it.updated_at = t; if (it.ready_at) it.ready_at = t; if (it.completed_at) it.completed_at = t; } }
     if (body.pos_cron) cron();

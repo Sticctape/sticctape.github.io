@@ -34,7 +34,7 @@ Starting the kiosk signs you out on that tablet. That is meant to be: it can sen
 
 If somebody walks away in the middle of an order, the screen asks **Still there?** and clears itself one minute after the last tap.
 
-Things a kiosk can't do: custom requests, a tab with a PIN, "your drink is ready" alerts, thumbs. For those, guests use their phone or ask at the bar.
+Things a kiosk can't do: drinks that are not on tonight's menu, custom requests, a tab with a PIN, "your drink is ready" alerts, thumbs. For those, guests use their phone or ask at the bar.
 
 ## What you see on the queue
 

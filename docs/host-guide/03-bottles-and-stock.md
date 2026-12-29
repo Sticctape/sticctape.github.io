@@ -203,7 +203,9 @@ first-time setup and check "pours as ..." under each bottle.
 
 ## What the page asks about Bar Assistant stock
 
-Bar Assistant is where the recipes live, and it decides which drinks count as in stock. The line at the top of the Bottles
+Bar Assistant is where the recipes live, and it decides which ingredients count as in stock. Guests can order a drink that is
+not on tonight's menu when Bar Assistant has everything for it and no bottle it needs is finished here. So **Empty** on the last
+bottle of something takes those drinks away right away, and a wrong level can hide a drink you can make. The line at the top of the Bottles
 page says "Bar Assistant only changes when you say yes." As the site is set up now, it can't change anything there at all, so
 you do that part yourself. When the two disagree, the page tells you:
 

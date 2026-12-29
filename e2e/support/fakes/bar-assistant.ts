@@ -156,8 +156,10 @@ export class FakeBarAssistant extends FakeServer {
     if (p === '/cocktails' && req.method === 'GET') {
       let list = this.cocktails;
       const ids = req.query.get('filter[id]');
-      const name = req.query.get('filter[name]')?.toLowerCase();
-      if (name) list = list.filter(c => c.name.toLowerCase().includes(name));
+      // Word by word, in the name or in the slug, so "ashleys" finds Ashley's. The real one also tries each word without its ending.
+      const words = (req.query.get('filter[name]') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+      const slug = (w: string) => w.normalize('NFD').replace(/[^a-z0-9-]/g, '');
+      list = list.filter(c => words.every(w => c.name.toLowerCase().includes(w) || (slug(w) && c.slug.includes(slug(w)))));
       if (ids) { const want = new Set(ids.split('|')); list = list.filter(c => want.has(String(c.id))); }
       return { json: { data: list.map(c => this.shown(c)), meta: { current_page: 1, last_page: 1, total: list.length } } };
     }

@@ -1,10 +1,11 @@
 // My tab (/orders/): what is on the way right now, every night before, and the tab's settings.
-import { ApiError, friendlyError, getMenu } from '../lib/api';
+import { ApiError, friendlyError, getCocktail, getMenu } from '../lib/api';
 import { barState, onBar } from '../lib/bar';
 import { cartItems } from '../lib/cart';
 import { addToRound, startCustom } from '../lib/cart-ui';
 import { $, $$, h, stateBlock, toast } from '../lib/dom';
 import { cancelItem, getTabKey, rateItem, replyToItem, updateMyTab } from '../lib/pos-api';
+import { isEightySixed, takesOffMenu } from '../lib/off-menu';
 import { keepOffered, optionLines } from '../lib/options';
 import { clockTime, customSummary, itemName, nightLabel, statusPill, stepper, tabCode } from '../lib/pos-ui';
 import { OPEN_ITEM_STATUSES, type Item, type Round } from '../lib/pos-types';
@@ -14,7 +15,7 @@ import { openSignIn } from '../lib/signin';
 import { forgetTabHere } from '../lib/signout';
 import { forgetGuestCancel, keepPolling, noteGuestCancel, onTab, patchItem as patchTabItem, refreshTab, setTab, tabMissing, tabState, type TabState } from '../lib/tab';
 import { openTabDialog } from '../lib/tab-dialog';
-import type { Menu } from '../lib/types';
+import type { Cocktail, Menu } from '../lib/types';
 
 const gate = $('[data-tab-gate]')!;
 const main = $('[data-tab-main]')!;
@@ -341,6 +342,33 @@ function onTonightsMenu(slug: string | null) {
   return (bar.eighty_six ? bar.eighty_six.includes(slug) : item.eighty_six) ? null : item;
 }
 
+const checking = new Set<string>(); // drinks "Order again" is asking about, because the list can be redrawn meanwhile
+const againBtn = (id: string) => {
+  const busy = checking.has(id); // a slow homelab can take a while
+  return h('button', { class: 'btn btn--sm', type: 'button', 'data-again': id, disabled: busy }, busy ? 'Checking...' : 'Order again');
+};
+/** "Order again" for a drink that isn't on tonight's menu. Whether we can make it is only asked on the tap. */
+async function againOffMenu(id: string, slug: string, name: string, extra: { for_name: string; notes: string }) {
+  const redraw = () => {
+    const b = $<HTMLButtonElement>(`[data-again="${CSS.escape(id)}"]`, historyHost);
+    if (b) { b.disabled = checking.has(id); b.textContent = b.disabled ? 'Checking...' : 'Order again'; }
+  };
+  if (checking.has(id)) return;
+  checking.add(id);
+  redraw();
+  let c: Cocktail | null = null;
+  let gone = false;
+  try {
+    c = await getCocktail(slug);
+  } catch (err) {
+    gone = err instanceof ApiError && err.kind === 'not_found'; // on any other trouble the bar has the last word when it is sent
+  }
+  checking.delete(id);
+  redraw();
+  if (gone || c?.in_stock === false) return toast(`We can't make a ${name} right now. Try something else.`, 'error');
+  addToRound({ slug, name: c?.name ?? name, image: c?.thumb || c?.image }, extra);
+}
+
 function thumbs(i: Item) {
   const make = (value: 1 | -1, label: string, path: string) => {
     const on = i.rating === value;
@@ -377,7 +405,12 @@ function thumbs(i: Item) {
 function historyItem(i: Item) {
   const done = i.status === 'completed';
   const slug = i.made_slug || i.cocktail_slug;
-  const again = done ? onTonightsMenu(slug) : null;
+  // What to avoid and "no alcohol" are only on the request. "Order again" would order the drink without them, so that one is "Request again".
+  const again = done && !i.custom?.avoid && !i.custom?.no_alcohol ? onTonightsMenu(slug) : null;
+  const bar = barState();
+  const offMenu = done && !again && i.type === 'menu' && !!menu && !!slug && takesOffMenu(bar) && !isEightySixed(bar, slug);
+  const name = i.made_slug ? (i.made_name ?? i.cocktail_name) : i.cocktail_name;
+  const said = { for_name: i.for_name ?? '', notes: i.notes ?? '' }; // a note can be about an allergy
   const li = h('li', { class: `hist-item${done ? '' : ' is-muted'}` },
     h('div', { class: 'hist-item__main' },
       h('p', { class: 'hist-item__name' }, itemName(i), i.for_name ? h('span', { class: 'muted' }, ` for ${i.for_name}`) : null),
@@ -392,13 +425,17 @@ function historyItem(i: Item) {
     if (again && slug) {
       actions.append(h('button', {
         class: 'btn btn--sm', type: 'button',
-        onclick: (() => addToRound({ slug, name: i.made_slug ? (i.made_name ?? i.cocktail_name) : i.cocktail_name }, {
-          for_name: i.for_name ?? '', options: i.made_slug && i.made_slug !== i.cocktail_slug ? null : keepOffered(i.options ?? null, again.options),
+        onclick: (() => addToRound({ slug, name }, {
+          ...said, options: i.made_slug && i.made_slug !== i.cocktail_slug ? null : keepOffered(i.options ?? null, again.options),
         })) as EventListener,
       }, 'Order again'));
+    } else if (offMenu) {
+      const btn = againBtn(i.id);
+      btn.addEventListener('click', () => void againOffMenu(i.id, slug, name, said));
+      actions.append(btn);
     } else if (i.type === 'custom' && i.custom && barState()?.open) {
       const spec = { ...i.custom, description: `Again please: ${i.made_name || customSummary(i.custom)}. ${i.custom.description}`.trim().slice(0, 280) };
-      actions.append(h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: (() => startCustom(spec)) as EventListener }, 'Request again'));
+      actions.append(h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: (() => startCustom(spec, said)) as EventListener }, 'Request again'));
     }
     li.append(actions);
   }
@@ -408,7 +445,7 @@ function historyItem(i: Item) {
 let historySig = '';
 function renderHistory(s: TabState) {
   const nights = s.mine?.history ?? [];
-  const sig = `${JSON.stringify(nights.map(n => [n.night_id, n.rounds.map(r => r.items.map(itemSig))]))}|${barState()?.open}|${(barState()?.eighty_six ?? []).join()}|${!!menu}`;
+  const sig = `${JSON.stringify(nights.map(n => [n.night_id, n.rounds.map(r => r.items.map(itemSig))]))}|${barState()?.open}|${(barState()?.eighty_six ?? []).join()}|${!!menu}|${!!barState()?.off_menu}`;
   if (sig === historySig) return;
   const hadFocus = historyHost.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') : null;
   historySig = sig;

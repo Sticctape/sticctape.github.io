@@ -1,7 +1,14 @@
+import { site } from '../content/site';
 import { friendlyError, listCocktails, type CocktailQuery } from '../lib/api';
-import { cocktailCard } from '../lib/cards';
-import { $, skeletonCards, stateBlock } from '../lib/dom';
-import { onSessionChange } from '../lib/session';
+import { onBar } from '../lib/bar';
+import { cartItems, onCart } from '../lib/cart';
+import { addToRound } from '../lib/cart-ui';
+import { cocktailCard, updateInRound } from '../lib/cards';
+import { $, h, skeletonCards, stateBlock } from '../lib/dom';
+import { isEightySixed, takesOffMenu } from '../lib/off-menu';
+import { canOrder, getSession, onSessionChange } from '../lib/session';
+import { openSignIn } from '../lib/signin';
+import type { Bar, Cocktail } from '../lib/types';
 
 const form = $<HTMLFormElement>('[data-filters]')!;
 const results = $('[data-results]')!;
@@ -10,6 +17,7 @@ const pager = $('[data-pager]')!;
 const prev = $<HTMLButtonElement>('[data-prev]')!;
 const next = $<HTMLButtonElement>('[data-next]')!;
 const pageLabel = $('[data-page-label]')!;
+const note = $('[data-library-note]')!;
 const fields = {
   q: form.elements.namedItem('q') as HTMLInputElement,
   ingredient: form.elements.namedItem('ingredient') as HTMLInputElement,
@@ -20,6 +28,8 @@ const fields = {
 const SORTS = new Set([...fields.sort.options].map(o => o.value));
 let query: CocktailQuery = readUrl();
 let ctrl: AbortController | null = null;
+let shown: Cocktail[] = []; // the cards on screen
+let bar: Bar | null = null;
 
 function readUrl(): CocktailQuery {
   const p = new URLSearchParams(location.search);
@@ -51,11 +61,48 @@ function syncForm() {
   fields.sort.value = query.sort ?? 'name';
 }
 
+function inRound() {
+  const m = new Map<string, number>();
+  for (const i of cartItems()) if (i.type === 'menu') m.set(i.slug, (m.get(i.slug) ?? 0) + 1);
+  return m;
+}
+
+/** With off-menu orders on, every drink we can make has an "Add to round". Otherwise this page is only for reading. */
+function renderCards() {
+  const taking = takesOffMenu(bar);
+  const orderable = taking && canOrder(getSession()?.role);
+  const n = inRound();
+  results.replaceChildren(...shown.map((c, i) => cocktailCard(c, {
+    eager: i < 4,
+    showStock: true,
+    orderable: orderable && c.in_stock,
+    out: taking && c.in_stock && isEightySixed(bar, c.slug),
+    inRound: n.get(c.slug) ?? 0,
+    onOrder: d => addToRound({ ...d, image: c.thumb || c.image }),
+  })));
+}
+
+function renderNote() {
+  note.hidden = !takesOffMenu(bar);
+  if (note.hidden) return;
+  const toMenu = h('a', { class: 'btn btn--sm', href: '/menu/' }, 'Tonight\'s menu');
+  if (!canOrder(getSession()?.role)) {
+    note.replaceChildren(h('div', { class: 'notice' }, h('span', {}, site.library.signIn),
+      h('button', { class: 'btn btn--primary btn--sm', type: 'button', onclick: (() => openSignIn()) as EventListener }, 'Sign in to order'), toMenu));
+  } else if (bar!.paused) {
+    note.replaceChildren(h('div', { class: 'notice notice--warn', role: 'status' }, h('strong', {}, 'Orders are paused. '),
+      bar!.pause_message || 'The bartender is catching up. Build your round and send it in a few minutes.'));
+  } else {
+    note.replaceChildren(h('div', { class: 'notice' }, h('span', {}, site.library.ordering), toMenu));
+  }
+}
+
 async function load(scroll = false) {
   ctrl?.abort();
   ctrl = new AbortController();
   const signal = ctrl.signal;
   writeUrl();
+  shown = [];
   results.setAttribute('aria-busy', 'true');
   results.replaceChildren(skeletonCards(8));
   meta.textContent = 'Loading...';
@@ -71,7 +118,8 @@ async function load(scroll = false) {
       return;
     }
     meta.textContent = `${total} cocktail${total === 1 ? '' : 's'}${filtered ? ' found' : ''}`;
-    results.replaceChildren(...page.data.map((c, i) => cocktailCard(c, { eager: i < 4, showStock: true })));
+    shown = page.data;
+    renderCards();
     pager.hidden = page.meta.last_page <= 1;
     prev.disabled = page.meta.page <= 1;
     next.disabled = page.meta.page >= page.meta.last_page;
@@ -116,6 +164,16 @@ form.addEventListener('submit', e => {
 prev.addEventListener('click', () => { query.page = Math.max(1, (query.page ?? 1) - 1); load(true); });
 next.addEventListener('click', () => { query.page = (query.page ?? 1) + 1; load(true); });
 
-onSessionChange(() => load());
+// Only redraw what changed: a new card under a finger loses the tap.
+const noteKey = (b: Bar | null) => (takesOffMenu(b) ? `${b!.paused ? 1 : 0}|${b!.pause_message ?? ''}` : '');
+const cardsKey = (b: Bar | null) => (takesOffMenu(b) ? `on|${shown.filter(c => isEightySixed(b, c.slug)).map(c => c.slug).join()}` : '');
+onBar(b => {
+  const old = bar;
+  bar = b;
+  if (noteKey(old) !== noteKey(b)) renderNote();
+  if (shown.length && cardsKey(old) !== cardsKey(b)) renderCards();
+});
+onCart(() => updateInRound(inRound(), results));
+onSessionChange(() => { renderNote(); void load(); });
 syncForm();
 load();

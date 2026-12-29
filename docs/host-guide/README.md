@@ -147,7 +147,7 @@ Step 7 matters most. Several of these pages have not been used on the live site 
 | Round | The drinks one person sends in one go, up to six. A round shows up as one ticket in the queue. |
 | Ticket | The card on the bar queue for one round, with a row for each drink. |
 | 86 | Bar talk for "we're out of it". An 86'd drink stays on the menu but can't be ordered. The list is cleared the next time you open the bar. |
-| Tonight's menu | What guests see and can order from right now. It is the party that is switched on. If none is, it is your seasonal menu, and without one of those the menu from Bar Assistant. |
+| Tonight's menu | What guests see and order from right now. They can also order other drinks the bar can make, unless [off-menu drinks](02-run-the-night.md#drinks-that-are-not-on-the-menu) are switched off. It is the party that is switched on. If none is, it is your seasonal menu, and without one of those the menu from Bar Assistant. |
 | Seasonal menu | A menu you build on the **Menus** page that stays on until you switch to another one. |
 | Regular menu | The menu kept in Bar Assistant. Guests see it when no party and no seasonal menu is on. |
 | Bar Assistant | The separate app at https://bar.streeter.cc that holds the recipes and what is in stock. It has its own login. The passwords of this site don't work there. A message on **Best next bottle** calls it "Salt Rim". That is the name of the program that shows its pages, so it means the same app. |

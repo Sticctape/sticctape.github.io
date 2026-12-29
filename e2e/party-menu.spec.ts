@@ -135,7 +135,8 @@ test('a guest scans the party\'s QR code, signs in and orders, and the drink lan
     await expect(ticket).toContainText('Final Ward');
   });
 
-  await test.step('a drink that is only on the regular menu can\'t be ordered tonight', async () => {
+  await test.step('with off-menu drinks switched off, a drink that is only on the regular menu can\'t be ordered tonight', async () => {
+    expect((await stack.api('/bar/off-menu', { method: 'POST', as: 'staff', body: { on: false } })).status).toBe(200);
     const refused = await (await newGuest(stack, 'Sam')).send(['amelia']);
     expect(refused.status).toBe(409);
     expect(refused.body.code).toBe('unavailable');

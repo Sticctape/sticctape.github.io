@@ -22,7 +22,7 @@ export interface Cocktail {
   thumb: string | null;
   placeholder: string | null; // Bar Assistant ThumbHash, base64
   tags: string[];
-  in_stock: boolean;
+  in_stock: boolean; // the bar can make it right now
   ingredients: Ingredient[];
   // Only present for friend / staff / owner:
   instructions?: string | null;
@@ -48,6 +48,8 @@ export interface Bar {
   eighty_six?: string[];
   /** The seasonal or party menu that is on tonight. Null: Bar Assistant's own. Undefined with an older API. */
   party?: PartyInfo | null;
+  /** Guests may also order what isn't on tonight's menu, as long as the bar can make it. Undefined with an older API. */
+  off_menu?: boolean;
   /** The song on the owner's Spotify. Null while the bar is closed or nothing is playing; undefined when signed out. */
   now_playing?: Song | null;
 }

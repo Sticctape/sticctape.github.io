@@ -61,6 +61,7 @@ export const setPriority = (roundId: string, priority: boolean) =>
   api<{ round: Round }>(`/rounds/${id(roundId)}/priority`, { method: 'POST', body: { priority } }).then(r => r.round);
 export const saveToBa = (itemId: string) => api<{ item: Item }>(`/items/${id(itemId)}/save-to-ba`, { method: 'POST' }).then(r => r.item);
 export const pauseOrdering = (paused: boolean, message?: string) => api<BarState>('/bar/pause', { method: 'POST', body: { paused, message } });
+export const setOffMenu = (on: boolean) => api<BarState>('/bar/off-menu', { method: 'POST', body: { on } });
 export const set86 = (slug: string, out: boolean) => api<BarState>('/menu/86', { method: 'POST', body: { slug, out } });
 export const closeBarV2 = (open_items?: 'cancel' | 'complete') =>
   api<{ open: false; affected: number }>('/bar/close', { method: 'POST', body: open_items ? { open_items } : {} });
