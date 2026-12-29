@@ -345,13 +345,16 @@ function onTonightsMenu(slug: string | null) {
 const checking = new Set<string>(); // drinks "Order again" is asking about, because the list can be redrawn meanwhile
 const againBtn = (id: string) => {
   const busy = checking.has(id); // a slow homelab can take a while
-  return h('button', { class: 'btn btn--sm', type: 'button', 'data-again': id, disabled: busy }, busy ? 'Checking...' : 'Order again');
+  // aria-disabled, because a button that is really disabled loses the keyboard's place.
+  return h('button', { class: 'btn btn--sm', type: 'button', 'data-again': id, 'aria-disabled': String(busy) }, busy ? 'Checking...' : 'Order again');
 };
 /** "Order again" for a drink that isn't on tonight's menu. Whether we can make it is only asked on the tap. */
 async function againOffMenu(id: string, slug: string, name: string, extra: { for_name: string; notes: string }) {
   const redraw = () => {
     const b = $<HTMLButtonElement>(`[data-again="${CSS.escape(id)}"]`, historyHost);
-    if (b) { b.disabled = checking.has(id); b.textContent = b.disabled ? 'Checking...' : 'Order again'; }
+    if (!b) return;
+    b.setAttribute('aria-disabled', String(checking.has(id)));
+    b.textContent = checking.has(id) ? 'Checking...' : 'Order again';
   };
   if (checking.has(id)) return;
   checking.add(id);

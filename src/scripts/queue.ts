@@ -487,6 +487,7 @@ async function openRecipe(i: Item) {
   recipeItem = i.id;
   const call = ++recipeCalls;
   const slug = i.cocktail_slug!;
+  const had = recipes.get(slug); // what this box shows from the start
   const host = $('[data-recipe-body]', recipeDialog)!;
   // What the guest asked for goes on top, because the drink is made from here.
   const asked = [
@@ -496,18 +497,19 @@ async function openRecipe(i: Item) {
   const show = (...parts: HTMLElement[]) => host.replaceChildren(...asked, ...parts);
   $('[data-recipe-title]', recipeDialog)!.textContent = i.cocktail_name;
   $('[data-recipe-facts]', recipeDialog)!.textContent = '';
-  if (!recipes.has(slug)) show(h('p', { class: 'muted' }, 'Looking it up...'));
-  else drawRecipe(recipes.get(slug)!, show);
+  if (had) drawRecipe(had, show);
+  else show(h('p', { class: 'muted' }, 'Looking it up...'));
   drawRecipeGone();
   if (!recipeDialog.open) openDialog(recipeDialog);
   $('.modal__panel', recipeDialog)!.scrollTop = 0; // it stays where the last recipe was left, below this guest's note
   try {
     const c = await getCocktail(slug);
-    const same = JSON.stringify(c) === JSON.stringify(recipes.get(slug));
     recipes.set(slug, c);
-    if (recipeItem === i.id && !same) drawRecipe(c, show);
+    if (recipeItem === i.id && JSON.stringify(c) !== JSON.stringify(had)) drawRecipe(c, show);
   } catch (err) {
-    if (recipeItem !== i.id || call !== recipeCalls || recipes.has(slug)) return;
+    if (recipeItem !== i.id || call !== recipeCalls || had) return;
+    const other = recipes.get(slug); // found meanwhile, for another ticket with the same drink
+    if (other) return drawRecipe(other, show);
     const gone = err instanceof ApiError && err.kind === 'not_found';
     show(h('p', { class: 'muted' }, gone ? 'This recipe is not in Bar Assistant anymore.' : friendlyError(err)),
       ...(gone ? [] : [btn('Try again', 'q-btn-md', 'recipe-again', () => void openRecipe(i))]));
@@ -516,9 +518,11 @@ async function openRecipe(i: Item) {
 
 /** The box covers the ticket, so it has to say itself that nobody wants this drink anymore. */
 function drawRecipeGone() {
-  const s = st && recipeItem ? findItem(st, recipeItem)?.item.status : null;
+  const found = st && recipeItem ? findItem(st, recipeItem) : null;
+  const s = found?.item.status;
   const line = $('[data-recipe-gone]', recipeDialog)!;
-  const text = s === 'cancelled' || s === 'declined' ? `This drink was ${s}. No need to make it.` : '';
+  const text = s === 'cancelled' || s === 'declined' ? `This drink was ${s}. No need to make it.`
+    : st && recipeItem && !found ? 'This drink is not in the queue anymore.' : ''; // the bar was closed on another device
   line.hidden = !text;
   if (line.textContent !== text) line.textContent = text;
 }

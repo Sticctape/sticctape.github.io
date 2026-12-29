@@ -365,3 +365,46 @@ test('with nothing on tonight\'s menu there is still a way to order, and to 86',
   await sheet.getByRole('searchbox').fill('banana st');
   await expect(sheet.locator('.q-86-menu__row')).toContainText('Banana Stand');
 });
+
+test('the Recipe box shows the recipe however slow the lookups are, and says when the drink is gone', async ({ stack, open }) => {
+  await openBar(stack);
+  await (await newGuest(stack, 'Mike')).order('banana-stand');
+  await (await newGuest(stack, 'Zoe')).order('banana-stand');
+  const ipad = await open('/queue/', { as: 'staff', device: 'tablet' });
+  await ipad.locator('[data-start]').click();
+  const box = ipad.locator('#recipe-dialog');
+  const recipe = async (guest: string) => {
+    await ipad.locator('.q-round').filter({ hasText: guest }).getByRole('button', { name: 'More for Banana Stand' }).click();
+    await ipad.locator('#item-dialog').getByRole('button', { name: 'Recipe' }).click();
+  };
+
+  // Every lookup waits here until the test lets it go.
+  const lookups: { answer: () => void; fail: () => void }[] = [];
+  await ipad.route(/\/cocktails\/banana-stand/, async route => {
+    const ok = await new Promise<boolean>(go => lookups.push({ answer: () => go(true), fail: () => go(false) }));
+    await (ok ? route.continue() : route.fulfill({ status: 502, json: { error: 'Bar Assistant is not answering' } }));
+  });
+
+  await test.step('two tickets for the same drink: the first answer comes when the second box is already open', async () => {
+    await recipe('Mike');
+    await expect.poll(() => lookups.length).toBe(1);
+    await box.getByRole('button', { name: 'Done' }).click();
+    await recipe('Zoe');
+    await expect.poll(() => lookups.length).toBe(2);
+    await expect(box.getByText('Looking it up...')).toBeVisible();
+    const first = ipad.waitForResponse(/\/cocktails\/banana-stand/);
+    lookups[0]!.answer();
+    await (await first).finished();
+    lookups[1]!.fail();
+    await expect(box.locator('.q-recipe__list')).toContainText('Rittenhouse Rye Whiskey');
+  });
+
+  await test.step('the bar is closed on another device while the box is open', async () => {
+    await expect(box.locator('[data-recipe-gone]')).toBeHidden();
+    const closed = await stack.api('/bar/close', { method: 'POST', as: 'staff', body: { open_items: 'cancel' } });
+    expect(closed.status, closed.text).toBe(200);
+    await expect(box.locator('[data-recipe-gone]')).toHaveText(/^This drink (was cancelled\. No need to make it|is not in the queue anymore)\.$/);
+    await ipad.waitForTimeout(500);
+    await expect(box.locator('[data-recipe-gone]')).toBeVisible();
+  });
+});
