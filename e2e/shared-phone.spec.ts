@@ -12,7 +12,7 @@ async function startTab(phone: Page, name: string): Promise<void> {
   await expect(phone.locator('main')).toContainText(name);
 }
 async function forgetPhone(phone: Page): Promise<void> {
-  await phone.getByRole('tab', { name: 'Tab', exact: true }).tap();
+  await phone.getByRole('tab', { name: 'Tab Options', exact: true }).tap();
   await phone.getByRole('button', { name: 'Forget this phone' }).tap();
   await phone.getByRole('button', { name: /Tap again/ }).tap();
   await expect(phone.getByRole('button', { name: 'Start a tab', exact: true })).toBeVisible();
@@ -64,7 +64,7 @@ test("the next guest does not find the last one's name or tab code", async ({ st
 
   await test.step('nor when the last one did not forget the phone', async () => {
     await startTab(phone, 'Mike');
-    await phone.getByRole('tab', { name: 'Tab', exact: true }).tap();
+    await phone.getByRole('tab', { name: 'Tab Options', exact: true }).tap();
     await phone.getByRole('button', { name: 'Switch to another tab' }).tap();
     await phone.locator('[data-show-create]').tap();
     await expect(phone.locator('#tab-name')).toHaveValue('');

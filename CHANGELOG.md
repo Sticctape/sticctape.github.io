@@ -15,7 +15,9 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- **The third part of My tab is now called "Tab Options" instead of "Tab".** It is where a guest changes the name on their tab, sets a PIN and finds the receipts. The iPhone alert tip uses the new name too.
 
 ## 2026-12-28, after the release
 

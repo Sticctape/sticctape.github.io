@@ -82,7 +82,7 @@ what is going on, so read it first:
 **What to do now:**
 
 1. Do they still have the old phone? The tab still works there. A lock only stops opening it on a new phone. On the old
-   phone they can open **My tab**, then **Tab**, and tap **Change PIN**. The old PIN is not asked for.
+   phone they can open **My tab**, then **Tab Options**, and tap **Change PIN**. The old PIN is not asked for.
 2. For the one-hour lock, wait the hour, then try again with the right PIN. If somebody else typed the wrong PINs, the owner
    of the tab does not have to wait: on their own phone it still works, until there are 10 wrong ones in total.
 3. For the lock on your network, turn the Wi-Fi off on the phone and try again on mobile data. That counts as a different
@@ -163,7 +163,7 @@ Good to know:
 1. Ask if they had **My tab** open. With the page open, it chimes and shows a message when the drink is ready.
 2. To get a buzz with the page closed, they have to tap **Turn on alerts** on **My tab** and allow it.
 3. On an iPhone there is no such button at first. **My tab** says what to do instead, in this order:
-   1. Set a PIN: **My tab**, then **Tab**, then **Set PIN**. Remember the tab code, which is on the same page.
+   1. Set a PIN: **My tab**, then **Tab Options**, then **Set PIN**. Remember the tab code, which is on the same page.
    2. Add the site to the Home Screen: in Safari tap Share, then Add to Home Screen.
    3. Open it from the Home Screen and sign in there with the guest password.
    4. Tap **Open an existing tab** and type the code and the PIN.

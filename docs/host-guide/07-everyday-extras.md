@@ -267,7 +267,7 @@ This is what guests can do on their own page, so you can help when they ask.
 **What you need:** any of the passwords, and a tab on that phone. **Address:** https://streeter.cc/orders/
 
 1. Sign in, open the account menu and tap **My tab**.
-2. Pick one of the three parts: **Now** shows drinks on the way, **History** shows every night before, and **Tab** has the settings.
+2. Pick one of the three parts: **Now** shows drinks on the way, **History** shows every night before, and **Tab Options** has the settings.
 3. Leave the page open. It updates by itself, also when you open or close the bar, and it chimes when a drink is ready.
 
 What the buttons in **History** do:
@@ -278,7 +278,7 @@ What the buttons in **History** do:
 | **Request again** | Opens an old custom request, filled in again. It is only there while the bar is open. |
 | **Receipt** next to a night, or **All-time receipt** at the top | Opens the joke receipt, with a **Print** and a **Share** button. Nobody pays anything. |
 
-What they can do under **Tab**:
+What they can do under **Tab Options**:
 
 - **Copy** the tab code.
 - Change the name and tap **Save name**.
@@ -286,7 +286,7 @@ What they can do under **Tab**:
 - Open another tab on this phone with **Switch to another tab**. That needs the other tab's code and PIN. The tab that was open before leaves this phone, so it needs a PIN too if they want to come back to it.
 - Take the tab off the phone with **Forget this phone**. They have to tap it twice. A round they have not sent yet goes away with it. Without a PIN they can't open that tab again themselves. You can still merge it into a new one, see [Tabs](#tabs).
 
-**Alerts with the page closed.** On most phones **Turn on alerts** is all it takes. An iPhone shows this instead: "Keep this page open: it chimes when your drink is ready. For a buzz with the page closed, set a PIN under Tab, add this site to your Home Screen, then sign in there and open your tab with its code and PIN." Nobody has tried that on a real iPhone yet.
+**Alerts with the page closed.** On most phones **Turn on alerts** is all it takes. An iPhone shows this instead: "Keep this page open: it chimes when your drink is ready. For a buzz with the page closed, set a PIN under Tab Options, add this site to your Home Screen, then sign in there and open your tab with its code and PIN." Nobody has tried that on a real iPhone yet.
 
 **Changing a drink.** When a guest taps **Make it yours**, the site asks the bar what is still on offer. If you just switched it off or a bottle ran out, they see "(The drink) can't be changed right now. You can still add it as it is."
 
