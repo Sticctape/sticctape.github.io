@@ -6,7 +6,7 @@ const { current } = Astro.props;
 const links = [
   { href: '/menu/', label: 'Tonight', key: 'menu' },
   { href: '/cocktails/', label: 'Cocktails', key: 'cocktails' },
-  { href: '/shelf/', label: 'Shelf', key: 'shelf' },
+  { href: '/shelf/', label: 'Shelf', key: 'shelf', signedIn: true },
   { href: '/find/', label: 'Find', key: 'find' },
   { href: '/creations/', label: 'Create', key: 'creations' },
   { href: '/#about', label: 'About', key: 'about' },
@@ -25,7 +25,7 @@ const links = [
     <nav class="main-nav" aria-label="Main">
       <ul>
         {links.map(l => (
-          <li><a href={l.href} aria-current={current === l.key ? 'page' : undefined}>{l.label}</a></li>
+          <li hidden={l.signedIn} data-signed-in={l.signedIn}><a href={l.href}aria-current={current === l.key ? 'page' : undefined}>{l.label}</a></li>
         ))}
       </ul>
     </nav>

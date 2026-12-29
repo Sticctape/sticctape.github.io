@@ -237,7 +237,7 @@ test('Got it puts the bottle on the shelf, once, even when the store has bad sig
     const suze = (await bottles(stack)).find(b => b.name === 'Suze liqueur') as Shown;
     expect(suze).toMatchObject({ kind: 'liqueur', level_ml: 750, spares: 0, listed: false });
     await expect(phone.getByRole('link', { name: 'Fill in the brand and size' })).toHaveAttribute('href', `/bottles/#${suze.id}`);
-    const shelf = await stack.api<{ bottles: { name: string }[] }>('/shelf');
+    const shelf = await stack.api<{ bottles: { name: string }[] }>('/shelf', { as: 'customer' });
     expect(shelf.body.bottles.map(b => b.name).sort()).toEqual(['London Dry', 'Straight Rye']);
   });
 

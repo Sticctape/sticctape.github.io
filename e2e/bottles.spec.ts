@@ -1,7 +1,7 @@
-// The bottles behind the bar: the owner's list (/bottles/), and the shelf everyone may look at (/shelf/).
+// The bottles behind the bar: the owner's list (/bottles/), and the shelf anyone signed in may look at (/shelf/).
 import sharp from 'sharp';
 import { addBottle, bottles, type Bottle, type NewBottle } from './support/bar.ts';
-import { PASSWORDS, SHELF_TOKEN, expect, expectNoSidewaysScroll, test, type Page, type Role, type Stack } from './support/test.ts';
+import { PASSWORDS, SHELF_TOKEN, expect, expectNoSidewaysScroll, signIn, test, type Page, type Role, type Stack } from './support/test.ts';
 
 interface Owned extends Bottle {
   kind: string; listed: boolean; photo: string | null; price_cents: number | null; notes: string | null;
@@ -48,7 +48,7 @@ async function addPhoto(stack: Stack, id: string, image: Buffer): Promise<string
 }
 
 const find = async (stack: Stack, name: string) => (await bottles(stack)).find(b => b.name === name) as Owned | undefined;
-const publicNames = async (stack: Stack) => (await stack.api<Shelf>('/shelf')).body.bottles.map(b => b.name);
+const guestNames = async (stack: Stack) => (await stack.api<Shelf>('/shelf', { as: 'customer' })).body.bottles.map(b => b.name);
 const row = (page: Page, text: string) => page.locator('.bt-row', { hasText: text });
 /** How full: "empty", "a quarter full", "half full", "three quarters full" or "full". */
 const level = (page: Page, text: string, how: string) => row(page, text).getByRole('button', { name: how, exact: true });
@@ -131,7 +131,7 @@ test('Bar Assistant is only told a bottle is out, or back, after the owner says 
     await expect(row(phone, 'Straight Rye')).toContainText('pours as Rye Whiskey (out in Bar Assistant)');
     await expect(row(phone, 'Straight Rye').locator('.bt-ask')).toHaveCount(0);
     expect(stack.ba.stockWrites).toEqual([{ action: 'delete', ingredients: [id('Rye Whiskey')], authorization: `Bearer ${SHELF_TOKEN}` }]);
-    expect(await publicNames(stack), 'guests no longer see the finished bottle').not.toContain('Straight Rye');
+    expect(await guestNames(stack), 'guests no longer see the finished bottle').not.toContain('Straight Rye');
   });
 
   await test.step('two bourbons: it only asks when both are empty', async () => {
@@ -236,7 +236,7 @@ test('editing a bottle: mistakes are explained, a spare can be opened, and nobod
   });
 });
 
-test('a new bottle with a big phone photo goes on the public shelf, can be hidden, and can be deleted', async ({ stack, open }) => {
+test('a new bottle with a big phone photo goes on the shelf, can be hidden, and can be deleted', async ({ stack, open }) => {
   await fill(stack, [VODKA]);
   const phone = await open('/bottles/', { as: 'owner', device: 'phone' });
   // Noise, so it is heavy like a phone photo, with a made-up place inside. The API takes no more than 5 MB.
@@ -276,14 +276,14 @@ test('a new bottle with a big phone photo goes on the public shelf, can be hidde
     expect({ width: meta.width, height: meta.height, exif: meta.exif }).toEqual({ width: 750, height: 1000, exif: undefined });
   });
 
-  const guest = await open('/shelf/', { device: 'phone' });
+  const guest = await open('/shelf/', { as: 'customer', device: 'phone' });
   const onShelf = guest.locator('.niche', { hasText: 'New Amaro' });
-  await test.step('guests see it, until the owner takes it off the public page', async () => {
+  await test.step('guests see it, until the owner takes it off the page', async () => {
     await expect(onShelf).toBeVisible();
     await edit(phone, 'New Amaro');
-    await phone.getByText('Show it on the public shelf page').tap();
+    await phone.getByText('Show it on the shelf page').tap();
     await save(phone);
-    await expect(row(phone, 'New Amaro')).toContainText('not on the public shelf');
+    await expect(row(phone, 'New Amaro')).toContainText('not on the shelf page');
     await guest.reload();
     await expect(guest.locator('.niche', { hasText: 'Vodka' })).toBeVisible();
     await expect(onShelf).toHaveCount(0);
@@ -314,16 +314,16 @@ test('a new bottle with a big phone photo goes on the public shelf, can be hidde
   });
 });
 
-test('everyone can look at the shelf, and it gives nothing private away', async ({ stack, open }) => {
+test('a guest can look at the shelf, and it gives nothing private away', async ({ stack, open }) => {
   const secret = { price_cents: 1234567, bought_on: '2025-12-30', upc: '012345678901', notes: 'SECRETNOTE', style: 'House pick', abv: 47.5 };
   const made = await fill(stack, [
     ...SHELF.map(b => ({ ...b, ...secret })),
     { brand: 'Finished', name: 'Empty One', kind: 'gin', level: 0 },
     { brand: 'Private', name: 'Hidden One', kind: 'gin', listed: false },
   ]);
-  // All but the last of the public ones get a photo.
+  // All but the last of the ones on the page get a photo.
   for (const [n, b] of made.slice(0, 11).entries()) await addPhoto(stack, b.id, await drawing(n));
-  const guest = await open('/shelf/#gin', { device: 'phone' });
+  const guest = await open('/shelf/#gin', { as: 'customer', device: 'phone' });
   const niches = guest.locator('.niche');
 
   await test.step('a guest sees every bottle that is there, by kind', async () => {
@@ -333,7 +333,7 @@ test('everyone can look at the shelf, and it gives nothing private away', async 
     await expect(guest.locator('[data-shelf-chips] a')).toHaveText(['Bourbon', 'Rye', 'Scotch', 'Gin', 'Vodka', 'Rum', 'Tequila', 'Mezcal', 'Liqueurs', 'Amari', 'Bitters']);
     await expect(guest.getByRole('heading', { name: 'Gin', exact: true }), 'a link to #gin opens at the gin').toBeInViewport();
     expect(await guest.evaluate(() => scrollY)).toBeGreaterThan(100);
-    await expectNoSidewaysScroll(guest, 'the public shelf on a phone');
+    await expectNoSidewaysScroll(guest, 'the shelf on a phone');
   });
 
   await test.step('a name with markup in it is shown as text', async () => {
@@ -352,17 +352,11 @@ test('everyone can look at the shelf, and it gives nothing private away', async 
   });
 
   await test.step('no price, level, note, barcode or Bar Assistant link in what guests get', async () => {
-    const shelf = await stack.api<Shelf>('/shelf');
+    const shelf = await stack.api<Shelf>('/shelf', { as: 'customer' });
     expect(shelf.body.bottles).toHaveLength(12);
     for (const b of shelf.body.bottles) expect(Object.keys(b).sort()).toEqual(['abv', 'brand', 'kind', 'name', 'photo', 'style']);
     expect(Object.keys(shelf.body)).toEqual(['bottles']);
     expect(shelf.text).not.toMatch(/SECRET|1234567|012345678901|2025-12-30/);
-  });
-
-  await test.step('even the owner\'s browser does not send a login for it', async () => {
-    const page = await open('/', { as: 'owner' });
-    const [asked] = await Promise.all([page.waitForRequest(r => r.url().endsWith('/api/v2/shelf')), page.goto('/shelf/')]);
-    expect(await asked.headerValue('authorization')).toBeNull();
   });
 
   await test.step('the full list stays with the owner', async () => {
@@ -390,12 +384,106 @@ test('everyone can look at the shelf, and it gives nothing private away', async 
   });
 });
 
+test('signed out there is no shelf: no link to it, no bottles, and no photos', async ({ stack, open }) => {
+  const [vodka] = await fill(stack, [VODKA, RYE]);
+  const photo = await addPhoto(stack, vodka!.id, await drawing(1));
+  const links = (page: Page) => page.locator('a[href="/shelf/"]');
+  const niches = (page: Page) => page.locator('.niche');
+  const signOut = async (page: Page) => {
+    await page.locator('[data-account-toggle]').tap();
+    await page.getByRole('button', { name: 'Sign out' }).tap();
+  };
+  const visitor = await open('/', { device: 'phone' });
+  const asked: string[] = [];
+  visitor.on('request', r => { if (/\/api\/v2\/(shelf|bottle)/.test(r.url())) asked.push(r.url()); });
+
+  await test.step('the link is in the menu and the footer, but nobody signed out sees it', async () => {
+    await expect(links(visitor)).toHaveCount(2);
+    for (const link of await links(visitor).all()) await expect(link).toBeHidden();
+    await expect(visitor.locator('.main-nav a:visible')).toHaveText(['Tonight', 'Cocktails', 'Find', 'Create', 'About']);
+  });
+
+  await test.step('the address itself only asks to sign in, and search engines are told to skip it', async () => {
+    await visitor.goto('/shelf/', { waitUntil: 'networkidle' });
+    await expect(visitor.locator('main')).toContainText('Sign in to see the shelf');
+    await expect(niches(visitor)).toHaveCount(0);
+    expect(asked, 'it does not even ask for the bottles').toEqual([]);
+    await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    expect(await (await fetch(`${stack.url}/sitemap-0.xml`)).text()).not.toContain('/shelf');
+  });
+
+  await test.step('the API tells nothing either', async () => {
+    const r = await stack.api('/shelf');
+    expect([r.status, r.body.code]).toEqual([401, 'login_required']);
+    expect(r.text).not.toMatch(/Polar|Vodka/);
+    const status = async (path: string) => (await fetch(stack.url + path)).status;
+    expect(photo, 'it carries a pass').toMatch(/\/bottle-photos\/[^/]+\/[0-9a-f]{40}$/);
+    expect(await status(photo), 'the address a signed-in person gets').toBe(200);
+    expect(await status(photo.slice(0, photo.lastIndexOf('/'))), 'the address from when the shelf was public').toBe(404);
+  });
+
+  await test.step('the guest password brings the bottles and the links, without a reload', async () => {
+    await visitor.locator('main').getByRole('button', { name: 'Sign in' }).tap();
+    await visitor.locator('#signin-password').fill(PASSWORDS.customer);
+    await visitor.keyboard.press('Enter');
+    await expect(niches(visitor)).toHaveCount(2);
+    for (const link of await links(visitor).all()) await expect(link).toBeVisible();
+    await expect(visitor.locator('.main-nav a[aria-current="page"]')).toHaveText('Shelf');
+    await expectNoSidewaysScroll(visitor, 'the shelf with its link on a phone');
+  });
+
+  await test.step('signing out takes them away at once', async () => {
+    await signOut(visitor);
+    await expect(visitor.locator('main')).toContainText('Sign in to see the shelf');
+    await expect(niches(visitor)).toHaveCount(0);
+    await expect(visitor.locator('[data-shelf-chips]')).toBeHidden();
+    for (const link of await links(visitor).all()) await expect(link).toBeHidden();
+  });
+
+  await test.step('bottles that arrive after signing out are not shown', async () => {
+    let answer = () => {};
+    const held = new Promise<void>(go => { answer = go; });
+    await visitor.route('**/api/v2/shelf', async r => { await held; await r.continue(); });
+    const waiting = visitor.waitForRequest('**/api/v2/shelf');
+    await signIn(visitor, 'customer');
+    await waiting;
+    await signOut(visitor);
+    const arrived = visitor.waitForResponse('**/api/v2/shelf');
+    answer();
+    expect((await arrived).status()).toBe(200);
+    await visitor.waitForTimeout(300);
+    await expect(visitor.locator('main')).toContainText('Sign in to see the shelf');
+    await expect(niches(visitor)).toHaveCount(0);
+  });
+
+  await test.step('everybody with a password sees it', async () => {
+    for (const as of ['customer', 'friend', 'staff', 'owner'] as Role[]) {
+      const page = await open('/', { as });
+      await page.locator('.main-nav').getByRole('link', { name: 'Shelf' }).click();
+      await expect(niches(page), as).toHaveCount(2);
+    }
+  });
+
+  await test.step('a login the bar no longer takes: it asks to sign in again', async () => {
+    const page = await open('/', { as: 'customer' });
+    await page.evaluate(() => {
+      const key = Object.keys(localStorage).find(k => k.includes('session'))!;
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), token: 'old.old.old' }));
+    });
+    await page.goto('/shelf/');
+    await expect(page.locator('#signin-dialog')).toBeVisible();
+    await page.locator('#signin-password').fill(PASSWORDS.customer);
+    await page.keyboard.press('Enter');
+    await expect(niches(page)).toHaveCount(2);
+  });
+});
+
 test('with Bar Assistant down the shelf still works and levels can still be saved', async ({ stack, open }) => {
   stack.ba.down = true;
   await addBottle(stack, { brand: 'Juniper Lane', name: 'London Dry', kind: 'gin', level: null });
   await addBottle(stack, { brand: 'Polar', name: 'Vodka', kind: 'vodka', level: null });
 
-  const guest = await open('/shelf/', { device: 'phone' });
+  const guest = await open('/shelf/', { as: 'customer', device: 'phone' });
   await expect(guest.locator('.niche')).toHaveCount(2);
 
   const phone = await open('/bottles/', { as: 'owner', device: 'phone' });

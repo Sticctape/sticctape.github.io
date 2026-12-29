@@ -60,7 +60,8 @@ Good to know:
 
 | | Not signed in | Guest | Friend | Bar staff | Owner |
 |---|---|---|---|---|---|
-| See the menu, the cocktail list and the shelf | yes | yes | yes | yes | yes |
+| See the menu and the cocktail list | yes | yes | yes | yes | yes |
+| See the shelf | no | yes | yes | yes | yes |
 | See amounts and method on a drink's own page (the menu page only ever shows ingredient names) | no, ingredient names only | no, ingredient names only | yes | yes | yes |
 | Order drinks while the bar is open | no | yes | yes | yes | yes |
 | Use **Find** and create a drink | no | yes, after starting a tab | yes | yes | yes |
@@ -75,7 +76,7 @@ A guest does see the full recipe of a drink they looked up with **Find** or crea
 
 ## Every page
 
-The links in the top row are there for everyone. On a phone, and on most iPads held upright, they sit in a row of their own under the logo. The rest is in the **account menu**: sign in, then tap the button at the top right with your role on it. You only see the entries you may use.
+The links in the top row are there for everyone, except **Shelf**, which shows up once you are signed in. On a phone, and on most iPads held upright, they sit in a row of their own under the logo. The rest is in the **account menu**: sign in, then tap the button at the top right with your role on it. You only see the entries you may use.
 
 | Page | Address | Who can use it | How to get there |
 |---|---|---|---|
@@ -83,7 +84,7 @@ The links in the top row are there for everyone. On a phone, and on most iPads h
 | Tonight's menu | streeter.cc/menu/ | everyone, ordering needs a sign-in | Top row, **Tonight** |
 | Cocktail library | streeter.cc/cocktails/ | everyone | Top row, **Cocktails** |
 | One drink | streeter.cc/cocktail/?s= followed by the drink's short name | everyone, amounts for friend and up | Tap a drink's name |
-| The shelf | streeter.cc/shelf/ | everyone | Top row, **Shelf** |
+| The shelf | streeter.cc/shelf/ | any sign-in | Top row, **Shelf** |
 | Find a cocktail | streeter.cc/find/ | any sign-in | Top row, **Find** |
 | House creations | streeter.cc/creations/ | everyone | Top row, **Create** |
 | Create a cocktail | streeter.cc/create/ | any sign-in | **Create**, then **Create your own** |

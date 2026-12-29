@@ -180,7 +180,7 @@ function row(b: Bottle) {
       h('p', { class: 'bt-row__meta' }, [
         size(b.size_ml), b.pours ? `${leftText(b)} after ${drinks(b.pours)}` : null, b.style, b.spares ? `${b.spares} spare${b.spares === 1 ? '' : 's'}` : null, b.target ? `keep ${b.target}` : null,
         b.ingredient && !b.ingredient.missing ? `pours as ${b.ingredient.name}${b.ingredient.in_stock === false ? ' (out in Bar Assistant)' : ''}` : null,
-        b.listed ? null : 'not on the public shelf',
+        b.listed ? null : 'not on the shelf page',
       ].filter(Boolean).join(' · ')),
       b.level_ml === null ? h('span', { class: 'badge badge--warn' }, 'Not counted yet') : null),
     levelButtons(b),
@@ -454,7 +454,7 @@ function renderEditor(b: Bottle | null) {
       h('div', { class: 'pm-fields' },
         field('bt-price', 'Price paid ($)', f.price), field('bt-bought', 'Bought on', f.bought), field('bt-upc', 'Barcode', f.upc), field('bt-notes', 'Notes', f.notes))),
     h('div', { class: 'bt-listed' },
-      h('label', { class: 'switch' }, f.listed, 'Show it on the public shelf page'),
+      h('label', { class: 'switch' }, f.listed, 'Show it on the shelf page'),
       h('p', { class: 'hint', id: 'bt-listed-hint' }, 'Off only hides it from the shelf page. Swaps on the menu are switched under ', h('a', { href: '/options/' }, 'Drink options'), '.')),
     options, h('datalist', { id: 'bt-sizes' }, ...SIZES.map(s => h('option', { value: s }))),
     error,

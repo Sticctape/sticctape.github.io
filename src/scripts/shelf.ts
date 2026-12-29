@@ -1,9 +1,11 @@
-// /shelf/: the bottles behind the bar, for everyone.
+// /shelf/: the bottles behind the bar, for anyone signed in.
 import { site } from '../content/site';
 import { friendlyError } from '../lib/api';
 import { bottleImage } from '../lib/bottle-ui';
 import { byKind, getShelf, type ShelfBottle } from '../lib/bottles';
 import { $, h, stateBlock } from '../lib/dom';
+import { getSession, onSessionChange } from '../lib/session';
+import { openSignIn } from '../lib/signin';
 
 const host = $('[data-shelf]')!;
 const chips = $('[data-shelf-chips]')!;
@@ -17,11 +19,20 @@ function bottle(b: ShelfBottle, eager: boolean) {
       h('p', { class: 'niche__meta' }, [b.style, b.abv ? `${b.abv}%` : null].filter(Boolean).join(' · '))));
 }
 
+let latest = 0;
 async function load() {
+  const run = ++latest; // signing in or out while this one waits starts a new one, and then this one must not draw
+  chips.hidden = true;
+  if (!getSession()) {
+    host.setAttribute('aria-busy', 'false');
+    host.replaceChildren(stateBlock('empty', 'Sign in to see the shelf', site.shelf.signIn, { label: 'Sign in', onClick: () => openSignIn() }));
+    return;
+  }
   host.setAttribute('aria-busy', 'true');
   host.replaceChildren(stateBlock('loading', 'Dusting off the bottles...'));
   try {
     const kinds = byKind(await getShelf());
+    if (run !== latest) return;
     chips.hidden = kinds.length < 2;
     chips.replaceChildren(h('ul', {}, ...kinds.map(k => h('li', {}, h('a', { class: 'chip', href: `#${k.id}` }, k.label)))));
     let n = 0;
@@ -33,10 +44,11 @@ async function load() {
     // The sections did not exist yet when the browser looked for the one in the address.
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   } catch (err) {
-    chips.hidden = true;
+    if (run !== latest) return;
     host.replaceChildren(stateBlock('error', 'Could not load the shelf', friendlyError(err), { label: 'Try again', onClick: () => void load() }));
   } finally {
-    host.setAttribute('aria-busy', 'false');
+    if (run === latest) host.setAttribute('aria-busy', 'false');
   }
 }
+onSessionChange(() => void load());
 void load();
