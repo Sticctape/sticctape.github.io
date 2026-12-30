@@ -8,8 +8,7 @@ compatibility_date = "2026-12-01"
 # still wins over this one.
 routes = [
   { pattern = "streeter.cc/*", zone_name = "streeter.cc" },
-  # www.streeter.cc is not served from here. On 2026-12-28 it still pointed at GitHub Pages and answered 404. It needs a redirect
-  # rule in Cloudflare (Rules, Redirect Rules, "Redirect from WWW to root"), not a route.
+  # www.streeter.cc is not served from here. The Worker in www-redirect/ sends it to streeter.cc.
 ]
 
 [assets]

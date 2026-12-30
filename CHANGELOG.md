@@ -23,6 +23,10 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 - **The kitchen panel can show the kiosk and the bar queue.** Those two pages, and only those, may be shown inside the panel's own page. Every other page still refuses to be framed, and so do these two for anybody else. ([#47](https://github.com/Sticctape/sticctape.github.io/pull/47))
 
+### Fixed
+
+- **www.streeter.cc leads to the site.** It was a "not found" page from the old GitHub site. Every address there now opens the same page on streeter.cc. A small Worker of its own does that, in `www-redirect/`, so a deploy of the site doesn't touch it. ([#50](https://github.com/Sticctape/sticctape.github.io/pull/50))
+
 ## 2026-12-30
 
 ### Added

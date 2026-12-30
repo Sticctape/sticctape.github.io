@@ -70,5 +70,13 @@ await check('Other pages still answer', async () => {
   }
   return 'ok';
 });
+if (SITE === 'https://streeter.cc') {
+  await check('www leads to the same page here', async () => {
+    const res = await fetch('https://www.streeter.cc/menu/?from=www', { redirect: 'manual' });
+    const to = res.headers.get('location');
+    expect(res.status === 301 && to === `${SITE}/menu/?from=www`, `${res.status}, ${to}`);
+    return 'ok';
+  });
+}
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
