@@ -4,17 +4,18 @@ import { friendlyError } from '../lib/api';
 import { bottleImage } from '../lib/bottle-ui';
 import { byKind, getShelf, type ShelfBottle } from '../lib/bottles';
 import { $, h, stateBlock } from '../lib/dom';
-import { getSession, onSessionChange } from '../lib/session';
+import { canRunQueue, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
 
 const host = $('[data-shelf]')!;
 const chips = $('[data-shelf-chips]')!;
+const stockLink = $('[data-shelf-stock]')!;
 
 function bottle(b: ShelfBottle, eager: boolean) {
   return h('li', { class: 'niche' },
     h('div', { class: 'niche__light' }, bottleImage(b.photo, eager)),
     h('div', { class: 'niche__label' },
-      h('p', { class: 'niche__brand' }, b.brand),
+      b.brand && !b.name.toLowerCase().startsWith(b.brand.toLowerCase()) ? h('p', { class: 'niche__brand' }, b.brand) : null,
       h('p', { class: 'niche__name' }, b.name),
       h('p', { class: 'niche__meta' }, [b.style, b.abv ? `${b.abv}%` : null].filter(Boolean).join(' · '))));
 }
@@ -23,6 +24,7 @@ let latest = 0;
 async function load() {
   const run = ++latest; // signing in or out while this one waits starts a new one, and then this one must not draw
   chips.hidden = true;
+  stockLink.hidden = !canRunQueue(getSession()?.role);
   if (!getSession()) {
     host.setAttribute('aria-busy', 'false');
     host.replaceChildren(stateBlock('empty', 'Sign in to see the shelf', site.shelf.signIn, { label: 'Sign in', onClick: () => openSignIn() }));

@@ -73,7 +73,7 @@ function comeBack() {
 // ---------------------------------------------------------------- the list
 
 const kindLabel = (k: BottleKind | null) => KINDS.find(x => x.id === k)?.label ?? '';
-const bottleText = (b: StockBottle) => [leftText(b), b.spares ? `${b.spares} spare${b.spares === 1 ? '' : 's'}` : null].filter(Boolean).join(', ');
+const bottleText = (b: StockBottle) => [b.level_ml === 0 ? 'empty' : b.level_ml === b.size_ml ? 'full' : leftText(b), b.spares ? `${b.spares} spare${b.spares === 1 ? '' : 's'}` : null].filter(Boolean).join(', ');
 
 function render() {
   const s = stock!;
@@ -185,7 +185,7 @@ function end(n: number, elsewhere: number) {
 
 /** A new search starts at the top, not wherever the last one was scrolled to. */
 function toTop() {
-  const top = $('.st-filters')!.getBoundingClientRect().top + window.scrollY - $('.st-bar')!.getBoundingClientRect().bottom;
+  const top = page.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle($('.st-bar')!).top) || 0);
   if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
 }
 

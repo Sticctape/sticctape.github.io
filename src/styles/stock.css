@@ -9,7 +9,8 @@
 .st-bar .filters__search { grid-column: auto; }
 .st-bar:has([data-st-add][hidden]) .filters__search { grid-column: 1 / -1; }
 .st-bar .input { background: #14100c; }
-@media (max-width: 899px) { .st-bar { top: calc(var(--header-h) + 3rem + env(safe-area-inset-top)); } }
+/* Tucked a little under the header, so nothing shows between the two. */
+@media (max-width: 899px) { .st-bar { top: calc(var(--header-h) + 1.65rem + env(safe-area-inset-top)); padding-top: var(--sp-3); } }
 
 .st-filters { display: grid; gap: var(--sp-2); margin-block: var(--sp-1) var(--sp-3); }
 .st-seg { display: grid; grid-template-columns: repeat(3, 1fr); min-width: 0; padding: 0; border: 1px solid var(--c-line-strong); border-radius: var(--r-md); overflow: hidden; }
