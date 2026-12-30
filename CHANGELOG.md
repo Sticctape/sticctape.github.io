@@ -15,24 +15,20 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-### Added
-
-- **A kiosk tablet opens the bar queue with a PIN.** Staff choose four digits when they start the kiosk, or the first time they open the queue on it. From then on **Staff** and the PIN lead to the queue, on that tablet only, and **Lock** leads back to the menu. The queue also locks when the page is left, reloaded, or not touched for 15 minutes. A tablet with a PIN stays set up until it is switched off, so the staff password is typed once. ([#48](https://github.com/Sticctape/sticctape.github.io/pull/48)) Needs: [InventoryAPI 41](https://github.com/Sticctape/InventoryAPI/pull/41), with D1 migration 0020.
-
-### Changed
-
-- **The kitchen panel can show the kiosk and the bar queue.** Those two pages, and only those, may be shown inside the panel's own page. Every other page still refuses to be framed, and so do these two for anybody else. ([#47](https://github.com/Sticctape/sticctape.github.io/pull/47))
+Empty. Everything merged so far is live.
 
 ## 2026-12-30
 
 ### Added
 
+- **A kiosk tablet opens the bar queue with a PIN.** Staff choose four digits when they start the kiosk, or the first time they open the queue on it. From then on **Staff** and the PIN lead to the queue, on that tablet only, and **Lock** leads back to the menu. The queue also locks when the page is left, reloaded, or not touched for 15 minutes. A tablet with a PIN stays set up until it is switched off, so the staff password is typed once. ([#48](https://github.com/Sticctape/sticctape.github.io/pull/48)) Needs: [InventoryAPI 41](https://github.com/Sticctape/InventoryAPI/pull/41), with D1 migration 0020.
 - **Scan a card and you are signed in.** The QR codes on the QR cards, the table tent and the Menus page sign a phone in as a guest, without the password. Someone who is already signed in stays signed in as who they are. The owner can switch it off on the print page, or make a new code, which ends every card from before. Cards printed before this keep opening the menu, but still ask for the password. ([#45](https://github.com/Sticctape/sticctape.github.io/pull/45)) Needs: [InventoryAPI 39](https://github.com/Sticctape/InventoryAPI/pull/39). Without it the codes are the same as before.
 - **Stock, a page for what is there and what isn't.** Everything Bar Assistant knows is in one list with a big switch each, for staff and the owner, on a phone or a laptop. Bar Assistant has every change at once, and what is changed there shows here. The owner adds what is missing, with a photo if there is one: the site guesses what it is and what it counts as, and creates it in Bar Assistant too. ([#44](https://github.com/Sticctape/sticctape.github.io/pull/44)) Needs: [InventoryAPI 38](https://github.com/Sticctape/InventoryAPI/pull/38), with D1 migration 0019.
 - **The allergy note is on the home page and library cards too.** Guests can add a drink from there, and on a phone those cards don't list the ingredients. ([#43](https://github.com/Sticctape/sticctape.github.io/pull/43))
 
 ### Changed
 
+- **The kitchen panel can show the kiosk and the bar queue.** Those two pages, and only those, may be shown inside the panel's own page. Every other page still refuses to be framed, and so do these two for anybody else. ([#47](https://github.com/Sticctape/sticctape.github.io/pull/47))
 - **The guest password on the cards is optional.** Printed on them, it is now a second way in, for people who type the address or who put the site on their Home Screen. ([#45](https://github.com/Sticctape/sticctape.github.io/pull/45))
 - **The shelf shows every bottle that is in stock,** also the ones without a record on the Bottles page, and the ones without alcohol. ([#44](https://github.com/Sticctape/sticctape.github.io/pull/44)) Needs: [InventoryAPI 38](https://github.com/Sticctape/InventoryAPI/pull/38).
 - **Bar Assistant follows the Bottles page.** It is out when the last bottle of something is empty and back in when there is a new one, without a question. Only the countdown still asks, because it is a guess. ([#44](https://github.com/Sticctape/sticctape.github.io/pull/44)) Needs: [InventoryAPI 38](https://github.com/Sticctape/InventoryAPI/pull/38).
