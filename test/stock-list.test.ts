@@ -39,15 +39,15 @@ describe('the stock list', () => {
 
 describe('a new ingredient', () => {
   it('guesses what it is from its name', () => {
-    expect(['Costco Vodka', 'Rye Whiskey', 'Orange bitters', 'Banana Liqueur', 'Ginger syrup', 'Lime Juice', 'Seedlip Garden', 'Ritual Tequila Alternative', 'Dry Vermouth', 'Sloe Gin', 'Lemons'].map(kindFromName))
+    expect(['Corner Shop Vodka', 'Rye Whiskey', 'Orange bitters', 'Banana Liqueur', 'Ginger syrup', 'Lime Juice', 'Seedlip Garden', 'Ritual Tequila Alternative', 'Dry Vermouth', 'Sloe Gin', 'Lemons'].map(kindFromName))
       .toEqual(['vodka', 'rye', 'bitters', 'liqueur', null, null, 'zero', 'zero', 'fortified', 'gin', null]);
     expect(kindFromName('Pfeffer')).toBeUndefined();
   });
   it('guesses what it counts as, the closest first', () => {
     const say = (name: string, kind = kindFromName(name)) => countsAs(name, kind, all)?.name ?? null;
-    expect(say('Costco Vodka')).toBe('Vodka');
-    expect(say('Costco Tequila')).toBe('Tequila');
-    expect(say('Costco Blanco Tequila')).toBe('Tequila Blanco');
+    expect(say('Corner Shop Vodka')).toBe('Vodka');
+    expect(say('Corner Shop Tequila')).toBe('Tequila');
+    expect(say('Corner Shop Blanco Tequila')).toBe('Tequila Blanco');
     expect(say('Small Batch', 'bourbon')).toBe('Bourbon Whiskey');
     expect(say('Lavender Syrup')).toBe('Syrups');
     expect(say('Blood Orange Juice')).toBe('Juices');
