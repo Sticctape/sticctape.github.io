@@ -6,7 +6,8 @@ html:has(.kiosk) dialog { -webkit-user-select: none; user-select: none; touch-ac
 html:has(.kiosk) :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 
 /* ---- setup */
-.k-setup { display: grid; justify-items: center; align-content: center; gap: var(--sp-4); min-height: 100dvh; padding-block: var(--sp-6); text-align: center; }
+.k-setup, .k-setup__main { display: grid; justify-items: center; align-content: center; gap: var(--sp-4); text-align: center; }
+.k-setup { min-height: 100dvh; padding-block: var(--sp-5); }
 .k-setup img { width: 13rem; height: auto; }
 .k-setup h1 { font-size: var(--step-4); line-height: 1.05; }
 .k-setup__lede { color: var(--c-text-muted); font-size: var(--step-1); max-width: 36rem; line-height: 1.45; }
@@ -16,6 +17,17 @@ html:has(.kiosk) :is(input, textarea) { -webkit-user-select: text; user-select: 
 .k-setup__pin .input { font-size: 1.15rem; min-height: 3.5rem; }
 .k-staff__lost { color: var(--c-text-muted); font-size: var(--step--1); text-align: center; }
 .k-setup__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); }
+/* A tablet on its side: the tips go next to the PIN, so that all of it is on the screen at once. */
+@media (min-width: 56rem) {
+  .k-setup:has(> .k-setup__tips:not([hidden])) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: var(--sp-5); padding-block: var(--sp-4);
+    & .k-setup__main { gap: var(--sp-3); }
+    & img { width: 10rem; }
+    & h1 { font-size: var(--step-3); }
+    & .k-setup__lede { font-size: var(--step-0); }
+    & .k-setup__tips { padding-block: var(--sp-4); }
+  }
+}
 
 /* ---- menu */
 .k-head { position: sticky; top: 0; z-index: 20; padding-block: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-3); background: var(--c-bg); background: color-mix(in srgb, var(--c-bg) 90%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--c-line); }

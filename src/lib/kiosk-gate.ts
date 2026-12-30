@@ -105,17 +105,18 @@ async function open(ask: () => ReturnType<typeof unlockQueue>, failed: (err: unk
 function askPin() {
   typed = '';
   const dots = h('div', { class: 'pin-dots', role: 'img' });
+  const hint = h('p', { class: 'muted' }, 'Type the PIN of this tablet.');
   const message = h('p', { class: 'pin-gate__say', role: 'alert' });
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(k => (k
     ? h('button', { class: `btn pin-key${k === 'del' ? ' pin-key--del' : ''}`, type: 'button', 'aria-label': k === 'del' ? 'Delete the last digit' : null, onclick: (() => press(k)) as EventListener }, k === 'del' ? 'Delete' : k)
     : h('span', {})));
-  say = text => { message.textContent = text; };
+  say = text => { message.textContent = text; hint.hidden = !!text; }; // one line for both: no gap above the keys
   drawPad = () => {
     dots.setAttribute('aria-label', `${typed.length} of ${PIN_LENGTH} digits typed`);
     dots.replaceChildren(...Array.from({ length: PIN_LENGTH }, (_, i) => h('span', { class: i < typed.length ? 'is-on' : '' })));
     for (const b of keys) if (b instanceof HTMLButtonElement) b.disabled = busy;
   };
-  panel([h('p', { class: 'muted' }, 'Type the PIN of this tablet.'), dots, message, h('div', { class: 'pin-keys' }, ...keys)],
+  panel([h('div', { class: 'pin-gate__line' }, hint, message), dots, h('div', { class: 'pin-keys' }, ...keys)],
     quiet('Forgot the PIN?', () => askPassword('Type the staff password and choose a new PIN for this tablet.')));
   drawPad();
 }

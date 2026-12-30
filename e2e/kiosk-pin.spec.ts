@@ -1,7 +1,7 @@
 // The bar queue on a kiosk tablet. Guests hold it, so the queue opens with the tablet's own PIN, on that tablet only, and
 // locks again by itself. Nobody has to type the staff password there more than once.
 import { newGuest, openBar } from './support/bar.ts';
-import { expect, expectNoSidewaysScroll, PASSWORDS, test, type OpenOptions, type Page, type Stack } from './support/test.ts';
+import { expect, expectNoScrollBar, expectNoSidewaysScroll, PASSWORDS, test, type OpenOptions, type Page, type Stack } from './support/test.ts';
 
 type Open = (path: string, options?: OpenOptions) => Promise<Page>;
 const PIN = '4071';
@@ -353,3 +353,73 @@ test('in the kitchen panel\'s frame, its two buttons use the same PIN', async ({
     await expect(frame.getByRole('button', { name: 'Staff sign in' })).toBeVisible();
   });
 });
+
+// The kitchen panel leaves the page about 960 x 600. 540 keeps some room for a tablet that shows its own bars too.
+for (const height of [600, 540]) {
+  test(`everything around the PIN fits on a ${height} pixels high screen, without a scroll bar`, async ({ stack, open }) => {
+    const tablet = await open('/kiosk/', { device: 'tablet', context: { viewport: { width: 960, height } } });
+    const start = tablet.getByRole('button', { name: 'Start the kiosk' });
+    const save = tablet.getByRole('button', { name: 'Save the PIN and open the queue' });
+
+    await test.step('starting the kiosk', async () => {
+      await tablet.getByRole('button', { name: 'Staff sign in' }).tap();
+      await tablet.locator('#signin-password').fill(PASSWORDS.staff);
+      await tablet.keyboard.press('Enter');
+      await expect(start).toBeVisible();
+      await expectNoScrollBar(tablet, 'the kiosk set-up');
+      await tablet.locator('#kiosk-pin').fill('1234');
+      await start.tap();
+      await expect(tablet.locator('#kiosk-setup-error')).toContainText('too easy to guess');
+      await expectNoScrollBar(tablet, 'the kiosk set-up with a refused PIN');
+      await tablet.locator('#kiosk-pin').fill('');
+      await start.tap();
+      await expect(tablet.locator('[data-staff]')).toBeVisible();
+    });
+
+    await test.step('the first PIN', async () => {
+      await tablet.goto('/queue/');
+      await expect(save).toBeVisible();
+      await expectNoScrollBar(tablet, 'choosing a PIN');
+      await save.tap();
+      await expect(say(tablet)).toHaveText('Type the staff password.');
+      await expectNoScrollBar(tablet, 'choosing a PIN, with an error');
+      await tablet.locator('#gate-password').fill(PASSWORDS.staff);
+      await tablet.locator('#gate-pin').fill(PIN);
+      await tablet.keyboard.press('Enter');
+    });
+
+    await test.step('a queue with nothing in it', async () => {
+      await expect(tablet.getByRole('heading', { name: 'The bar is closed' })).toBeVisible();
+      await expectNoScrollBar(tablet, 'the closed bar');
+      await openBar(stack);
+      await expect(tablet.locator('.state--empty')).toBeVisible();
+      await expectNoScrollBar(tablet, 'the empty queue');
+    });
+
+    await test.step('the PIN', async () => {
+      await tablet.reload();
+      await expect(pad(tablet)).toBeVisible();
+      await expectNoScrollBar(tablet, 'the PIN pad');
+      const key = lock(tablet).getByRole('button', { name: '1', exact: true });
+      const before = await key.boundingBox();
+      expect(before!.height).toBeGreaterThanOrEqual(44);
+      await typePin(tablet, '9999');
+      await expect(say(tablet)).toHaveText('Wrong PIN. Try again.');
+      await expect(pad(tablet)).toBeHidden();
+      await expectNoScrollBar(tablet, 'the PIN pad after a wrong PIN');
+      expect(await key.boundingBox()).toEqual(before); // the keys stay under the finger
+      await typePin(tablet, '9');
+      await expect(pad(tablet)).toBeVisible();
+      await tablet.getByRole('button', { name: 'Forgot the PIN?' }).tap();
+      await expect(save).toBeVisible();
+      await expectNoScrollBar(tablet, 'a forgotten PIN');
+    });
+
+    await test.step('no line', async () => {
+      await tablet.route('**/api/v2/kiosk', r => r.abort());
+      await tablet.reload();
+      await expect(tablet.getByRole('button', { name: 'Try again' })).toBeVisible();
+      await expectNoScrollBar(tablet, 'the lock without a line');
+    });
+  });
+}

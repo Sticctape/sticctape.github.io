@@ -147,3 +147,9 @@ export async function expectNoSidewaysScroll(page: Page, what = 'the page'): Pro
   // Asked again for a moment, because a drawer slides in from outside the screen.
   await expect.configure({ soft: true }).poll(extra, { message: `${what} scrolls sideways by this many pixels`, timeout: 3000 }).toBeLessThanOrEqual(0);
 }
+
+/** For a screen that has to fit as a whole. How many pixels don't is in the message. */
+export async function expectNoScrollBar(page: Page, what: string): Promise<void> {
+  const extra = () => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+  await expect.configure({ soft: true }).poll(extra, { message: `${what} is too tall by this many pixels`, timeout: 3000 }).toBeLessThanOrEqual(0);
+}
