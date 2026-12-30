@@ -17,12 +17,14 @@ export const KINDS = [
   { id: 'amaro', label: 'Amari' },
   { id: 'fortified', label: 'Fortified wine' },
   { id: 'bitters', label: 'Bitters' },
+  { id: 'zero', label: 'Non-alcoholic' },
   { id: 'other', label: 'Everything else' },
 ] as const;
 export type BottleKind = (typeof KINDS)[number]['id'];
 
 /** What anyone signed in may see. */
 export interface ShelfBottle {
+  /** Empty when all we know is the ingredient's name in Bar Assistant. */
   brand: string;
   name: string;
   kind: BottleKind;

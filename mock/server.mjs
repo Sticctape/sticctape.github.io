@@ -148,7 +148,7 @@ async function readJson(req) {
   let body = '';
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 50000) break;
+    if (body.length > 5_000_000) break; // a photo comes along with a new ingredient
   }
   try { return JSON.parse(body); } catch { return null; }
 }
@@ -192,6 +192,9 @@ async function api(req, res, path, url) {
   if (bottles.open({ method, path, session, res, send })) return;
   if (path === '/bottles' || path.startsWith('/bottles/')) {
     return bottles.handle({ method, path, role, session, req, body: () => readJson(req), send });
+  }
+  if (path === '/stock' || path.startsWith('/stock/')) {
+    return bottles.stock({ method, path, role, session, body: () => readJson(req), send });
   }
   if (path === '/shopping' || path.startsWith('/shopping/')) {
     return shopping.handle({ method, path, role, send, body: () => readJson(req) });
