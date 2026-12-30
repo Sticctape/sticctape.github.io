@@ -60,8 +60,8 @@ In this chapter:
     bottles for.
 15. Tap **Add** next to each drink you want. The button changes to **Added**. Tap **Show more** if the list is long.
 16. Tap **Done**. The drinks are now in the section.
-17. Under a drink you can fill in **One line for the menu (optional)**. Guests see that line instead of the library
-    description.
+17. Under a drink you can fill in **One line for the menu (optional)**. Guests see it on the menu above the ingredients.
+    Leave it empty and the menu only says what is in the drink.
 18. Use the up and down arrows to change the order. The small x takes a drink off.
 19. Tap **Add section** for another group, name it, and repeat steps 13 to 18.
 20. Tap **Create menu**. The button says **Saving...**, then you should see the message **Saved**. The title at the top
@@ -115,8 +115,12 @@ party:
 2. Tap **Save**. In the list, the badge changes from **Hidden** to **Guests can preview**.
 3. Send people the link from the **QR code** box (next section). They can read the menu, but not order from it.
 
-The menu page shows names, descriptions and ingredient names to everybody, you included. Amounts and the method are on the
-drink's own page, which opens when you tap the drink. You see them there because you are signed in as the owner. Bar staff
+The menu page shows names and ingredient names to everybody, you included, plus the line you wrote for a drink. The
+library description is on the drink's own page, which opens when you tap the drink. Only an allergy note in it, like
+"Contains egg and dairy.", is on the menu as well. Start the note with the word **Contains** or **Allergens**, or the menu
+does not pick it up.
+
+Amounts and the method are on the drink's own page too. You see them there because you are signed in as the owner. Bar staff
 and friends of the bar see them too. Someone with the guest password never does.
 
 To see the real guest view, turn on **Let guests preview it before it is on**, tap **Save**, and open the link in a private

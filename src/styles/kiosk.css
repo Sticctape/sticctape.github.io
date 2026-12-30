@@ -30,7 +30,7 @@ html:has(.kiosk) :is(input, textarea) { -webkit-user-select: text; user-select: 
 .k-section__title { font-family: var(--font-display); font-weight: 400; font-size: var(--step-3); margin-bottom: var(--sp-4); }
 .k-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); }
 .k-card .card__media { aspect-ratio: 4 / 3; }
-.k-card .card__desc, .k-card .card__ingredients { font-size: 0.95rem; }
+.k-card .card__desc, .k-card .card__ingredients, .k-card .card__allergy { font-size: 0.95rem; }
 .k-card__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: 0 var(--sp-4) var(--sp-4); }
 .k-card__actions .btn { flex: 1 1 auto; padding-inline: var(--sp-4); }
 

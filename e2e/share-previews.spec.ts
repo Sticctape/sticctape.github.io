@@ -115,9 +115,9 @@ test('an apostrophe or an & in a drink\'s words reads as one everywhere', async 
   stack.ba.cocktail('amelia').garnish = 'A sailor\'s knot & "luck"';
   const ASHLEY = 'Dark rum, lime and raspberry. Ashley\'s house daiquiri.';
 
-  await test.step('on the menu', async () => {
-    const phone = await open('/menu/', { device: 'phone', as: 'customer' });
-    await expect(phone.locator('.card', { hasText: 'Dark rum, lime and raspberry' }).locator('.card__desc')).toHaveText(ASHLEY);
+  await test.step('on the drink\'s page', async () => {
+    const phone = await open('/cocktail/?s=ashleys-ideal-daiquiri', { device: 'phone', as: 'customer' });
+    await expect(phone.locator('.detail__desc')).toHaveText(ASHLEY);
   });
   await test.step('in the recipe', async () => {
     const page = await open('/cocktail/?s=amelia', { as: 'friend' });
