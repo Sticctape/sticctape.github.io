@@ -15,9 +15,7 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-### Changed
-
-- **The library is for people who sign in.** A visitor who isn't signed in sees four drinks, a new pick every day, with no search or filters. Below them the page fades out and asks to sign in, and that opens the whole library on the spot. The guest password or a scan of the card is enough. Tonight's menu, the home page and links to one drink stay open to everybody. ([#51](https://github.com/Sticctape/sticctape.github.io/pull/51)) Needs: [InventoryAPI 43](https://github.com/Sticctape/InventoryAPI/pull/43). Without it everybody still sees everything.
+Empty. Everything merged so far is live.
 
 ## 2026-12-30
 
@@ -30,6 +28,7 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ### Changed
 
+- **The library is for people who sign in.** A visitor who isn't signed in sees four drinks, a new pick every day, with no search or filters. Below them the page fades out and asks to sign in, and that opens the whole library on the spot. The guest password or a scan of the card is enough. Tonight's menu, the home page and links to one drink stay open to everybody. ([#51](https://github.com/Sticctape/sticctape.github.io/pull/51)) Needs: [InventoryAPI 43](https://github.com/Sticctape/InventoryAPI/pull/43). Without it everybody still sees everything.
 - **The PIN screen fits on a small tablet without a scroll bar.** The words, the keys and the buttons under them sit closer together, and a wrong PIN shows in the line that was already there. The same goes for choosing a PIN, starting the kiosk, and a queue with nothing in it. ([#52](https://github.com/Sticctape/sticctape.github.io/pull/52))
 - **The kitchen panel can show the kiosk and the bar queue.** Those two pages, and only those, may be shown inside the panel's own page. Every other page still refuses to be framed, and so do these two for anybody else. ([#47](https://github.com/Sticctape/sticctape.github.io/pull/47))
 - **The guest password on the cards is optional.** Printed on them, it is now a second way in, for people who type the address or who put the site on their Home Screen. ([#45](https://github.com/Sticctape/sticctape.github.io/pull/45))
