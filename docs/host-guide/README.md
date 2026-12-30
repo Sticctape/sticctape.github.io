@@ -60,7 +60,8 @@ Good to know:
 
 | | Not signed in | Guest | Friend | Bar staff | Owner |
 |---|---|---|---|---|---|
-| See the menu and the cocktail list | yes | yes | yes | yes | yes |
+| See the menu | yes | yes | yes | yes | yes |
+| See the cocktail list | four drinks | yes | yes | yes | yes |
 | See the shelf | no | yes | yes | yes | yes |
 | See amounts and method on a drink's own page (the menu page only ever shows ingredient names) | no, ingredient names only | no, ingredient names only | yes | yes | yes |
 | Order drinks while the bar is open | no | yes | yes | yes | yes |

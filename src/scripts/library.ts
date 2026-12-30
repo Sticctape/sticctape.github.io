@@ -32,6 +32,8 @@ let query: CocktailQuery = readUrl();
 let ctrl: AbortController | null = null;
 let shown: Cocktail[] = []; // the cards on screen
 let bar: Bar | null = null;
+/** Only a few drinks, without search and filters. Goes by the sign-in until the API has answered. */
+let preview = !getSession();
 
 function readUrl(): CocktailQuery {
   const p = new URLSearchParams(location.search);
@@ -107,27 +109,28 @@ function renderLocked(more: number) {
     h('div', { class: 'card__body' }, h('span', { class: 'sk sk--title' }), h('span', { class: 'sk sk--line' }), h('span', { class: 'sk sk--line sk--short' })))));
 }
 
+function showPreview() {
+  form.hidden = preview;
+  results.classList.toggle('grid--four', preview);
+}
+
 async function load(scroll = false) {
   ctrl?.abort();
   ctrl = new AbortController();
   const signal = ctrl.signal;
   writeUrl();
   shown = [];
-  // Search and filters come with the whole library, which takes a sign-in.
-  const visitor = !getSession();
-  form.hidden = visitor;
+  showPreview();
   locked.hidden = true;
-  results.classList.toggle('grid--four', visitor);
   results.setAttribute('aria-busy', 'true');
-  results.replaceChildren(skeletonCards(visitor ? 4 : 8));
+  results.replaceChildren(skeletonCards(preview ? 4 : 8));
   meta.textContent = 'Loading...';
   try {
     const page = await listCocktails(query, signal);
     if (signal.aborted) return;
     const total = page.meta.total ?? page.data.length;
-    const preview = !!page.meta.preview;
-    form.hidden = preview;
-    results.classList.toggle('grid--four', preview);
+    preview = !!page.meta.preview;
+    showPreview();
     const filtered = !preview && !!(query.q || query.ingredient || query.in_stock);
     if (!page.data.length) {
       meta.textContent = '';
@@ -182,7 +185,11 @@ form.addEventListener('submit', e => {
   clearTimeout(debounce);
   load();
 });
-$('[data-locked-signin]')!.addEventListener('click', () => openSignIn());
+// The button is gone after that, so go to where the whole library starts.
+$('[data-locked-signin]')!.addEventListener('click', () => openSignIn({ then: () => {
+  form.scrollIntoView({ block: 'start' });
+  form.focus({ preventScroll: true });
+} }));
 prev.addEventListener('click', () => { query.page = Math.max(1, (query.page ?? 1) - 1); load(true); });
 next.addEventListener('click', () => { query.page = (query.page ?? 1) + 1; load(true); });
 
@@ -196,6 +203,8 @@ onBar(b => {
   if (shown.length && cardsKey(old) !== cardsKey(b)) renderCards();
 });
 onCart(() => updateInRound(inRound(), results));
-onSessionChange(() => { renderNote(); void load(); });
+onSessionChange(() => { preview = !getSession(); renderNote(); void load(); });
+// Signed in on a drink's page, then Back: Safari shows this page as it was left.
+window.addEventListener('pageshow', e => { if (e.persisted && preview && getSession()) { preview = false; renderNote(); void load(); } });
 syncForm();
 load();

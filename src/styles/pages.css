@@ -127,6 +127,8 @@ select.select { appearance: none; padding-right: 2.5rem; background-image: linea
 .results-meta { color: var(--c-text-faint); font-size: var(--step--1); min-height: 1.6em; margin-bottom: var(--sp-3); }
 .pager { display: flex; justify-content: center; align-items: center; gap: var(--sp-4); margin-top: var(--sp-6); color: var(--c-text-muted); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
 
+.filters:focus { outline: none; } /* only to start from there after signing in below */
+
 /* Without a sign-in: four drinks, and below them empty cards that fade out behind the way in. */
 .grid.grid--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 1000px) { .grid.grid--four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

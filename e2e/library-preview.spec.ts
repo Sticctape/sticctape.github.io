@@ -56,6 +56,8 @@ test('a visitor sees four drinks, and signing in opens the rest on the spot', as
     await expect(count(phone)).toHaveText('1 cocktail found');
     await expect(cards(phone).getByRole('heading')).toHaveText('Painkiller');
     await expect(filters(phone).getByRole('searchbox', { name: 'Search cocktails by name' })).toHaveValue('painkiller');
+    await expect(filters(phone), 'the search is in sight, not somewhere above').toBeInViewport({ ratio: 1 });
+    await expect(filters(phone)).toBeFocused();
     await phone.goto('/cocktails/');
     await expectAll(phone, all);
   });
@@ -87,6 +89,23 @@ test('a login that has ended says so, and leaves the four behind it', async ({ s
   await expect(count(page)).toHaveText('1 cocktail found');
 });
 
+test('with an API from before this, a visitor has the whole library and can type in the search box', async ({ stack, open }) => {
+  const all = await total(stack);
+  const as = await stack.login('customer');
+  const page = await open('/about/');
+  // What that API said to a visitor is what a guest gets today.
+  await page.route(/\/api\/v2\/cocktails\?/, async route => {
+    const answer = await route.fetch({ headers: { ...route.request().headers(), authorization: `Bearer ${as}` } });
+    await new Promise(done => setTimeout(done, 200));
+    await route.fulfill({ response: answer });
+  });
+  await page.goto('/cocktails/');
+  await expectAll(page, all);
+  await filters(page).getByRole('searchbox', { name: 'Search cocktails by name' }).pressSequentially('painkiller', { delay: 120 });
+  await expect(page).toHaveURL(/q=painkiller$/);
+  await expect(count(page)).toHaveText('1 cocktail found');
+});
+
 test('the API keeps the rest to itself', async ({ stack }) => {
   const four = (await stack.api<Library>('/cocktails')).body;
   expect(four.data).toHaveLength(4);
@@ -95,4 +114,10 @@ test('the API keeps the rest to itself', async ({ stack }) => {
     const { body } = await stack.api<Library>(`/cocktails?${query}`);
     expect(body.data.map(c => c.slug), query).toEqual(four.data.map(c => c.slug));
   }
+  // Bar Assistant's numbers are easy to count through, so only the name in a link opens a drink for a visitor.
+  const menu = await stack.api<{ categories: { items: { id: number; slug: string }[] }[] }>('/menu');
+  const { id, slug } = menu.body.categories[0]!.items[0]!;
+  expect((await stack.api(`/cocktails/${id}`, { as: 'customer' })).body, 'the number is right').toMatchObject({ slug });
+  expect((await stack.api(`/cocktails/${id}`)).status).toBe(404);
+  expect((await stack.api(`/cocktails/${slug}`)).status, 'a shared link').toBe(200);
 });
