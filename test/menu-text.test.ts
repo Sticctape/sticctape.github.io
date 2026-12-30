@@ -15,11 +15,25 @@ describe('allergyNote', () => {
   });
   it('reads the other ways to write one', () => {
     expect(allergyNote('**Contains nuts.** Nutty.')).toBe('Contains nuts.');
-    expect(allergyNote('CONTAINS EGG\nShaken hard.')).toBe('CONTAINS EGG');
+    expect(allergyNote('CONTAINS EGG\n\nShaken hard.')).toBe('CONTAINS EGG');
     expect(allergyNote('Creamy. May contain nuts! Serve cold.')).toBe('May contain nuts!');
     expect(allergyNote('The foam contains egg white. Shake it.')).toBe('The foam contains egg white.');
     expect(allergyNote('Smoky.\r\nAllergens: egg, dairy.\r\nServe cold.')).toBe('Allergens: egg, dairy.');
     expect(allergyNote('Contains 0.5 oz egg white. Shake it.')).toBe('Contains 0.5 oz egg white.');
+  });
+  it('finds it behind any Markdown mark', () => {
+    for (const mark of ['*', '_', '**', '__']) {
+      expect(allergyNote(`${STORY} ${mark}Contains egg and dairy.${mark}`)).toBe('Contains egg and dairy.');
+      expect(allergyNote(`${STORY}\n\n${mark}Allergens:${mark} egg, dairy`)).toBe('Allergens: egg, dairy');
+    }
+  });
+  it('never shows half a list', () => {
+    expect(allergyNote('Contains egg,\ndairy and tree nuts.')).toBe('Contains egg, dairy and tree nuts.');
+    expect(allergyNote('Creamy.\r\n\r\nContains:\r\n- egg\r\n- dairy\r\n\r\nServe cold.')).toBe('Contains: egg, dairy');
+    expect(allergyNote('**Contains:**\n\n* egg\n* dairy\n\nServe cold.')).toBe('Contains: egg, dairy');
+    expect(allergyNote('## Allergens\n\nEgg, dairy, tree nuts\n\nServe cold.')).toBe('Allergens: Egg, dairy, tree nuts');
+    expect(allergyNote('Contains nuts (e.g. almond) and dairy. Rich.')).toBe('Contains nuts (e.g. almond) and dairy.');
+    expect(allergyNote('Contains raw egg, St. Elizabeth Allspice Dram and walnuts. Rich.')).toBe('Contains raw egg, St. Elizabeth Allspice Dram and walnuts.');
   });
   it('keeps every note when there are two', () => {
     expect(allergyNote('Contains egg. Frothy. Contains almond.')).toBe('Contains egg. Contains almond.');

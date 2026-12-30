@@ -117,7 +117,8 @@ party:
 
 The menu page shows names and ingredient names to everybody, you included, plus the line you wrote for a drink. The
 library description is on the drink's own page, which opens when you tap the drink. Only an allergy note in it, like
-"Contains egg and dairy.", is on the menu as well.
+"Contains egg and dairy.", is on the menu as well. Start the note with the word **Contains** or **Allergens**, or the menu
+does not pick it up.
 
 Amounts and the method are on the drink's own page too. You see them there because you are signed in as the owner. Bar staff
 and friends of the bar see them too. Someone with the guest password never does.
