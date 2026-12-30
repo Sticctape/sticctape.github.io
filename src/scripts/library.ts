@@ -5,6 +5,7 @@ import { cartItems, onCart } from '../lib/cart';
 import { addToRound } from '../lib/cart-ui';
 import { cocktailCard, updateInRound } from '../lib/cards';
 import { $, h, skeletonCards, stateBlock } from '../lib/dom';
+import { allergyNote } from '../lib/menu-text';
 import { isEightySixed, takesOffMenu } from '../lib/off-menu';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
@@ -78,6 +79,7 @@ function renderCards() {
     orderable: orderable && c.in_stock,
     out: taking && c.in_stock && isEightySixed(bar, c.slug),
     inRound: n.get(c.slug) ?? 0,
+    text: { line: null, allergy: allergyNote(c.description) },
     onOrder: d => addToRound({ ...d, image: c.thumb || c.image }),
   })));
 }

@@ -19,6 +19,10 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 - **Menu cards only say what is in the drink.** The library description is on the drink's own page now, not on the menu or the kiosk. The line the owner writes for a drink on a seasonal or party menu still shows, and so does an allergy note from the description, like "Contains egg and dairy." ([#42](https://github.com/Sticctape/sticctape.github.io/pull/42))
 
+### Added
+
+- **The allergy note is on the home page and library cards too.** Guests can add a drink from there, and on a phone those cards don't list the ingredients. ([#43](https://github.com/Sticctape/sticctape.github.io/pull/43))
+
 ## 2026-12-29
 
 ### Added

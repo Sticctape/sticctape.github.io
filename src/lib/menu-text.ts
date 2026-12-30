@@ -40,3 +40,9 @@ export function cardText(menu: Menu, item: MenuItem): { line: string | null; all
   const allergy = allergyNote(item.cocktail?.description);
   return { line, allergy: allergy && line?.includes(allergy) ? null : allergy };
 }
+
+/** For the small cards on the home page: no room for the owner's line, but an allergy note in it counts too. */
+export function allergyText(menu: Menu, item: MenuItem): { line: null; allergy: string | null } {
+  const { line, allergy } = cardText(menu, item);
+  return { line: null, allergy: [allergyNote(line), allergy].filter(Boolean).join(' ') || null };
+}
