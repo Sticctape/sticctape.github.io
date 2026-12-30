@@ -1,0 +1,11 @@
+# A Worker of its own, so the site and its deploys never touch it. Deploy from the top folder of this repo:
+#   npx wrangler deploy --config www-redirect/wrangler.toml
+# To undo: npx wrangler delete --config www-redirect/wrangler.toml. www.streeter.cc is then a 404 from GitHub Pages again.
+name = "streeters-www"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+# The www DNS record still names GitHub Pages. It only has to exist and be proxied (orange cloud): this route answers first.
+routes = [{ pattern = "www.streeter.cc/*", zone_name = "streeter.cc" }]

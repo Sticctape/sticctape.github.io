@@ -36,6 +36,7 @@ Empty. Everything merged so far is live.
 
 ### Fixed
 
+- **www.streeter.cc leads to the site.** It was a "not found" page from the old GitHub site. Every address there now opens the same page on streeter.cc. A small Worker of its own does that, in `www-redirect/`, so a deploy of the site doesn't touch it. ([#50](https://github.com/Sticctape/sticctape.github.io/pull/50))
 - The menu stays on the screen when a slow load from before the sign-in fails afterwards. The sign-in box closes by itself when somebody signed in from another tab. ([#45](https://github.com/Sticctape/sticctape.github.io/pull/45))
 - Drop-down lists have their arrow again on every page. ([#44](https://github.com/Sticctape/sticctape.github.io/pull/44))
 
