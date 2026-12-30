@@ -147,14 +147,14 @@ test('a menu card says what is in the drink, and the story is on the drink\'s ow
   });
 });
 
-test('a guest scans the party\'s QR code, signs in and orders, and the drink lands on the bar\'s queue', async ({ stack, open }) => {
+test('a guest scans an older card, types the password and orders, and the drink lands on the bar\'s queue', async ({ stack, open }) => {
   await openBar(stack);
   const party = await createNye(stack);
   await switchParty(stack, party, true);
   const ipad = await open('/queue/', { as: 'staff', device: 'tablet' });
   await ipad.locator('[data-start]').tap(); // turns on the chime for new rounds; browsers want a touch first
 
-  // The address in the QR code (partyUrl in src/lib/party.ts).
+  // The address in QR codes from before 2026-12-30. The ones with a sign-in code are in guest-link.spec.ts.
   const phone = await open('/menu/?m=nye-2026&signin', { device: 'phone' });
   await test.step('the code opens the party menu with the password box up', async () => {
     await expect(title(phone)).toHaveText("New Year's Eve");

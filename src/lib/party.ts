@@ -1,5 +1,4 @@
 // Seasonal and party menus: what the guest page, the owner page and the QR code share.
-import { site } from '../content/site';
 import type { PartyInfo, PartyTheme } from './types';
 
 /** The looks. Each has a `theme-<id>` class in src/styles/party.css; the ids are fixed by the API (THEMES in parties.ts). */
@@ -22,9 +21,6 @@ export function applyTheme(theme: string | null | undefined) {
 
 /** Changes when another menu becomes tonight's, or tonight's is edited. */
 export const partyKey = (p: PartyInfo | null | undefined) => (p ? `${p.slug}@${p.version}` : '');
-
-/** What the QR code points at: that one menu with the sign-in box open. Never carries a password. */
-export const partyUrl = (slug: string) => `${site.url}/menu/?m=${encodeURIComponent(slug)}&signin`;
 
 const day = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];

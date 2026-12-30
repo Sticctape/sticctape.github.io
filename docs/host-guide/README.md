@@ -22,11 +22,11 @@ Text in **bold** is exactly what you see on the screen.
 
 ## The four passwords
 
-There is one sign-in box for everybody. Which password you type decides what you get. The passwords themselves are not written down in this guide. Cody hands them out. If you are helping behind the bar, ask Cody for two of them: the bar staff one for the iPad, and the guest one, because guests will ask you for it.
+There is one sign-in box for everybody. Which password you type decides what you get. The passwords themselves are not written down in this guide. Cody hands them out. If you are helping behind the bar, ask Cody for two of them: the bar staff one for the iPad, and the guest one, for guests who can't scan a card.
 
 | Password | Who gets it | How long a sign-in lasts | What the top button says afterwards |
 |---|---|---|---|
-| Guest | Anyone at the party. It can go on the printed cards. | 8 hours | **Guest** |
+| Guest | Anyone at the party. Scanning a QR card signs them in without it, and it can go on the card too. | 8 hours | **Guest** |
 | Friend | Friends of the bar who may see the full recipes | 7 days | **Friend** |
 | Bar staff | Whoever helps behind the bar | 24 hours | **Bar** |
 | Owner | Cody only | 24 hours | **Owner** |
@@ -117,7 +117,7 @@ You need the iPad and the bar staff or owner password. A line marked "owner" nee
 2. Early in the day: plug the iPad in, turn the volume up and set Auto-Lock to Never in its settings. Then open https://streeter.cc/queue/ on it and sign in. Sign in the phones you use for the bar too, and leave everything signed in.
 3. Tap the big **Tap to start the queue** button. That turns on the chime for new rounds.
 4. Tap **Open the bar**. From now on guests can order.
-5. Put the QR cards out. Guests scan one, type the guest password and pick their drinks. The first time they send a round, the site asks for their name to open a tab. The PIN is optional.
+5. Put the QR cards out. Guests scan one, which signs them in, and pick their drinks. The first time they send a round, the site asks for their name to open a tab. The PIN is optional.
 6. A new round chimes and shows up as a ticket. Tap **Start** on a drink when you begin making it.
 7. Tap **Ready** when it is made, and **Picked up** when the guest has it. Wrong button? **Undo** stays at the bottom of the screen for 10 seconds. After that, a finished drink has a **Reopen** button for 10 minutes.
 8. Out of something? Tap **86** at the top and tap the drink. It shows as "Out tonight" and nobody can order it.
@@ -134,9 +134,9 @@ Do these in order, a few days before the first party. All of it needs the owner 
 2. **Say what you want to keep on hand.** Account menu, **Shopping list**, then **What to keep on hand** at the bottom. Low bottles then show up on the list by themselves. See [Shopping list](04-shopping-list.md).
 3. **Check what guests may change.** Account menu, **Drink options**. Switch off the drinks that should stay as they are and the bottles you want to keep back. The page only shows the drinks of the menu that is on right now, so open it again as soon as you have switched the party on, even if that is only for the dry run. See [Drink options](05-drink-options.md).
 4. **Build the menus.** Account menu, **Menus**, then **New party**, or **New seasonal menu** for the one guests see on every other night. Use **Preview** to look at it. See [Set up a party](01-set-up-a-party.md).
-5. **Print the cards.** Account menu, **Print pack**. Print one page first and scan it with your own phone before you print the rest. If the party is still hidden, the phone says "This menu isn't up" until you sign in on it as owner or bar staff. That is normal: guests see the menu once you switch the party on. See [Print the pack](06-print-the-pack.md).
+5. **Print the cards.** Account menu, **Print pack**. Print one page first and scan it with a phone that is signed out before you print the rest. It should say "Signed in as guest." If the party is still hidden, it also says "This menu isn't up". That is normal: guests see the menu once you switch the party on. See [Print the pack](06-print-the-pack.md).
 6. **Set up the iPad.** Set Auto-Lock to Never in the iPad's settings for the night, whatever the queue says about the screen. Then open the queue, start it, and tap **Bar**, then **Test chime**. See [Run the night](02-run-the-night.md#get-the-ipad-ready).
-7. **Do a dry run.** If you built a party menu, switch it on first and go through **Drink options** for its drinks (step 3). Then open the bar, sign in on a phone with the guest password, send one drink (type a name when the site asks for one), and take it all the way to **Picked up**. If your own phone has the ntfy app set up for this bar, check that an alert called "New round" arrives there. On a busy night some rounds share one alert, so [the queue is what counts, not the phone](02-run-the-night.md#phone-alerts-when-it-gets-busy). The test drink comes off your bottle levels like a real one. You can only put it back within 10 minutes, and before you close the bar. After that, close the bar and switch the party off again. The [practice run in chapter 1](01-set-up-a-party.md#practice-run-one-order-start-to-finish) has every tap. Right below it is how to put the pour back and how to keep the practice drink out of your stats.
+7. **Do a dry run.** If you built a party menu, switch it on first and go through **Drink options** for its drinks (step 3). Then open the bar, scan a printed card with a phone that is signed out, send one drink (type a name when the site asks for one), and take it all the way to **Picked up**. If your own phone has the ntfy app set up for this bar, check that an alert called "New round" arrives there. On a busy night some rounds share one alert, so [the queue is what counts, not the phone](02-run-the-night.md#phone-alerts-when-it-gets-busy). The test drink comes off your bottle levels like a real one. You can only put it back within 10 minutes, and before you close the bar. After that, close the bar and switch the party off again. The [practice run in chapter 1](01-set-up-a-party.md#practice-run-one-order-start-to-finish) has every tap. Right below it is how to put the pour back and how to keep the practice drink out of your stats.
 
 Step 7 matters most. Several of these pages have not been used on the live site by a signed-in person yet, so find the surprises before the guests do.
 

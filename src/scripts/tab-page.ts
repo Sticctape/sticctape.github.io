@@ -68,7 +68,7 @@ function renderGate(s: TabState) {
   if (!signedIn) {
     const name = s.tab?.name;
     block = stateBlock('empty', name ? `Welcome back, ${name}` : 'Sign in to see your tab',
-      'Sign in with the password from the card at the bar. Your tab and history come right back.',
+      'Scan the card at the bar, or sign in with the guest password. Your tab and history come right back.',
       { label: 'Sign in', onClick: () => openSignIn() });
   } else if (s.problem === 'banned') {
     block = stateBlock('error', 'This tab has been closed', 'The bar closed this tab. Talk to the bartender if that is a mistake.');

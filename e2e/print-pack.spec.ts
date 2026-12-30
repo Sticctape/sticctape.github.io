@@ -2,6 +2,7 @@
 // Page counts are checked on the PDF Chromium makes. How Safari and a real printer lay the page out stays a check on a
 // real iPad.
 import qrcode from 'qrcode-generator';
+import { scanAddress } from './support/bar.ts';
 import { expect, expectNoSidewaysScroll, signIn, test, type Page, type Stack } from './support/test.ts';
 
 interface Party { id: string; slug: string; name: string }
@@ -116,18 +117,19 @@ test('the guest password goes on the paper and nowhere else', async ({ stack, op
   const sent: string[] = [];
   page.on('request', r => sent.push(`${r.url()} ${r.postData() ?? ''} ${JSON.stringify(r.headers())}`));
   const box = page.getByLabel('Guest password');
-  const onPaper = sheet(page).locator('.pk-scan__pass');
+  const onPaper = sheet(page).locator('.pk-scan__url');
 
-  await test.step('all four cards ask for it at the bar until it is typed, then show it', async () => {
-    await expect(onPaper).toHaveText(Array(4).fill('Ask at the bar for the password'));
+  await test.step('scanning needs none, so all four cards only have it next to the address, once it is typed', async () => {
+    await expect(sheet(page).locator('.pk-scan__pass')).toHaveText(Array(4).fill('No password needed'));
+    await expect(onPaper).toHaveText(Array(4).fill('streeter.cc/menu'));
     await box.fill('Zanzibar7');
-    await expect(onPaper).toHaveText(Array(4).fill('Password Zanzibar7'));
+    await expect(onPaper).toHaveText(Array(4).fill('Or go to streeter.cc/menu, password Zanzibar7'));
   });
 
   await test.step('the table tent has it too, and one QR code that opens this party', async () => {
     await pickSheet(page, 'Table tent');
-    await expect(onPaper).toHaveText('Password Zanzibar7');
-    await expectQrCode(page, 'https://streeter.cc/menu/?m=nye-2026&signin', 1);
+    await expect(onPaper).toHaveText('Or go to streeter.cc/menu, password Zanzibar7');
+    await expectQrCode(page, await scanAddress(stack, 'nye-2026'), 1);
   });
 
   await test.step('it is not stored, sent or in the address, and a reload forgets it', async () => {
@@ -136,20 +138,20 @@ test('the guest password goes on the paper and nowhere else', async ({ stack, op
     expect(kept).not.toContain('Zanzibar');
     await page.reload();
     await expect(box).toHaveValue('');
-    await expect(onPaper).toHaveText('Ask at the bar for the password');
+    await expect(onPaper).toHaveText('streeter.cc/menu');
     expect(sent.length, 'requests seen').toBeGreaterThan(0);
     expect(sent.filter(r => r.includes('Zanzibar'))).toEqual([]);
   });
 
   await test.step('signing out clears the sheet, and the next person does not find the password', async () => {
     await box.fill('Zanzibar7');
-    await expect(onPaper).toHaveText('Password Zanzibar7');
+    await expect(onPaper).toContainText('Zanzibar7');
     await page.locator('[data-account-toggle]').click();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.locator('[data-pk]')).toContainText('For the people behind the bar');
     await expect(page.locator('body')).not.toContainText('Zanzibar7');
     await signIn(page, 'staff');
-    await expect(onPaper).toHaveText('Ask at the bar for the password');
+    await expect(onPaper).toHaveText('streeter.cc/menu');
     await expect(box).toHaveValue('');
   });
 });
@@ -193,18 +195,18 @@ test('the menu card names drinks and ingredients, never amounts, method or glass
     await createParty(stack, { name: 'Tiki Night', slug: 'tiki', theme: 'tiki', starts_on: '2027-07-03', ends_on: '2027-07-04', sections: [{ name: 'Rum', items: [{ slug: 'painkiller', blurb: null }] }] });
     await page.goto('/print/?m=nye-2026&sheet=qr');
     const menu = page.getByRole('combobox', { name: 'Menu' });
-    await expectQrCode(page, 'https://streeter.cc/menu/?m=nye-2026&signin', 4);
+    await expectQrCode(page, await scanAddress(stack, 'nye-2026'), 4);
     await expect(notes(page)).toBeEmpty();
 
     await menu.selectOption({ label: 'Tiki Night' });
     await expect(sheet(page).locator('.pk-title')).toHaveText(Array(4).fill('Tiki Night'));
     await expect(sheet(page).locator('.pk-date').first()).toHaveText('Jul 3 - Jul 4');
-    await expectQrCode(page, 'https://streeter.cc/menu/?m=tiki&signin', 4);
+    await expectQrCode(page, await scanAddress(stack, 'tiki'), 4);
     await expect(notes(page), 'guests can\'t see this party yet').toContainText('This menu is hidden, so the code opens nothing until you switch it on');
 
     await menu.selectOption({ label: "Tonight's menu" });
     await expect(sheet(page).locator('.pk-title')).toHaveText(Array(4).fill("Tonight's menu"));
-    await expectQrCode(page, 'https://streeter.cc/menu/?signin', 4);
+    await expectQrCode(page, await scanAddress(stack), 4);
     await expect(notes(page)).toBeEmpty();
     expect(new URL(page.url()).search, 'the address follows the choice').toBe('?sheet=qr');
   });
@@ -454,12 +456,12 @@ test('QR cards for "Tonight\'s menu" can stay on the bar all year: they never ca
   const page = await open('/print/?sheet=qr', { as: 'owner' });
   await expect(titles(page)).toHaveText(Array(4).fill("Tonight's menu"));
   await expect(sheet(page)).toHaveClass(/\bpk-house\b/);
-  await expectQrCode(page, 'https://streeter.cc/menu/?signin', 4);
+  await expectQrCode(page, await scanAddress(stack), 4);
   await pickSheet(page, 'Menu card'); // this one lists the drinks, so it is Winter's
   await expect(titles(page)).toHaveText('Winter');
   await expect(sheet(page)).toHaveClass(/\bpk-winter\b/);
 
   await page.goto('/print/?m=winter&sheet=qr'); // and so are the cards for Winter's own code
   await expect(titles(page)).toHaveText(Array(4).fill('Winter'));
-  await expectQrCode(page, 'https://streeter.cc/menu/?m=winter&signin', 4);
+  await expectQrCode(page, await scanAddress(stack, 'winter'), 4);
 });

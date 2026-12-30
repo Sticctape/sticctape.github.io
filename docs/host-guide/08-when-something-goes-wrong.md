@@ -40,13 +40,16 @@ chapter tells you when you have reached that point.
 
 ## A guest can't sign in
 
-**You need:** the guest password, and the guest's phone.
+**You need:** the guest password, a QR card, and the guest's phone.
+
+Scanning a QR card is the quickest way in: it signs the phone in without a password.
 
 | The phone says | What it means | What to do |
 | --- | --- | --- |
 | **That password did not work. Try again.** | A typo, or an old password. | Steps 1 to 4 below. |
+| **This card can't sign you in any more. Type the password, or ask at the bar.** | The card is from before somebody made a new code or changed the guest password, or signing in by scanning is switched off. | Type the guest password. For the next guests, look at the print page as the owner: tap **Switch on** if it says **Scanning asks for the password**, else print new cards. |
 | **Enter the password.** | The box was empty. | Type it again. |
-| **Too many attempts, try again in a minute** | There were more than 60 tries in a minute from your house. Everybody on your Wi-Fi counts together. | Wait one minute. If it keeps coming back, see the note below the steps. |
+| **Too many attempts, try again in a minute** | There were more than 60 tries in a minute from your house. Everybody on your Wi-Fi counts together. Scans and typed passwords are counted apart. | Try the other way in, or wait one minute. If it keeps coming back, see the note below the steps. |
 | **Your browser would not save the sign-in. Allow cookies for this site or free up some space, then try again.** | The password was right, but the browser refuses to keep it. That happens when the browser blocks cookies for this site or the phone is full. | Allow cookies for the site, or free up some space, then try again. |
 | **We could not reach the bar. Check your connection and try again.** | The phone has no internet. | Check the Wi-Fi, or switch to mobile data. |
 | **The bar is having trouble right now. Try again shortly.** | The site itself has a problem. | Try again after a minute. If it stays for everybody, use the runbook. |
@@ -61,8 +64,8 @@ chapter tells you when you have reached that point.
 
 Do not type the staff or owner password on a guest's phone. It stays signed in for 24 hours.
 
-**"Too many attempts" that does not go away** means that something on your Wi-Fi keeps trying passwords. It blocks signing in
-for everybody in the house while it runs, but whoever is signed in already keeps working. That is why the bar's iPad and
+**"Too many attempts" that does not go away** means that something on your Wi-Fi keeps trying passwords. It blocks typing the
+password for everybody in the house while it runs. Scanning a card still works, but whoever is signed in already keeps working. That is why the bar's iPad and
 phones should be signed in early and stay signed in. A guest can get in over mobile data.
 
 ## A guest is locked out of their tab
@@ -197,7 +200,7 @@ To take it back, tap **Unban** on the same row.
 | Stop drink alerts to their phone | Stop **the person**. On another phone or browser, or after signing out and tapping **Forget my tab**, they can sign in again and start a new tab with a new name. |
 
 To really keep somebody out, the guest password has to change and every guest has to be signed out. That needs the runbook.
-Everybody else then signs in again with the new password. Their tabs are still there.
+The QR cards you printed stop signing people in at the same moment. Everybody else then signs in again with the new password. Their tabs are still there.
 
 Do not use **Delete** for this. It removes the tab with all its drinks from your stats for good.
 
@@ -468,6 +471,8 @@ First check the print box of your browser: **Letter paper, portrait, 100% scale*
 | **That menu is gone** | It was deleted, or its link changed. Tap **Use tonight's menu**. After that the owner can pick another one in the **Menu** box. |
 | The password on the card is wrong | The page prints what you typed and does not check it. Type it again and print again. |
 | "This menu is hidden, so the code opens nothing until you switch it on or let guests preview it." | A reminder for the owner, not a fault. Print it anyway. The code works once the menu is on. |
+| The card says "Ask at the bar for the password" instead of "No password needed" | Signing in by scanning is switched off. As the owner, tap **Switch on** and print again. |
+| "Could not get the sign-in code, so this QR code asks for the guest password. Reload the page before you print." | Do that. If it stays, print anyway, with the guest password on the cards. If more of the site is slow, see [Bar Assistant or the homelab is down](#bar-assistant-or-the-homelab-is-down). |
 | The QR code opens **This menu isn't up** | The menu is hidden. Switch it on, or turn on **Let guests preview it before it is on**. If its link was changed after printing, print new cards. |
 | **Could not load the menu** | Tap **Try again**. If it stays, see [Bar Assistant or the homelab is down](#bar-assistant-or-the-homelab-is-down). |
 | It looks wrong from the iPad | Print from a computer, or save it as a PDF there first. |

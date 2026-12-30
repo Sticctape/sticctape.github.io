@@ -33,9 +33,9 @@ In this chapter:
 ## Get the iPad ready
 
 **You need:** the iPad, its charger, and the staff password. The owner password works too, but the staff one is the
-better pick for an iPad that sits on the bar, because it can not open the owner pages. Know the guest password too.
-Guests will ask you for it, because a card can say "Ask at the bar for the password". Never give a guest the staff
-password.
+better pick for an iPad that sits on the bar, because it can not open the owner pages. Know the guest password too. Scanning
+a card signs guests in without it, but somebody whose camera doesn't scan will ask you for it. Never give a guest the
+staff password.
 **Open:** `https://streeter.cc/queue/`
 **When:** early on the day of the party, before the first guests come.
 
@@ -399,10 +399,11 @@ drinks you marked **Ready**, there is one pour or less left (60 ml or under).
 
 ### They ask how to order
 
-**You need:** the guest's phone and the guest password. The bar has to be open.
+**You need:** the guest's phone and a QR card. The bar has to be open.
 
-1. Have them scan a QR card, or open `https://streeter.cc/menu/`.
-2. They type the guest password and tap **Sign in**. If the box is not open, they tap **Sign in to order** first.
+1. Have them scan the QR card with their camera and open the link. They see tonight's menu and **Signed in as guest.**
+2. If they can't scan, or the card is an old one that asks for a password: they open `https://streeter.cc/menu/`, tap
+   **Sign in to order**, type the guest password and tap **Sign in**.
 3. They tap **Add to round** on a drink.
 4. They tap **Review and send** at the bottom, then **Send round of 1 to the bar**. The number is the number of drinks.
 5. The first time, the site asks for a name. They type it under **Your name** and tap **Open my tab**. The PIN is

@@ -79,7 +79,7 @@ function render(r: Receipt) {
 async function load() {
   if (!canOrder(getSession()?.role)) {
     controls.hidden = true;
-    return host.replaceChildren(stateBlock('empty', 'Sign in to see your receipt', 'Use the password from the card at the bar.', { label: 'Sign in', onClick: () => openSignIn({ then: () => void load() }) }));
+    return host.replaceChildren(stateBlock('empty', 'Sign in to see your receipt', 'Scan the card at the bar, or use the guest password.', { label: 'Sign in', onClick: () => openSignIn({ then: () => void load() }) }));
   }
   if (!getTabKey()) {
     controls.hidden = true;

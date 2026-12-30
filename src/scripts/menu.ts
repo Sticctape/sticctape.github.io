@@ -61,7 +61,7 @@ function renderBanner() {
     banner.replaceChildren(h('div', { class: 'notice notice--warn' }, h('strong', {}, 'Closed. '), site.menu.closedNote));
   } else if (bar?.open && !canOrder(role)) {
     banner.replaceChildren(h('div', { class: 'notice' },
-      h('span', {}, 'The bar is open. Sign in with the password from the card at the bar to order.'),
+      h('span', {}, 'The bar is open. Scan the card at the bar or sign in to order.'),
       h('button', { class: 'btn btn--primary btn--sm', type: 'button', onclick: (() => openSignIn()) as EventListener }, 'Sign in to order'),
     ));
   } else if (bar?.open && bar.paused) {

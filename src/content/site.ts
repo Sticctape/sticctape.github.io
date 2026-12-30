@@ -57,19 +57,19 @@ export const site = {
     title: 'The library',
     lede: 'Every drink we know how to make. Search by name or ingredient.',
     ordering: 'You can order any drink here that is on the shelf. Not sure? Tonight\'s menu is the place to start.',
-    signIn: 'The bar is open, and you can order from here too. Sign in with the password from the card at the bar.',
+    signIn: 'The bar is open, and you can order from here too. Scan the card at the bar, or sign in with the guest password.',
   },
 
   shelf: {
     title: 'The shelf',
     lede: 'What is standing behind the bar. Spot a favorite? Ask for it by name.',
     empty: 'The shelf has not been filled in yet. Check back soon.',
-    signIn: 'Use the password from the card at the bar.',
+    signIn: 'Scan the card at the bar, or use the guest password.',
   },
 
   signIn: {
     title: 'Sign in',
-    lede: 'Use the password on the card at the bar, or the one Cody gave you.',
+    lede: 'Type the password Cody gave you, or scan the card at the bar.',
     hint: 'Party guests can order. Friends of the bar also see full specs.',
   },
 

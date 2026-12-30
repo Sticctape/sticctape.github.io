@@ -1,7 +1,8 @@
 import { ApiError, friendlyError, login } from './api';
 import { $ } from './dom';
 import { openDialog, setupDialog } from './dialogs';
-import { ROLE_LABEL, setSession, StorageBlocked } from './session';
+import { loginWithCode } from './guest-link';
+import { getSession, ROLE_LABEL, setSession, StorageBlocked } from './session';
 import { toast } from './dom';
 import type { Role } from './types';
 
@@ -26,6 +27,35 @@ export function openSignIn(opts: { message?: string; then?: (role: Role) => void
   openDialog(dialog, input);
 }
 
+function signedIn({ role, token }: { role: Role; token: string }) {
+  setSession(role, token);
+  const { dialog } = els();
+  if (dialog.open) dialog.close('ok');
+  toast(`Signed in as ${ROLE_LABEL[role].toLowerCase()}.`, 'success');
+  const next = pending;
+  pending = null;
+  next?.(role);
+}
+
+const problem = (err: unknown) => (err instanceof StorageBlocked
+  ? 'Your browser would not save the sign-in. Allow cookies for this site or free up some space, then try again.' : friendlyError(err));
+
+/** Signs in with the code from a scanned card. When that fails the password box opens and says why. */
+export async function signInWithCode(code: string) {
+  try {
+    const login = await loginWithCode(code);
+    // Somebody typed a password in the meantime: that one counts.
+    if (!getSession()) signedIn(login);
+  } catch (err) {
+    if (getSession()) return;
+    const refused = err instanceof ApiError && (err.kind === 'forbidden' || err.kind === 'not_found');
+    const message = refused ? 'This card can\'t sign you in any more. Type the password, or ask at the bar.' : problem(err);
+    const { dialog, error } = els();
+    if (dialog.open) error.textContent = message; // keep what is being typed
+    else openSignIn({ message });
+  }
+}
+
 export function setupSignIn() {
   const { dialog, form, input, error, submit } = els();
   setupDialog(dialog);
@@ -42,17 +72,10 @@ export function setupSignIn() {
     submit.textContent = 'Checking...';
     error.textContent = '';
     try {
-      const { role, token } = await login(password);
-      setSession(role, token);
-      dialog.close('ok');
-      toast(`Signed in as ${ROLE_LABEL[role].toLowerCase()}.`, 'success');
-      const next = pending;
-      pending = null;
-      next?.(role);
+      signedIn(await login(password));
     } catch (err) {
       input.setAttribute('aria-invalid', 'true');
-      error.textContent = err instanceof StorageBlocked ? 'Your browser would not save the sign-in. Allow cookies for this site or free up some space, then try again.'
-        : err instanceof ApiError && err.kind === 'unauthorized' ? 'That password did not work. Try again.' : friendlyError(err);
+      error.textContent = err instanceof ApiError && err.kind === 'unauthorized' ? 'That password did not work. Try again.' : problem(err);
       input.select();
     } finally {
       submit.disabled = false;

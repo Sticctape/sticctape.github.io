@@ -124,7 +124,7 @@ Amounts and the method are on the drink's own page too. You see them there becau
 and friends of the bar see them too. Someone with the guest password never does.
 
 To see the real guest view, turn on **Let guests preview it before it is on**, tap **Save**, and open the link in a private
-browser window. Close the **Sign in** box there, or use the guest password. While the party is hidden, that window only says
+browser window. It signs you in as a guest there. While the party is hidden, that window only says
 **This menu isn't up**.
 
 ## Get the QR code
@@ -133,20 +133,22 @@ browser window. Close the **Sign in** box there, or use the guest password. Whil
 **Open:** `https://streeter.cc/parties/`
 
 1. Find the party and tap **QR code**. A box opens with the party's name, the code, and the address under it. For the
-   example that is `https://streeter.cc/menu/?m=new-years-eve&signin`.
-2. Tap **Copy link** to send the address to someone. You should see **Link copied**.
+   example that is `https://streeter.cc/menu/?m=new-years-eve&signin#g=` and a long code after it.
+2. Tap **Copy link** to send the address to someone. You should see **Link copied**. The link signs people in as a guest just
+   like the code does, so only send it to people you want as guests.
 3. Tap **Download PNG** to get the code as a picture. For the example the file is called `new-years-eve-qr.png`.
 4. For cards, a table tent or a big sign, close the box and tap **Print** instead.
    [Chapter 6](06-print-the-pack.md) covers that page.
 
 ### Good to know
 
-- The code opens this menu with the sign-in box already up. Guests still have to type the guest password.
-- The password is never in the code. Write it on the card, or have people ask at the bar.
+- The code opens this menu and signs whoever scans it in as a guest, for 8 hours. They don't have to type anything.
+- The password itself is never in the code. How to switch the sign-in off, or make a new code when an old one got around, is in
+  [chapter 6](06-print-the-pack.md#scanning-signs-guests-in).
 - While the party is hidden, anyone who scans the code sees **This menu isn't up**. The **QR code** box warns you
   about that. It starts working the moment you switch the party on or allow previews.
 - Do not change the **Link** after you print. The page warns you: **Changing this breaks QR codes you already printed.**
-- The code for tonight's menu is a different one: `https://streeter.cc/menu/?signin`. That one always opens whatever is
+- The code for tonight's menu is a different one, without `m=` in the address. That one always opens whatever is
   on tonight, party or not.
 
 ## Switch it on
@@ -301,7 +303,8 @@ phone for it, sign out there first.
 2. Open the party and look for **Out of stock** next to a drink. Buy the bottle, or take the drink off. This only knows the
    stock in Bar Assistant, so go through the [Stock page](03-bottles-and-stock.md#mark-things-in-or-out-of-stock) first.
 3. Print the cards, the menu and the prep sheet. See [chapter 6](06-print-the-pack.md).
-4. Check that the password on the cards is the guest password, spelled right. The print page does not check it for you.
+4. Check that the cards say **No password needed**, and that the guest password on them is spelled right. The print page does
+   not check the password for you.
 
 ### The iPad
 
@@ -323,9 +326,10 @@ and the guest password.
     drinks while the party is on. The switches are remembered, so you don't have to do it again on the night. See
     [chapter 5](05-drink-options.md#the-switches).
 11. On the iPad, tap **Open the bar**. You should see **The bar is open. Guests can order.**
-12. On the guest phone, scan a printed QR card with the camera and open the link. You should see the party menu with the
-    **Sign in** box on top.
-13. Type the guest password and tap **Sign in**. You should see **Signed in as guest.**
+12. On the guest phone, scan a printed QR card with the camera and open the link. You should see the party menu and
+    **Signed in as guest.** Nobody has to type anything.
+13. Sign that phone out (**Guest**, then **Sign out**), type the guest password from the card and tap **Sign in**. You
+    should see **Signed in as guest.** again. That way you know that the password on the paper is right.
 14. Tap **Add to round** on a drink, then tap **Review and send** at the bottom.
 15. Tap **Send round of 1 to the bar**.
 16. The phone asks for a tab. Type `Practice` in **Your name**, leave the PIN empty, and tap **Open my tab**. You should
