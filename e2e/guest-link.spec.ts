@@ -121,23 +121,55 @@ test('a card that was taken back asks for the password and says why', async ({ s
   });
 });
 
-test('trouble on the way: the password box says so, and a password typed meanwhile wins', async ({ stack, open }) => {
+test('trouble on the way: it tries again, says what to do, and a password typed meanwhile wins', async ({ stack, open }) => {
   const address = await scanned(stack);
   const phone = await open('/', { device: 'phone' });
+  const error = phone.locator('#signin-error');
+  const signOut = async () => {
+    await phone.evaluate(() => localStorage.removeItem('streeters.session.v1'));
+    await phone.goto('/');
+  };
 
-  await test.step('no connection', async () => {
+  await test.step('the connection drops for a moment: nobody notices', async () => {
     await phone.route('**/api/v2/login/link', r => r.abort(), { times: 1 });
     await phone.goto(address);
-    await expect(phone.locator('#signin-error')).toHaveText('We could not reach the bar. Check your connection and try again.');
-    await phone.keyboard.press('Escape');
+    await says(phone, 'Signing you in...');
+    await says(phone, 'Signed in as guest.');
+    await expect(passwordBox(phone)).toBeHidden();
+    await signOut();
   });
 
-  await test.step('too many people at once', async () => {
-    await phone.route('**/api/v2/login/link', r => r.fulfill({ status: 429, json: { error: 'Too many attempts, try again in a minute', code: 'rate_limited' } }), { times: 1 });
-    await phone.goto('/');
+  await test.step('no connection: a reload is enough, no second scan needed', async () => {
+    await phone.route('**/api/v2/login/link', r => r.abort(), { times: 2 });
     await phone.goto(address);
-    await expect(phone.locator('#signin-error')).toHaveText('Too many attempts, try again in a minute');
-    await phone.keyboard.press('Escape');
+    await expect(error).toHaveText('We could not reach the bar. Check your connection and try again. Reload this page or scan the card again.');
+    expect(new URL(phone.url()).hash).toBe('');
+    await phone.reload();
+    await says(phone, 'Signed in as guest.');
+    await signOut();
+  });
+
+  await test.step('too many people at once: so is any other page', async () => {
+    await phone.route('**/api/v2/login/link', r => r.fulfill({ status: 429, json: { error: 'Too many attempts, try again in a minute', code: 'rate_limited' } }), { times: 1 });
+    await phone.goto(address);
+    await expect(error).toHaveText('Too many attempts, try again in a minute. Reload this page or scan the card again.');
+    await phone.goto('/cocktails/');
+    await says(phone, 'Signed in as guest.');
+    await signOut();
+  });
+
+  await test.step('signed in with the password after a scan that failed: the code is not there for the next person', async () => {
+    await phone.route('**/api/v2/login/link', r => r.fulfill({ status: 500, json: { error: 'Server error' } }), { times: 1 });
+    await phone.goto(address);
+    await expect(error).toContainText('scan the card again');
+    await passwordBox(phone).fill(PASSWORDS.customer);
+    await phone.keyboard.press('Enter');
+    await says(phone, 'Signed in as guest.');
+    await signOut();
+    await phone.goto('/menu/');
+    await expect(phone.locator('[data-menu] .card').first()).toBeVisible();
+    await phone.waitForTimeout(300);
+    expect(await role(phone)).toBeNull();
   });
 
   await test.step('staff type their password while the card is still being checked', async () => {
@@ -151,6 +183,49 @@ test('trouble on the way: the password box says so, and a password typed meanwhi
     await phone.waitForTimeout(300);
     expect(await role(phone)).toBe('staff');
   });
+});
+
+test('a box that asks for the password closes when the camera opens the card in another tab', async ({ stack, open }) => {
+  const address = await scanned(stack);
+  const phone = await open('/menu/', { device: 'phone' });
+  await phone.locator('[data-signin]').first().tap();
+  await expect(passwordBox(phone)).toBeVisible();
+  const camera = await phone.context().newPage();
+  await camera.goto(address);
+  await says(camera, 'Signed in as guest.');
+  await expect(passwordBox(phone)).toBeHidden();
+});
+
+test('the menu stays on the screen when the load from before the sign-in fails late, or the one after it does', async ({ stack, open }) => {
+  const address = await scanned(stack);
+  const phone = await open('/', { device: 'phone' });
+  const cards = phone.locator('[data-menu] .card');
+  const broken = { status: 502, json: { error: 'Bar Assistant did not answer' } };
+  let letGo = () => {};
+  const gate = new Promise<void>(done => { letGo = done; });
+
+  let n = 0;
+  await phone.route('**/api/v2/menu', async r => (++n === 1 ? (await gate, r.fulfill(broken)) : r.fallback()));
+  await phone.goto(address);
+  await says(phone, 'Signed in as guest.');
+  await expect(cards.first()).toBeVisible();
+  letGo();
+  await phone.waitForTimeout(300);
+  expect(n).toBe(2);
+  await expect(cards.first()).toBeVisible();
+  await expect(phone.locator('[data-menu]')).toHaveAttribute('aria-busy', 'false');
+  await phone.unroute('**/api/v2/menu');
+
+  await phone.evaluate(() => localStorage.removeItem('streeters.session.v1'));
+  await phone.goto('/');
+  n = 0;
+  await phone.route('**/api/v2/menu', r => (++n === 1 ? r.fallback() : r.fulfill(broken)));
+  await phone.route('**/api/v2/login/link', async r => { await expect(cards.first()).toBeVisible(); await r.fallback(); });
+  await phone.goto(address);
+  await says(phone, 'Signed in as guest.');
+  await phone.waitForTimeout(300);
+  expect(n).toBe(2);
+  await expect(cards.first()).toBeVisible();
 });
 
 test('a kiosk tablet stays a kiosk when somebody scans a card with it', async ({ stack, open }) => {

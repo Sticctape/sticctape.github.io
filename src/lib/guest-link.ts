@@ -10,7 +10,7 @@ export const getGuestLink = (signal?: AbortSignal) => api<GuestLink>('/guest-lin
 export const switchGuestLink = (on: boolean) => api<GuestLink>('/guest-link', { method: 'POST', body: { on } });
 export const newGuestCode = () => api<GuestLink>('/guest-link', { method: 'POST', body: { renew: true } });
 export const loginWithCode = (code: string) =>
-  api<{ role: Role; token: string }>('/login/link', { method: 'POST', body: { code }, auth: false });
+  api<{ role: Role; token: string }>('/login/link', { method: 'POST', body: { code }, auth: false, timeoutMs: 8000 });
 
 /**
  * What a QR code points at: tonight's menu, or the menu with this slug. Browsers keep what is behind the # to themselves, so
@@ -19,10 +19,23 @@ export const loginWithCode = (code: string) =>
 export const menuLink = (slug: string | null, code?: string | null) =>
   `${site.url}/menu/?${slug ? `m=${encodeURIComponent(slug)}&` : ''}signin${code ? `#g=${code}` : ''}`;
 
-/** The code this page was opened with. Takes it out of the address bar, so it is not shared or bookmarked by accident. */
+const KEPT = 'streeters.guestCode';
+
+/**
+ * The code this page was opened with. Takes it out of the address bar, so it is not shared or bookmarked by accident. This
+ * tab keeps it until it worked or was refused (dropGuestCode): on bad Wi-Fi a reload or the next page tries it again.
+ */
 export function takeGuestCode(): string | null {
-  if (!location.hash.startsWith('#g=')) return null;
-  const code = location.hash.slice(3);
-  history.replaceState(history.state, '', location.pathname + location.search);
-  return code;
+  if (location.hash.startsWith('#g=')) {
+    const code = location.hash.slice(3);
+    history.replaceState(history.state, '', location.pathname + location.search);
+    try { sessionStorage.setItem(KEPT, code); } catch { /* storage is blocked: then it has this one try */ }
+    return code;
+  }
+  try { return sessionStorage.getItem(KEPT); } catch { return null; }
+}
+
+/** Once somebody is signed in it has to go: it must not sign in the next person who picks up the phone. */
+export function dropGuestCode() {
+  try { sessionStorage.removeItem(KEPT); } catch { /* storage is blocked, so there is nothing in it */ }
 }

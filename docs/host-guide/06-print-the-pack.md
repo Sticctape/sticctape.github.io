@@ -107,7 +107,7 @@ Notes you may see above **Print**:
 5. In **Guest password (optional)**, type the password party guests use, as a second way in. Check it in the preview, letter by letter. The page does not check it for you, so a typo gets printed.
 6. Print one page.
 7. For the four cards, cut the page twice: once down the middle (4.25 inches from the side) and once across the middle (5.5 inches from the top). Every card has a frame, so you can trim closer to it if you like. The big sign needs no cutting.
-8. Scan one card with a phone that is not signed in. The menu should open, with **Signed in as guest.** at the bottom. A phone that is signed in already stays signed in as who it is, so on your own phone sign out first, or open the link in a private window. If the menu is still hidden, you see "This menu isn't up" until you sign in there as owner or bar staff. The card is fine: guests see the menu once you switch it on.
+8. Scan one card with a phone that is not signed in. The menu should open, with **Signed in as guest.** at the bottom. A phone that is signed in already stays signed in as who it is, so on your own phone sign out first, or open the link in a private window. If the menu is still hidden, the phone also says "This menu isn't up". The card is fine: guests see the menu once you switch it on.
 
 Then print as many as you need.
 
@@ -126,22 +126,22 @@ All of this goes for the table tent as well, the sign-in and the password includ
 
 - The QR code has a code of its own in it, not the password. It can only make somebody a guest, for 8 hours. After that they scan the card again.
 - It is the same code on every card, tent and sign, and in the **QR code** box on the Menus page.
-- Anyone with a photo of a card can sign in as a guest too, also from outside your house, just like with a password that is printed on it. They could send orders while the bar is open. If that happens, make a new code.
-- **Cards printed before December 30, 2026** don't have the code. They still open the menu, and then ask for the password. Print new ones to skip that.
+- Anyone with a photo of a card can sign in as a guest too, also from outside your house, just like with a password that is printed on it. They could send orders while the bar is open. If that happens, ban their tab first ([A guest is misbehaving](08-when-something-goes-wrong.md#a-guest-is-misbehaving)), then make a new code. A new code only stops new scans: whoever is in stays in for up to 8 hours, and a password that is printed on the card still works. To shut somebody out completely, the guest password has to change and every guest has to be signed out. That is a job for Cody.
+- **Cards that don't say "No password needed"** don't have the code. They are from before the site could do this, or from a time when it was switched off. They still open the menu, and then ask for the password. Print new ones to skip that.
 
-The owner has two buttons in the box **Scanning signs guests in** on the print page:
+The owner has two buttons in the box **Scanning signs guests in** on the print page, under **QR cards** and **Table tent**:
 
 | Button | What it does |
 |---|---|
 | **Switch off** | Scanning asks for the password again, on every card you printed. **Switch on** brings the same cards back to life. Print cards after you switched it on, because the code is only in what you print while it is on. |
-| **Make a new code** | Every card you printed so far stops signing people in, for good. They still open the menu and ask for the password. Print new cards after it. |
+| **Make a new code** | Every card you printed so far stops signing people in, for good. They still open the menu and ask for the password. Print new cards after it. If the print page is open on another device, reload it there first. |
 
 Neither one signs out people who are already in. A new guest password also ends the codes on every printed card.
 
 ### The guest password on the cards
 
 - **Still print it.** You need it in three cases: somebody types the address instead of scanning, somebody's camera doesn't scan, and somebody puts the site on the Home Screen of an iPhone. That copy of the site has its own sign-in, and it is the only way to get drink alerts on an iPhone.
-- Leave the box empty and the card only says "No password needed" under the code. With the codes switched off it says "Ask at the bar for the password".
+- Leave the box empty and the card says "No password needed" under the code, and that people who type the address have to ask at the bar for the password. With the codes switched off it says "Ask at the bar for the password".
 - The password you type goes on the paper and nowhere else. It is not saved, not sent anywhere, and it is not inside the QR code. Reload the page and the box is empty again.
 - Only ever type the **guest** password there. The friend, bar staff and owner passwords don't belong on paper.
 - **If the guest password changes later,** the old cards still open the right menu, but they don't sign anybody in any more, and the password printed on them no longer works. Print new cards.

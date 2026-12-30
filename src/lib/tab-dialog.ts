@@ -9,7 +9,7 @@ import type { Tab } from './pos-types';
 import { rememberName, rememberedName } from './session';
 import { refreshTab, setTab, tabState } from './tab';
 
-const SIGNED_OUT = 'Your sign-in ended. Close this, sign in again with the bar password, and try once more.';
+const SIGNED_OUT = 'Your sign-in ended. Close this, scan the card at the bar again or sign in with the guest password, and try once more.';
 
 let pending: ((tab: Tab) => void) | null = null;
 

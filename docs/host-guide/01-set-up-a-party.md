@@ -328,8 +328,8 @@ and the guest password.
 11. On the iPad, tap **Open the bar**. You should see **The bar is open. Guests can order.**
 12. On the guest phone, scan a printed QR card with the camera and open the link. You should see the party menu and
     **Signed in as guest.** Nobody has to type anything.
-13. Sign that phone out (**Guest**, then **Sign out**), type the guest password from the card and tap **Sign in**. You
-    should see **Signed in as guest.** again. That way you know that the password on the paper is right.
+13. Sign that phone out (**Guest**, then **Sign out**), tap **Sign in to order**, type the guest password from the card and
+    tap **Sign in**. You should see **Signed in as guest.** again. That way you know that the password on the paper is right.
 14. Tap **Add to round** on a drink, then tap **Review and send** at the bottom.
 15. Tap **Send round of 1 to the bar**.
 16. The phone asks for a tab. Type `Practice` in **Your name**, leave the PIN empty, and tap **Open my tab**. You should

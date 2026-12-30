@@ -69,7 +69,8 @@ export const site = {
 
   signIn: {
     title: 'Sign in',
-    lede: 'Type the password Cody gave you, or scan the card at the bar.',
+    // Also true for an old card, a code that was switched off, and the site on an iPhone's Home Screen, where scanning can't help.
+    lede: 'Type the password from the card, or the one Cody gave you. No password on your card? Ask at the bar.',
     hint: 'Party guests can order. Friends of the bar also see full specs.',
   },
 

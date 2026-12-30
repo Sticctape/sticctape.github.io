@@ -121,7 +121,7 @@ test('the guest password goes on the paper and nowhere else', async ({ stack, op
 
   await test.step('scanning needs none, so all four cards only have it next to the address, once it is typed', async () => {
     await expect(sheet(page).locator('.pk-scan__pass')).toHaveText(Array(4).fill('No password needed'));
-    await expect(onPaper).toHaveText(Array(4).fill('streeter.cc/menu'));
+    await expect(onPaper).toHaveText(Array(4).fill('Or go to streeter.cc/menu and ask at the bar for the password'));
     await box.fill('Zanzibar7');
     await expect(onPaper).toHaveText(Array(4).fill('Or go to streeter.cc/menu, password Zanzibar7'));
   });
@@ -138,7 +138,7 @@ test('the guest password goes on the paper and nowhere else', async ({ stack, op
     expect(kept).not.toContain('Zanzibar');
     await page.reload();
     await expect(box).toHaveValue('');
-    await expect(onPaper).toHaveText('streeter.cc/menu');
+    await expect(onPaper).toHaveText('Or go to streeter.cc/menu and ask at the bar for the password');
     expect(sent.length, 'requests seen').toBeGreaterThan(0);
     expect(sent.filter(r => r.includes('Zanzibar'))).toEqual([]);
   });
@@ -151,7 +151,7 @@ test('the guest password goes on the paper and nowhere else', async ({ stack, op
     await expect(page.locator('[data-pk]')).toContainText('For the people behind the bar');
     await expect(page.locator('body')).not.toContainText('Zanzibar7');
     await signIn(page, 'staff');
-    await expect(onPaper).toHaveText('streeter.cc/menu');
+    await expect(onPaper).toHaveText('Or go to streeter.cc/menu and ask at the bar for the password');
     await expect(box).toHaveValue('');
   });
 });

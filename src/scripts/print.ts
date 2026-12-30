@@ -145,7 +145,7 @@ function scanControls() {
     }),
     change('Make a new code', newGuestCode, 'New code made. Print new cards.', {
       title: 'Make a new code?', ok: 'Make a new code', danger: true,
-      body: 'For when a card or the link got around. Cards you already printed stop signing guests in for good and ask for the password, so print new ones. Guests who are signed in stay signed in.',
+      body: 'For when a card or the link got around. A guest password that is printed on the card keeps working. Cards you already printed stop signing guests in for good and ask for the password, so print new ones. Guests who are signed in stay signed in.',
     }),
   ] : [change('Switch on', () => switchGuestLink(true), 'Scanning signs guests in again.')];
   return h('div', { class: 'pk-code', 'data-pk-code': true },
@@ -384,7 +384,7 @@ function scanBlock(l: Look, cls = '') {
     h('p', { class: 'pk-scan__do' }, 'Scan to order a drink'),
     ...(link?.on ? [
       h('p', { class: 'pk-scan__pass' }, 'No password needed'),
-      h('p', { class: 'pk-scan__url' }, password.length ? `Or go to ${address}, password ` : address, ...password),
+      h('p', { class: 'pk-scan__url' }, `Or go to ${address}${password.length ? ', password ' : ' and ask at the bar for the password'}`, ...password),
     ] : [
       h('p', { class: 'pk-scan__pass' }, password.length ? 'Password ' : 'Ask at the bar for the password', ...password),
       h('p', { class: 'pk-scan__url' }, address),

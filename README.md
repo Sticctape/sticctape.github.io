@@ -139,12 +139,14 @@ never the guest password, and the code can only make somebody a guest. How it is
 [InventoryAPI's README](https://github.com/Sticctape/InventoryAPI#guest-sign-in-code).
 
 - **On the phone** `takeGuestCode()` reads it when a page loads and takes it out of the address bar, so it doesn't end up in
-  bookmarks, shared links or screenshots. `src/scripts/app.ts` signs in with it. Someone who is already signed in stays who they are, and
+  bookmarks, shared links or screenshots. The tab keeps it in `sessionStorage` until it worked or was refused, so on bad Wi-Fi a
+  reload tries it again. `src/scripts/app.ts` signs in with it. Someone who is already signed in stays who they are, and
   a kiosk tablet ignores it.
 - **If the code is refused** (switched off, or an old card) the sign-in box opens and says so. The password works as before.
 - **The print page and the QR box on `/parties/`** ask for the code each time. If it can't be read, they draw the link without
   one and say so: guests who scan that type the password.
 - **Switch off** and **Make a new code** are on the print page, owner only.
+- **`/menu/?signin` without a code** still works, for cards from before. It opens the password box. Never put a password in a URL.
 - Don't put a real code in a test, a screenshot or an issue. The mock API's is `0123456789abcdef01234567`.
 
 ## Print pack
@@ -209,12 +211,6 @@ rounds **Kiosk: call the name**.
 - **A send without an answer** is tried again with the same `Idempotency-Key`, and the order can't be changed until the bar
   answers, so it can't arrive twice.
 - **On the tablet:** auto-lock Never, a charger, and Guided Access on an iPad. Don't let it save the staff password.
-
-## Party QR codes
-
-Point the QR code at `https://streeter.cc/menu/?signin` for whatever menu is on that night (each menu on `/parties/`
-also has its own code, see "Seasonal and party menus"). The password prompt opens straight away; the guest
-types the party password once and can order all night (8 hour session). Never put a password in the URL.
 
 ## How it fits together
 

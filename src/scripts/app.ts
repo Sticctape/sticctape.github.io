@@ -3,7 +3,7 @@ import { onBar, startBarPolling } from '../lib/bar';
 import { $, $$ } from '../lib/dom';
 import { setupCart } from '../lib/cart-ui';
 import { setupCustomDialog } from '../lib/custom-dialog';
-import { takeGuestCode } from '../lib/guest-link';
+import { dropGuestCode, takeGuestCode } from '../lib/guest-link';
 import { getKioskKey } from '../lib/kiosk-api';
 import { setupOptionsDialog } from '../lib/options-dialog';
 import { rebindPush } from '../lib/push';
@@ -85,7 +85,7 @@ function stayOnKiosk() {
 function fromCard() {
   const code = takeGuestCode();
   // Whoever is signed in stays who they are. And not on a kiosk: a password the tablet remembers would sign a guest in as staff.
-  if (getSession() || getKioskKey()) return;
+  if (getSession() || getKioskKey()) return dropGuestCode();
   if (code) void signInWithCode(code);
   else if (new URLSearchParams(location.search).has('signin') || location.hash === '#signin') openSignIn();
 }
