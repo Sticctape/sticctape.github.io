@@ -48,6 +48,15 @@ describe.skipIf(!built)('link previews on /cocktail/', () => {
     expect(await calls()).toEqual([{ path: '/api/v2/cocktails/final-ward', auth: null, cookie: null }]);
   });
 
+  // public/_headers: the kitchen panel shows these two pages in a frame, and nothing else may be framed by another site.
+  it('lets only the kitchen panel frame the kiosk and the queue', async () => {
+    const framers = async (path: string) => (await page(path)).res.headers.get('Content-Security-Policy');
+    const panel = "frame-ancestors 'self' http://10.86.50.5 http://10.86.40.70 https://ha.streeter.cc";
+    expect(await framers('/kiosk/')).toBe(panel);
+    expect(await framers('/queue/')).toBe(panel);
+    for (const path of ['/', '/menu/', '/stats/', '/parties/', '/cocktail/?s=final-ward']) expect(await framers(path)).toBeNull();
+  });
+
   it('remembers a drink instead of asking every time', async () => {
     await page('/cocktail/?s=final-ward');
     await page('/cocktail/?s=FINAL-WARD&utm_source=x');
