@@ -247,6 +247,38 @@ test('the tablet follows the bar: a drink that ran out, a pause, the end of the 
   await expect(tablet.locator('[data-add]')).toHaveCount(0);
 });
 
+test('the staff box leaves the focus where somebody types, also when the tablet is slow', async ({ stack, open }) => {
+  await openBar(stack);
+  const tablet = await startKiosk(open);
+  const field = tablet.locator('#kiosk-code');
+  // The box puts the focus on a button one frame after it opens. Here that frame comes when the test says so.
+  const holdFrames = () => tablet.evaluate(() => {
+    const w = window as Window & { nextFrame?: () => void };
+    const real = w.requestAnimationFrame;
+    const held: FrameRequestCallback[] = [];
+    w.requestAnimationFrame = draw => held.push(draw);
+    w.nextFrame = () => { w.requestAnimationFrame = real; for (const draw of held) draw(performance.now()); };
+  });
+  const nextFrame = () => tablet.evaluate(() => (window as Window & { nextFrame?: () => void }).nextFrame!());
+
+  await holdFrames();
+  await tablet.getByRole('button', { name: 'Staff', exact: true }).tap();
+  await field.fill(PASSWORDS.customer);
+  await nextFrame();
+  await expect(field).toBeFocused();
+  await tablet.keyboard.press('Enter');
+  await expect(tablet.locator('[data-staff-error]')).toHaveText('That password did not work.');
+  await expect(tablet).toHaveURL(/\/kiosk\/$/);
+  await tablet.locator('#kiosk-staff').getByRole('button', { name: 'Close' }).tap();
+
+  // Nobody touched anything: not in the password field, because that brings the keyboard up.
+  await holdFrames();
+  await tablet.getByRole('button', { name: 'Staff', exact: true }).tap();
+  await expect(field).toBeVisible();
+  await nextFrame();
+  await expect(tablet.getByRole('button', { name: 'Open the bar queue' })).toBeFocused();
+});
+
 test('a kiosk lasts the party, and staff end it from the queue or on the tablet', async ({ stack, open }) => {
   await openBar(stack);
   const tablet = await startKiosk(open);

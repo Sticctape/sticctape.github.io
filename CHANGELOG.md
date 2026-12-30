@@ -15,7 +15,9 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-Empty. Everything merged so far is live.
+### Fixed
+
+- **A box that opens leaves the focus where somebody types.** A moment after it opened it could take the focus to its first field or button, so Enter in the kiosk's staff box could press "Open the bar queue" instead of checking the password. Nobody got into the queue that way, it asks for the PIN or the staff password. ([#54](https://github.com/Sticctape/sticctape.github.io/pull/54))
 
 ## 2026-12-30
 
