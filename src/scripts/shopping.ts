@@ -194,8 +194,8 @@ function boughtRow(p: Purchase) {
       h('p', {}, h('strong', {}, p.label), p.qty > 1 ? ` x${p.qty}` : ''),
       p.new_bottle && p.bottle_id
         ? h('p', { class: 'bt-row__meta' }, 'New on the shelf. ', h('a', { href: `/bottles/#${p.bottle_id}` }, 'Fill in the brand and size'), ' to show it to guests.') : null,
-      ing && shelf?.ba_url
-        ? h('p', { class: 'bt-row__meta' }, `Bar Assistant still has ${ing.name} as out. `, h('a', { href: `${shelf.ba_url}/ingredients/${ing.id}`, target: '_blank', rel: 'noopener' }, 'Change it there'), ' so its drinks show up.') : null),
+      ing
+        ? h('p', { class: 'bt-row__meta' }, `Bar Assistant still has ${ing.name} as out. `, h('a', { href: '/stock/' }, 'Switch it in on the Stock page'), ' so its drinks show up.') : null),
     h('button', { class: 'btn btn--sm btn--ghost', type: 'button', 'data-k': `undo-${p.id}`, 'aria-label': `Undo ${p.label}`, onclick: on(() => void change(() => undoPurchase(p.id), `${p.label} is back on the list`)) }, 'Undo'));
 }
 

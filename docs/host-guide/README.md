@@ -12,7 +12,7 @@ Text in **bold** is exactly what you see on the screen.
 |---|---|---|
 | 1 | [Set up a party](01-set-up-a-party.md) | Build a menu ahead of time, check it, get its QR code, switch it on and off. Seasonal menus are in here too. |
 | 2 | [Run the night](02-run-the-night.md) | Set up the iPad, open the bar, work the queue, pause, close. |
-| 3 | [Bottles and stock](03-bottles-and-stock.md) | Say how full each bottle is, and recount after a party. |
+| 3 | [Bottles and stock](03-bottles-and-stock.md) | Mark things in or out of stock, add new ones, say how full a bottle is, and recount after a party. |
 | 4 | [Shopping list](04-shopping-list.md) | What to keep on hand, and ticking things off in the store. |
 | 5 | [Drink options](05-drink-options.md) | What guests may change about a drink, and the switches for it. |
 | 6 | [Print the pack](06-print-the-pack.md) | Menu cards, table tents, QR cards, the prep sheet, and making a drink in bulk. |

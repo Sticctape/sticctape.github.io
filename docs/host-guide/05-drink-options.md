@@ -76,7 +76,7 @@ Go through the list before the party and turn off what you want to keep back.
 - A drink that says "Nothing to change on this one." has no switch.
 - A drink keeps its switch. If it comes back on another menu, it is still set the way you left it.
 - Your switches count right away for new orders. **Make it yours** asks the bar when a guest taps it, so they see what is allowed now, even on a menu they opened an hour ago. If the bar doesn't answer within a second or two, they get what the page already had. The bar still refuses a change you switched off.
-- When you change what is in stock in Bar Assistant, it can take about five minutes to show here. A linked bottle you set to **Empty** on the Bottles page drops out right away, unless there is a spare or a second bottle of it. If Bar Assistant has it twice under two names, both drop out.
+- What you mark in or out on the [Stock page](03-bottles-and-stock.md) counts right away. When you change it in Bar Assistant itself, it can take about five minutes to show here. A linked bottle you set to **Empty** on the Bottles page drops out right away too, unless there is a spare or a second bottle of it. If Bar Assistant has it twice under two names, both drop out.
 
 ## How the ten swaps are picked
 

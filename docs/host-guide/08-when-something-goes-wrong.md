@@ -124,7 +124,7 @@ Changing the PIN does not throw the old phone out.
 | **Sign in to order** | They are not signed in. | Sign in with the guest password. |
 | **Out tonight** | The drink is on the 86 list. | Pick another, or take it off the list on the queue under **86**. |
 | A drink **just ran out or came off the menu** | It was put on the 86 list, or the menu changed. For a drink that is not on tonight's menu it can also be that [off-menu drinks](02-run-the-night.md#drinks-that-are-not-on-the-menu) were switched off, or that a bottle for it is empty. The message names the drink. | Tap **Remove it and send the rest**. |
-| **Not on the shelf** in the library | The bar can't make it: something for it is out in Bar Assistant, or empty on the Bottles page. | Is the bottle there? Put it in stock in Bar Assistant, or have the owner tap the right level on the Bottles page. |
+| **Not on the shelf** in the library | The bar can't make it: something for it is out in Bar Assistant, or empty on the Bottles page. | Is the bottle there? Switch it in on the [Stock page](03-bottles-and-stock.md#mark-things-in-or-out-of-stock), or have the owner tap the right level on the Bottles page. |
 | A drink **can't be changed like that anymore** | A bottle or change they picked is no longer offered, or you switched changes off. | Tap **Drop that change and send**, or pick another drink. |
 | **One custom request at a time.** | Their last custom is not finished. | Finish it on the queue first. |
 | **You already have 8 drinks on the way**, or a message that says how many more they can add for now | A tab can have 8 open drinks. | Mark the finished ones **Picked up**. |
@@ -401,7 +401,7 @@ instead:
 | The whole queue: tickets, 86, pause, opening and closing the bar | On the queue: **Recipe**, and finding a drink for the 86 list that is not on tonight's menu |
 | Drink photos that were shown before | Linking a drink to a bar recipe under **What I made**. A typed name still works. |
 | **My tab**, tabs, stats | **Save to Bar Assistant**. It is not set up yet anyway. |
-| Switching a party or a season on and off. The stock warnings can be old, or the box says **Bar Assistant can't be reached, so stock was not checked.** | Up-to-date stock warnings |
+| Switching a party or a season on and off. The stock warnings can be old, or the box says **Bar Assistant can't be reached, so stock was not checked.** | Up-to-date stock warnings. The **Stock** page shows what it knew last and can't change anything until Bar Assistant is back. |
 | Alerts to your phone. If your home internet is down they take another way. | The bottle countdown. It catches up later by itself, for drinks from the last 24 hours. |
 
 If the server is not off but only very slow, the first page can take about 6 seconds. After that the site uses the saved copies

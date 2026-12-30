@@ -238,7 +238,9 @@ test('Got it puts the bottle on the shelf, once, even when the store has bad sig
     expect(suze).toMatchObject({ kind: 'liqueur', level_ml: 750, spares: 0, listed: false });
     await expect(phone.getByRole('link', { name: 'Fill in the brand and size' })).toHaveAttribute('href', `/bottles/#${suze.id}`);
     const shelf = await stack.api<{ bottles: { name: string }[] }>('/shelf', { as: 'customer' });
-    expect(shelf.body.bottles.map(b => b.name).sort()).toEqual(['London Dry', 'Straight Rye']);
+    const names = shelf.body.bottles.map(b => b.name);
+    expect(names).toEqual(expect.arrayContaining(['London Dry', 'Straight Rye']));
+    expect(names.filter(n => /suze/i.test(n))).toEqual([]);
   });
 
   await test.step('not this week: a low bottle is left alone, also after a reload', async () => {
@@ -252,7 +254,7 @@ test('Got it puts the bottle on the shelf, once, even when the store has bad sig
   });
 });
 
-test('a suggestion from Best next bottle goes on the list, then on the shelf, then asks about Bar Assistant', async ({ stack, open }) => {
+test('a suggestion from Best next bottle goes on the list, then on the shelf and in stock in Bar Assistant', async ({ stack, open }) => {
   stack.ba.setStock(['Sweet Vermouth', 'Green Chartreuse', 'Lillet Blanc', 'Peach Bitters', 'Coconut Cream', 'Italicus', 'Velvet Falernum'], false);
   const phone = await open('/next-bottle/', { as: 'owner', device: 'phone' });
   const best = phone.locator('.nb-row').first();
@@ -285,15 +287,28 @@ test('a suggestion from Best next bottle goes on the list, then on the shelf, th
     await expect(row(phone, 'Green Chartreuse').locator('.sl-row__note')).toHaveText('+2 drinks');
   });
 
-  await test.step('bought: Bar Assistant is not changed, the page asks', async () => {
-    const chartreuse = stack.ba.ingredient('Green Chartreuse');
+  const chartreuse = stack.ba.ingredient('Green Chartreuse');
+  const bought = phone.locator('.sl-bought__row', { hasText: 'Green Chartreuse' });
+  const made = async () => (await bottles(stack)).find(b => b.name === 'Green Chartreuse');
+
+  await test.step('bought: Bar Assistant has it in stock, and Undo takes that back', async () => {
     await got(phone, 'Green Chartreuse').tap();
-    const bought = phone.locator('.sl-bought__row', { hasText: 'Green Chartreuse' });
+    await expect(bought).toContainText('New on the shelf.');
+    await expect(bought).not.toContainText('Bar Assistant still has');
+    expect((await made())!.ingredient).toMatchObject({ id: chartreuse.id, in_stock: true });
+    expect(stack.ba.stockWrites).toMatchObject([{ action: 'store', ingredients: [chartreuse.id] }]);
+    await phone.getByRole('button', { name: 'Undo Green Chartreuse' }).tap();
+    await expect(row(phone, 'Green Chartreuse')).toBeVisible();
+    expect(await made()).toBeUndefined();
+    expect(stack.ba.stockWrites.at(-1)).toMatchObject({ action: 'delete', ingredients: [chartreuse.id] });
+  });
+
+  await test.step('Bar Assistant refuses: the bottle is there all the same, and the page says what is left to do', async () => {
+    stack.ba.forbidStockWrites = true;
+    await got(phone, 'Green Chartreuse').tap();
     await expect(bought).toContainText('Bar Assistant still has Green Chartreuse as out');
-    await expect(bought.getByRole('link', { name: 'Change it there' })).toHaveAttribute('href', `${stack.ba.url}/ui/ingredients/${chartreuse.id}`);
-    const made = (await bottles(stack)).find(b => b.name === 'Green Chartreuse') as Shown;
-    expect(made.ingredient).toMatchObject({ id: chartreuse.id, in_stock: false });
-    expect(stack.ba.stockWrites).toEqual([]);
+    await expect(bought.getByRole('link', { name: 'Switch it in on the Stock page' })).toHaveAttribute('href', '/stock/');
+    expect((await made())!.ingredient).toMatchObject({ id: chartreuse.id, in_stock: false });
   });
 });
 
