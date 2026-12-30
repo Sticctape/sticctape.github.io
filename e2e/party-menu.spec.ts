@@ -128,6 +128,19 @@ test('a menu card says what is in the drink, and the story is on the drink\'s ow
     await expect(phone.locator('[data-menu]')).not.toContainText('snowdrift');
   });
 
+  await test.step('the allergy note is on the other cards a guest can order from', async () => {
+    for (const [where, path] of [['[data-menu-preview]', '/'], ['[data-results]', '/cocktails/?q=painkiller']] as const) {
+      await phone.goto(path);
+      const other = phone.locator(`${where} .card`, { hasText: 'Painkiller' });
+      await expect(other.getByRole('button', { name: /to your round$/ }), path).toBeVisible();
+      await expect(other.locator('.card__allergy'), path).toBeVisible();
+      await expect(other.locator('.card__allergy'), path).toHaveText('Contains tree nuts.');
+      await expect(phone.locator(`${where} .card__desc`), path).toHaveCount(0);
+      await expectNoSidewaysScroll(phone, path);
+    }
+    await phone.goto('/menu/');
+  });
+
   await test.step('the whole story is one tap away', async () => {
     await phone.getByRole('link', { name: 'Painkiller', exact: true }).tap();
     await expect(phone.locator('.detail__desc')).toContainText(`${STORY} Contains tree nuts.`);

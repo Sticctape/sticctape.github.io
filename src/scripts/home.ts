@@ -7,6 +7,7 @@ import { barState } from '../lib/bar';
 import { addToRound, tweakDrink } from '../lib/cart-ui';
 import { getFeatured, type Featured } from '../lib/featured';
 import { renderFeatured } from '../lib/featured-ui';
+import { allergyText } from '../lib/menu-text';
 import { partyKey } from '../lib/party';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import type { Menu } from '../lib/types';
@@ -31,6 +32,7 @@ function renderPreview() {
         eager: i < 2,
         orderable,
         out: barState()?.eighty_six ? barState()!.eighty_six!.includes(item.cocktail.slug) : !!item.eighty_six,
+        text: allergyText(menu!, item),
         onOrder: d => addToRound({ ...d, image: item.cocktail?.thumb || item.cocktail?.image }),
         onTweak: tweakDrink(item),
       })
