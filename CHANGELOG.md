@@ -23,6 +23,10 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 - **The guest password on the cards is optional.** Printed on them, it is now a second way in, for people who type the address or who put the site on their Home Screen. ([#45](https://github.com/Sticctape/sticctape.github.io/pull/45))
 
+### Fixed
+
+- The menu stays on the screen when a slow load from before the sign-in fails afterwards. The sign-in box closes by itself when somebody signed in from another tab. ([#45](https://github.com/Sticctape/sticctape.github.io/pull/45))
+
 ## 2026-12-30
 
 ### Added

@@ -99,7 +99,8 @@ tap **Save**. The page says **Unsaved changes** until you do.
 
 ## Preview it
 
-**You need:** the owner password (staff works too, if you send them the link).
+**You need:** the owner password (staff works too, if you send them the address you see after tapping **Preview**.
+The one from the **QR code** box signs them in as a guest).
 **Open:** `https://streeter.cc/parties/`
 
 1. Find the party in the list and tap **Preview**.

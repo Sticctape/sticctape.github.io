@@ -45,9 +45,12 @@ const tryCode = (code: string) => loginWithCode(code).catch(async err => {
   return loginWithCode(code);
 });
 
-/** Signs in with the code from a scanned card. When that fails the password box opens and says why. */
-export async function signInWithCode(code: string) {
-  const slow = setTimeout(() => toast('Signing you in...'), 700);
+/**
+ * Signs in with the code from a scanned card. When that fails the password box opens and says why, but only where the card
+ * leads (`asked`). A page that tries a code again which didn't get through before keeps quiet about it.
+ */
+export async function signInWithCode(code: string, asked: boolean) {
+  const slow = asked ? setTimeout(() => toast('Signing you in...'), 700) : undefined;
   try {
     const login = await tryCode(code);
     // Somebody typed a password in the meantime: that one counts.
@@ -56,6 +59,7 @@ export async function signInWithCode(code: string) {
     if (getSession()) return;
     const refused = err instanceof ApiError && (err.kind === 'forbidden' || err.kind === 'not_found');
     if (refused) dropGuestCode();
+    if (!asked) return;
     const message = refused ? 'This card can\'t sign you in any more. Type the password, or ask at the bar.'
       : err instanceof StorageBlocked ? problem(err) : `${problem(err).replace(/\.$/, '')}. Reload this page or scan the card again.`;
     const { dialog, error } = els();

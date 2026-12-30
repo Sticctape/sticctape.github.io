@@ -149,11 +149,16 @@ test('trouble on the way: it tries again, says what to do, and a password typed 
     await signOut();
   });
 
-  await test.step('too many people at once: so is any other page', async () => {
-    await phone.route('**/api/v2/login/link', r => r.fulfill({ status: 429, json: { error: 'Too many attempts, try again in a minute', code: 'rate_limited' } }), { times: 1 });
+  await test.step('too many people at once: any other page tries again too, without asking for a password', async () => {
+    let tries = 0;
+    await phone.route('**/api/v2/login/link', r => { tries++; return r.fulfill({ status: 429, json: { error: 'Too many attempts, try again in a minute', code: 'rate_limited' } }); }, { times: 2 });
     await phone.goto(address);
     await expect(error).toHaveText('Too many attempts, try again in a minute. Reload this page or scan the card again.');
     await phone.goto('/cocktails/');
+    await expect.poll(() => tries).toBe(2);
+    await phone.waitForTimeout(300);
+    await expect(passwordBox(phone)).toBeHidden();
+    await phone.goto('/');
     await says(phone, 'Signed in as guest.');
     await signOut();
   });

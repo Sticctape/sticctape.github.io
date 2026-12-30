@@ -216,7 +216,8 @@ rounds **Kiosk: call the name**.
 
 - `src/lib/api.ts`: every API call goes through it (only the stats CSV download in `src/lib/pos-api.ts` doesn't). Handles
   network errors, 401 (signs out and asks to sign in again), 429 (rate limited) and server errors with friendly messages.
-  A call gives up after 15 seconds. Photos, a new party, a new bottle and starting Create or Find get 60, Best next bottle 45.
+  A call gives up after 15 seconds. Photos, a new party, a new bottle and starting Create or Find get 60, Best next bottle 45, stock
+  and bottle changes 30, and signing in with a scanned card 8, twice.
 - `src/lib/session.ts`: the token and role in `localStorage`. `src/lib/signout.ts`: every Sign out button. It asks about the tab
   on this phone, and `guardForm()` keeps an owner page's unsaved form when the login runs out.
 - `src/lib/cart.ts` and `src/lib/cart-ui.ts`: the guest's round and its drawer. `src/lib/tab.ts`: My tab's data, polling

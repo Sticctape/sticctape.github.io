@@ -83,11 +83,12 @@ function stayOnKiosk() {
 
 /** Opened from a card's QR code, e.g. https://streeter.cc/menu/?signin#g=<code>: signs the phone in, or asks for the password. */
 function fromCard() {
+  const asked = /^#(g=|signin$)/.test(location.hash) || new URLSearchParams(location.search).has('signin');
   const code = takeGuestCode();
   // Whoever is signed in stays who they are. And not on a kiosk: a password the tablet remembers would sign a guest in as staff.
   if (getSession() || getKioskKey()) return dropGuestCode();
-  if (code) void signInWithCode(code);
-  else if (new URLSearchParams(location.search).has('signin') || location.hash === '#signin') openSignIn();
+  if (code) void signInWithCode(code, asked);
+  else if (asked) openSignIn();
 }
 
 function init() {
