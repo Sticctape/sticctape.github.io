@@ -76,9 +76,10 @@ function setupBarPill() {
   });
 }
 
-// A tablet in kiosk mode only ever shows the kiosk, also when somebody finds the Back button (pageshow).
+// A tablet in kiosk mode only ever shows the kiosk, also when somebody finds the Back button (pageshow). And the bar
+// queue, which is locked there (src/lib/kiosk-gate.ts).
 function stayOnKiosk() {
-  if (getKioskKey() && !/^\/kiosk\/?$/.test(location.pathname)) location.replace('/kiosk/');
+  if (getKioskKey() && !/^\/(kiosk|queue)\/?$/.test(location.pathname)) location.replace('/kiosk/');
 }
 
 /** Opened from a card's QR code, e.g. https://streeter.cc/menu/?signin#g=<code>: signs the phone in, or asks for the password. */

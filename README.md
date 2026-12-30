@@ -90,7 +90,8 @@ route `streeter.cc/api/v2/*`, so both live on one domain.
 3. `npm install`, then `npm run deploy` (builds, then uploads `dist/` and the small Worker). The `routes` block in
    `wrangler.toml` puts it live on `streeter.cc` right away. The domain moved here from GitHub Pages on 2026-12-19.
 4. Check home, menu, library, a cocktail, sign in, the queue. `npm run smoke` checks the live link previews. It only reads.
-5. Rollback: `npx wrangler rollback` goes back to an earlier version of this Worker. If the API has to go back too, do the site
+5. Rollback: `npx wrangler rollback` goes back to an earlier version of this Worker. To a version from before the kiosk PIN, put
+   the kitchen panel back to 0.9.0 first: 0.9.1 can't open the queue on such a site. If the API has to go back too, do the site
    first and then the API: a version from before seasonal menus does not know them. That older site can't print a menu that has
    the spring, summer or fall look, so give such a menu another look first. Taking the route out no longer brings
    the old site back: `main` holds the new one, and GitHub Pages only serves the `pages-redirect` branch, a page that
@@ -204,8 +205,17 @@ rounds **Kiosk: call the name**.
 
 - **The tablet is signed out.** It trades the staff login for a kiosk key (`src/lib/kiosk-api.ts`) that can send rounds and nothing
   else, for 18 hours. The menu is fetched without a login, so amounts never reach the tablet.
-- **Leaving** takes the staff password (**Staff**, top right). Or switch it off from the queue screen: **Bar**, **Kiosk tablets**.
-  Until then every page on the tablet leads back to the kiosk (`stayOnKiosk` in `src/scripts/app.ts`).
+- **The queue is behind a PIN** (**Staff**, top right). With 4 digits chosen at the start, or the first time staff open the queue,
+  `/queue/` asks for them on this tablet (`src/lib/kiosk-gate.ts`), and the kiosk stays on until it is switched off. That login is
+  kept in the page's memory only (`keepSessionInPage` in `src/lib/session.ts`). It ends with **Lock**, a reload, any other page, or
+  15 minutes without a touch. Never put it in `localStorage`: guests get the tablet back.
+- **Switch it off** from any queue screen: **Bar**, **Kiosk tablets**. Without a PIN, **Staff** on the tablet does it too, with the
+  staff password. Until then every page on the tablet but the queue leads back to the kiosk (`stayOnKiosk` in `src/scripts/app.ts`).
+- **In a frame** (the kitchen panel, see `public/_headers`) both pages tell the page around them which one is up:
+  `postMessage({ streeters: 'kiosk' })` or `'queue'`. The panel opens `/queue/?kiosk`, which leads to `/kiosk/` as long as the
+  browser isn't a kiosk.
+- **Changing pages:** the queue locks first and leaves when the site answers (`toKiosk`). Never `location.replace` straight away on
+  a tablet: without a line it ends on the browser's error page, and in the panel's frame it stays there.
 - **Nothing is kept.** An order lives in memory in `src/scripts/kiosk.ts` and is gone when it is sent, started over, or left alone
   for a minute (`IDLE_CLEAR_MS` in `src/lib/kiosk-order.ts`). Don't put any of it in `localStorage`.
 - **A send without an answer** is tried again with the same `Idempotency-Key`, and the order can't be changed until the bar

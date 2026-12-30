@@ -128,7 +128,7 @@ test('starting a kiosk leaves nothing of whoever used the tablet before', async 
     await expectNoSidewaysScroll(tablet, 'the kiosk');
     await tablet.setViewportSize({ width: 834, height: 1194 });
     await expectNoSidewaysScroll(tablet, 'the kiosk held upright');
-    for (const path of ['/queue/', '/menu/?signin', '/orders/', '/kiosk/?signin', '/kiosk/?cart']) {
+    for (const path of ['/menu/?signin', '/orders/', '/bottles/', '/kiosk/?signin', '/kiosk/?cart']) {
       await tablet.goto(path);
       await tablet.waitForURL(/\/kiosk\//);
       await expect(tablet.locator('.k-card').first(), path).toBeVisible();

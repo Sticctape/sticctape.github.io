@@ -1,5 +1,6 @@
 // The signed-in session lives in localStorage so it survives reloads and the party QR flow.
 // The token is a short-lived HS256 JWT from POST /login; we only read its `exp` locally.
+// One exception: the bar queue on a kiosk tablet, see keepSessionInPage().
 import { ORDER_ROLES, QUEUE_ROLES, SPEC_ROLES, type Role } from './types';
 
 const KEY = 'streeters.session.v1';
@@ -28,11 +29,27 @@ function decodeExp(token: string): number | null {
 
 const ROLES: Role[] = ['owner', 'staff', 'friend', 'customer'];
 
+let pageOnly = false;
+let held: Session | null = null;
+/**
+ * From here on this page keeps its login in memory only, so it is gone with the page: a reload, the Back button, another
+ * page. For the queue on a kiosk tablet, which goes back to guests afterwards.
+ */
+export function keepSessionInPage() {
+  dropSession();
+  pageOnly = true;
+}
+
+function dropSession() {
+  held = null;
+  try { localStorage.removeItem(KEY); } catch { /* private mode */ }
+}
+
 export function getSession(): Session | null {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    const s = JSON.parse(raw) as Session;
+    const raw = pageOnly ? null : localStorage.getItem(KEY);
+    if (!raw && !held) return null;
+    const s = raw ? JSON.parse(raw) as Session : held;
     if (!s || typeof s.token !== 'string' || !ROLES.includes(s.role)) return null;
     if (s.exp && s.exp * 1000 < Date.now()) {
       // Expired while the page sat open (or closed): tell everyone, the same way an API 401 does, so pages show
@@ -51,12 +68,13 @@ export class StorageBlocked extends Error {}
 
 export function setSession(role: Role, token: string) {
   const s: Session = { role, token, exp: decodeExp(token) };
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { throw new StorageBlocked(); }
+  if (pageOnly) held = s;
+  else try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { throw new StorageBlocked(); }
   emit(s);
 }
 
 export function clearSession() {
-  try { localStorage.removeItem(KEY); } catch { /* private mode */ }
+  dropSession();
   emit(null);
 }
 
@@ -69,7 +87,7 @@ if (booting) setTimeout(() => { booting = false; }, 0);
  * Deferred a tick so a getSession() call in the middle of a render never re-enters the listeners.
  */
 export function sessionExpired() {
-  try { localStorage.removeItem(KEY); } catch { /* private mode */ }
+  dropSession();
   if (ending) return;
   ending = true;
   // Found already expired as the page loads (e.g. a guest back a week later): pages show their signed-out
@@ -107,7 +125,7 @@ function emit(s: Session | null) {
 // Another tab signed in or out.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', e => {
-    if (e.key === KEY) emit(getSession());
+    if (e.key === KEY && !pageOnly) emit(getSession());
   });
   // Timers stall while a phone sleeps: check again when the page comes back.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') getSession(); });

@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import '../styles/pos-bar.css';
 import '../styles/song.css';
+import '../styles/pin-pad.css';
 
 const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>';
 ---
@@ -23,6 +24,7 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
             <span>Bar</span>
           </button>
+          <button class="btn q-topbtn" type="button" data-lock hidden aria-label="Lock the queue and go back to the menu for guests">Lock</button>
         </div>
       </header>
 
@@ -94,7 +96,7 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       <section class="q-ctl" aria-labelledby="ctl-kiosk">
         <h3 class="q-ctl__title" id="ctl-kiosk">Kiosk tablets</h3>
         <div class="q-ctl__list" data-ctl-kiosks><p class="q-ctl__state">Checking</p></div>
-        <a class="q-ctl__hint q-ctl__link" href="/kiosk/">Use this device as a kiosk</a>
+        <a class="q-ctl__hint q-ctl__link" href="/kiosk/" data-ctl-use-kiosk>Use this device as a kiosk</a>
       </section>
 
       <section class="q-ctl" aria-labelledby="ctl-device">

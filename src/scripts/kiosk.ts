@@ -6,7 +6,7 @@ import { plainMenuCard, ingredientLine, tagList } from '../lib/cards';
 import { MAX_ROUND, clearCart, uuid } from '../lib/cart';
 import { openDialog, setupDialog } from '../lib/dialogs';
 import { $, $$, drinkMedia, h, skeletonCards, stateBlock, toast } from '../lib/dom';
-import { clearKioskKey, getKioskKey, leaveKiosk, pollKiosk, sendKioskRound, setKioskKey, startKiosk } from '../lib/kiosk-api';
+import { clearKioskKey, getKioskKey, isPin, leaveKiosk, pollKiosk, sendKioskRound, setKioskKey, siteAnswers, startKiosk, tellFrame } from '../lib/kiosk-api';
 import { IDLE_CLEAR_MS, findDrink, fitToMenu, idleStep, listNames, toItems, type KioskItem } from '../lib/kiosk-order';
 import { cardText } from '../lib/menu-text';
 import { openOptionsDialog } from '../lib/options-dialog';
@@ -33,6 +33,8 @@ let wasOff = false;
 let menu: Menu | null = null;
 let bar: BarState | null = null;
 let missedPolls = 0;
+/** This tablet has a PIN for the bar queue. */
+let hasPin = false;
 let menuAt = 0;
 
 let items: KioskItem[] = [];
@@ -67,16 +69,18 @@ function show(next: View) {
 
 const setupError = $('[data-setup-error]')!;
 const setupGo = $<HTMLButtonElement>('[data-setup-go]')!;
+const setupPin = $<HTMLInputElement>('[data-pin]')!;
 
 function renderSetup() {
   const role = getSession()?.role;
   const staff = canRunQueue(role);
   $('[data-setup-title]')!.textContent = staff ? 'Use this tablet as a kiosk' : wasOff ? 'This kiosk is off' : 'Kiosk';
-  $('[data-setup-lede]')!.textContent = staff ? 'Guests order on it one after the other. It can send orders and nothing else.'
+  $('[data-setup-lede]')!.textContent = staff ? 'Guests order on it one after the other. They can send orders and nothing else.'
     : role ? 'Setting up a kiosk takes the staff password.'
       : wasOff ? 'You can still order at the bar or from your phone.' : 'Bar staff can sign in to set this tablet up for orders.';
   $('[data-setup-tips]')!.hidden = !staff;
   $('[data-setup-queue]')!.hidden = !staff;
+  $('[data-setup-pin]')!.hidden = !staff;
   setupGo.textContent = staff ? 'Start the kiosk' : 'Staff sign in';
 }
 
@@ -90,14 +94,21 @@ function showSetup() {
 
 setupGo.addEventListener('click', async () => {
   if (!canRunQueue(getSession()?.role)) { openSignIn(); return; }
-  setupGo.disabled = true;
+  const pin = setupPin.value.trim();
   setupError.textContent = '';
+  if (pin && !isPin(pin)) {
+    setupError.textContent = 'The PIN has to be 4 digits. Leave it empty for a kiosk without one.';
+    setupPin.focus();
+    return;
+  }
+  setupGo.disabled = true;
   try {
-    const { kiosk_key } = await startKiosk();
+    const { kiosk, kiosk_key } = await startKiosk(pin);
     // Whoever used this tablet before leaves nothing on it: their tab, their round, and the staff login.
     if (getTabKey()) await forgetTabHere();
     clearCart();
     setKioskKey(kiosk_key);
+    hasPin = kiosk.pin;
     startKioskView();
   } catch (err) {
     setupError.textContent = friendlyError(err);
@@ -110,6 +121,7 @@ onSessionChange(() => { if (view === 'setup') renderSetup(); });
 /** The kiosk was switched off, here or from the queue, or its time is up. */
 function kioskOff() {
   clearKioskKey();
+  hasPin = false;
   wasOff = true;
   bar = null;
   menu = null;
@@ -128,6 +140,7 @@ function startKioskView() {
   wasOff = false;
   if (getSession()) clearSession();
   resetOrder();
+  setupPin.value = '';
   show('menu');
   host.replaceChildren(h('div', { class: 'grid k-grid' }, skeletonCards(8)));
   void keepAwake();
@@ -220,7 +233,8 @@ const barKey = (b: BarState | null) => (b ? `${b.open}|${b.paused}|${b.eighty_si
 
 let polling = false;
 async function poll() {
-  if (polling || view === 'setup' || !getKioskKey()) return;
+  if (polling || view === 'setup') return;
+  if (!getKioskKey()) return kioskOff(); // switched off in another frame or tab of this browser
   polling = true;
   try {
     const before = barKey(bar);
@@ -228,6 +242,7 @@ async function poll() {
     const fresh = await pollKiosk();
     if (!getKioskKey()) return;
     missedPolls = 0;
+    hasPin = fresh.kiosk.pin;
     void keepAwake(); // the tablet may have let go of the lock without the page being hidden
     const partyChanged = !!menu && fresh.bar.party !== undefined && partyKey(menu.party) !== partyKey(fresh.bar.party);
     bar = fresh.bar;
@@ -438,12 +453,25 @@ function checkIdle() {
 }
 setInterval(checkIdle, 500);
 
-// ---------------------------------------------------------------- staff: leaving
+// ---------------------------------------------------------------- staff: the bar queue, or leaving
 
+let going = false;
+/** It asks for the PIN there: src/lib/kiosk-gate.ts */
+async function toQueue() {
+  if (going) return;
+  going = true;
+  const up = await siteAnswers('/queue/');
+  going = false;
+  if (up) location.replace('/queue/');
+  else toast('No connection. Try again in a moment.', 'error');
+}
+$('[data-staff-queue]')!.addEventListener('click', () => void toQueue());
 $('[data-staff]')!.addEventListener('click', () => {
+  if (hasPin && !items.length) { void toQueue(); return; }
+  $('[data-staff-lost]')!.hidden = !items.length;
   code.value = '';
   $('[data-staff-error]')!.textContent = '';
-  openDialog(staffDialog, code);
+  openDialog(staffDialog, $('[data-staff-queue]')); // not the password: that would bring the keyboard up
 });
 staffDialog.addEventListener('close', () => { code.value = ''; });
 $('[data-staff-form]')!.addEventListener('submit', async e => {
@@ -504,3 +532,4 @@ window.addEventListener('pagehide', () => {
 for (const d of [orderDialog, idleDialog, staffDialog]) setupDialog(d);
 if (getKioskKey()) startKioskView();
 else showSetup();
+tellFrame('kiosk');

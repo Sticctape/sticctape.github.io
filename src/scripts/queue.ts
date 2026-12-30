@@ -6,7 +6,8 @@ import { setBarOpen } from '../lib/bar';
 import { $, $$, h, stateBlock, toast } from '../lib/dom';
 import { openDialog, setupDialog } from '../lib/dialogs';
 import { askAboutItem, closeBarV2, pauseOrdering, saveToBa, set86, setItemStatus, setMade, setOffMenu, setPriority } from '../lib/pos-api';
-import { listKiosks, stopKiosk } from '../lib/kiosk-api';
+import { getKioskKey, listKiosks, stopKiosk, tellFrame } from '../lib/kiosk-api';
+import { forgetKiosk, lockWhenLeft, showGate, thisKiosk, toKiosk } from '../lib/kiosk-gate';
 import { partyKey } from '../lib/party';
 import type { BarState, Item, ItemStatus, Round } from '../lib/pos-types';
 import { createQueueFeed, type FeedEvent, type FeedStatus } from '../lib/queue-feed';
@@ -16,11 +17,27 @@ import {
 } from '../lib/queue-model';
 import { optionLines } from '../lib/options';
 import { clock, confirmAction, errCode, staffError } from '../lib/queue-ui';
-import { canRunQueue, getSession, onSessionChange } from '../lib/session';
+import { canRunQueue, getSession, keepSessionInPage, onSessionChange } from '../lib/session';
 import { setupSong } from '../lib/song';
 import { signOut } from '../lib/signout';
 import { openSignIn } from '../lib/signin';
 import type { Cocktail } from '../lib/types';
+
+/** Guests hold this tablet: the queue opens with a PIN and locks again by itself (src/lib/kiosk-gate.ts). */
+const onKiosk = !!getKioskKey();
+if (onKiosk) {
+  keepSessionInPage();
+  lockWhenLeft();
+  // Home is the menu here. The kitchen panel can't show '/' in its frame.
+  const brand = $<HTMLAnchorElement>('.q-bar__brand')!;
+  brand.href = '/kiosk/';
+  brand.addEventListener('click', e => { e.preventDefault(); lock(); });
+} else {
+  // The kitchen panel's Bar queue button. Without a kiosk on it yet, that page is where to start.
+  if (new URLSearchParams(location.search).has('kiosk')) location.replace('/kiosk/');
+  // Made a kiosk after this page was loaded, and the Back button brought it back.
+  addEventListener('pageshow', e => { if (e.persisted && getKioskKey()) location.replace('/kiosk/'); });
+}
 
 const body = $('[data-q-body]')!;
 const countsEl = $('[data-counts]')!;
@@ -37,6 +54,7 @@ const pauseText = $('[data-pause-text]')!;
 const lowBanner = $('[data-low-banner]')!;
 const lowLine = $('[data-low-text]')!;
 const pauseToggle = $<HTMLButtonElement>('[data-pause-toggle]')!;
+const lockBtn = $<HTMLButtonElement>('[data-lock]')!;
 const open86Btn = $<HTMLButtonElement>('[data-open-86]')!;
 const count86 = $('[data-86-count]')!;
 
@@ -113,7 +131,7 @@ const slugName = (slug: string) => nameBySlug.get(slug) ?? slug.replace(/-1$/, '
 // ---------------------------------------------------------------- audio, vibration, wake lock
 
 let audio: AudioContext | null = null;
-let started = false;
+let started = onKiosk; // typing the PIN is the tap that Start waits for
 
 // Safari 16.4+: 'playback' keeps the new-order chime audible even when the iPad's silent switch is on.
 // Reliability of the chime matters more than not interrupting music played from the same iPad.
@@ -701,6 +719,8 @@ function renderBanners() {
 
 function renderControls() {
   const bar = st?.bar;
+  $('[data-ctl-use-kiosk]')!.hidden = onKiosk;
+  $('[data-ctl-signout]')!.textContent = onKiosk ? 'Lock' : 'Sign out';
   $('[data-ctl-open-state]')!.textContent = bar?.open ? `Open since ${bar.opened_at ? clock(bar.opened_at) : 'earlier'}` : 'Closed';
   const openBtn = $<HTMLButtonElement>('[data-ctl-open]')!;
   openBtn.textContent = bar?.open ? 'Close the bar' : 'Open the bar';
@@ -727,7 +747,8 @@ async function renderKiosks() {
   try {
     const kiosks = await listKiosks();
     rows = kiosks.length ? kiosks.map(k => h('div', { class: 'q-ctl__row' },
-      h('p', { class: 'q-ctl__state' }, `On since ${clock(k.created_at)}`),
+      h('p', { class: 'q-ctl__state' }, `${k.id === thisKiosk() ? 'This tablet, on' : 'On'} since ${since(k.created_at)}`,
+        k.pin ? h('span', { class: 'q-ctl__sub' }, 'Opens the queue with its PIN') : null),
       h('button', { class: 'btn btn--danger q-btn-md', type: 'button', onclick: (() => void switchOffKiosk(k.id)) as EventListener }, 'Switch off'),
     )) : [h('p', { class: 'q-ctl__state' }, 'None on')];
   } catch (err) {
@@ -736,10 +757,22 @@ async function renderKiosks() {
   list.replaceChildren(...rows.filter(x => x !== null));
 }
 
+/** "9:10 PM" today, "Dec 28" for a kiosk that has been on for days. */
+const since = (iso: string) => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString() ? clock(iso) : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+};
+
 async function switchOffKiosk(id: string) {
-  if (!await confirmAction({ title: 'Switch the kiosk off?', body: 'It stops taking orders at once. Orders already sent stay in the queue. Turning it on again takes the staff password on the tablet.', ok: 'Switch off', danger: true })) return;
+  const here = id === thisKiosk();
+  if (!await confirmAction({
+    title: here ? 'Switch this tablet\'s kiosk off?' : 'Switch the kiosk off?',
+    body: `It stops taking orders at once${here ? ', and the queue closes here' : ', and its PIN stops working'}. Orders already sent stay in the queue. Turning it on again takes the staff password on the tablet.`,
+    ok: 'Switch off', danger: true,
+  })) return;
   try {
     await stopKiosk(id);
+    if (here) return forgetKiosk();
     toast('Kiosk is off.', 'success');
   } catch (err) {
     if (errCode(err) !== 'not_found') toast(staffError(err), 'error');
@@ -804,11 +837,17 @@ function render() {
   const r = role();
   const allowed = canRunQueue(r);
   controlsBtn.hidden = !allowed;
+  lockBtn.hidden = !allowed || !onKiosk;
   if (!allowed) {
     countsEl.replaceChildren();
     conn.hidden = true;
     startBtn.hidden = true;
     renderBanners();
+    if (onKiosk) {
+      for (const d of $$<HTMLDialogElement>('dialog[open]')) d.close();
+      showGate(body);
+      return;
+    }
     body.replaceChildren(h('div', { class: 'q-gate' },
       h('h2', { class: 'display' }, 'Bar staff only'),
       h('p', { class: 'muted' }, r ? 'This account cannot run the queue. Sign in with the staff password.' : 'Sign in with the staff or owner password to run the queue.'),
@@ -1367,7 +1406,9 @@ $('[data-ctl-chime]')!.addEventListener('click', () => {
   void keepAwake();
   setTimeout(() => chime('round'), 50);
 });
-$('[data-ctl-signout]')!.addEventListener('click', () => { controlsDialog.close(); void signOut(); });
+const lock = () => toKiosk(() => inflight.size > 0);
+$('[data-ctl-signout]')!.addEventListener('click', () => { controlsDialog.close(); if (onKiosk) lock(); else void signOut(); });
+lockBtn.addEventListener('click', lock);
 $('[data-86-search]')!.addEventListener('input', search86);
 
 // ---- 86 sheet (one tap from the top bar)
@@ -1487,11 +1528,14 @@ onSessionChange(s => {
   touchedAt.clear();
   bornAt.clear();
   seenRounds = null;
-  if (canRunQueue(s?.role)) startFeed();
-  else stopFeed();
+  if (canRunQueue(s?.role)) {
+    if (onKiosk) body.replaceChildren(stateBlock('loading', 'Loading the queue...')); // not the PIN pad until it's there
+    startFeed();
+  } else stopFeed();
   render();
 });
 
 setupSong($('[data-song]')!, { pollMs: 20000 });
 render();
 if (canRunQueue(role())) startFeed();
+tellFrame('queue');

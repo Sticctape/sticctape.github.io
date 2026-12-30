@@ -89,7 +89,7 @@ const pos = createPos({
   onOpenChange: open => { state.open = open; },
 });
 pos.reset({ empty: flag('empty-queue'), closed: flag('closed') });
-const kiosk = createKiosk({ pos, passwords: PASSWORDS });
+const kiosk = createKiosk({ pos, passwords: PASSWORDS, issueToken });
 
 // ---- helpers ---------------------------------------------------------------
 
