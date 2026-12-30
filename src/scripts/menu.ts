@@ -61,7 +61,7 @@ function renderBanner() {
     banner.replaceChildren(h('div', { class: 'notice notice--warn' }, h('strong', {}, 'Closed. '), site.menu.closedNote));
   } else if (bar?.open && !canOrder(role)) {
     banner.replaceChildren(h('div', { class: 'notice' },
-      h('span', {}, 'The bar is open. Sign in with the password from the card at the bar to order.'),
+      h('span', {}, 'The bar is open. Scan the card at the bar or sign in to order.'),
       h('button', { class: 'btn btn--primary btn--sm', type: 'button', onclick: (() => openSignIn()) as EventListener }, 'Sign in to order'),
     ));
   } else if (bar?.open && bar.paused) {
@@ -142,14 +142,20 @@ function render() {
   renderMore(orderable);
 }
 
+let latest = 0; // a scan signs in while the first load is still running: only the newest answer counts
+
 /** `quiet` keeps the current menu on screen while the new one loads, and if it can't be loaded. */
 async function load(quiet = false) {
+  const run = ++latest;
   host.setAttribute('aria-busy', 'true');
   if (!quiet) host.replaceChildren(h('div', { class: 'grid grid--menu' }, skeletonCards(6)));
   try {
-    menu = await (wanted ? getPartyMenu(wanted) : getMenu());
+    const answer = await (wanted ? getPartyMenu(wanted) : getMenu());
+    if (run !== latest) return;
+    menu = answer;
     render();
   } catch (err) {
+    if (run !== latest) return;
     const gone = wanted && err instanceof ApiError && err.kind === 'not_found';
     if (quiet && !gone) return;
     menu = null;
@@ -163,7 +169,7 @@ async function load(quiet = false) {
     }
     host.replaceChildren(stateBlock('error', 'Could not load tonight\'s menu', friendlyError(err), { label: 'Try again', onClick: () => void load() }));
   } finally {
-    host.setAttribute('aria-busy', 'false');
+    if (run === latest) host.setAttribute('aria-busy', 'false');
   }
 }
 
@@ -185,7 +191,11 @@ onBar(b => {
 });
 setupSong($('[data-song]')!);
 onCart(() => updateInRound(counts(), host));
-onSessionChange(() => load());
+onSessionChange(s => {
+  if (!s || !menu) return void load();
+  render(); // can order now, even if the menu for this sign-in takes a while
+  void load(true);
+});
 // Tonight's 86 list and pause change during the night: check more often than the header does.
 window.setInterval(() => {
   if (document.visibilityState === 'visible') void refreshBar();

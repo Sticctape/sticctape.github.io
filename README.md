@@ -125,11 +125,29 @@ bookmarks point at it. A menu has a name, look, sections and drinks from the lib
 - **A party with a date ends by itself**, the morning after its last day (`ends_itself`). streeter-api does that. Everything
   else is switched by hand.
 - **Guests can't see a menu** before it is on, unless "Let guests preview it before it is on" is switched on.
-- **QR code** on each menu points at `/menu/?m=<menu>&signin`. It is drawn in the browser (`src/lib/qr.ts`).
+- **QR code** on each menu points at `/menu/?m=<menu>&signin#g=<code>`, which signs a guest in (see "QR codes that sign guests in").
+  It is drawn in the browser (`src/lib/qr.ts`).
 - **Looks** are `theme-*` classes in `src/styles/party.css`. To add one: a class there (and its name in the `html:is(...)`
   list below the looks), its id in `PartyTheme` in `src/lib/types.ts`, an entry in `THEMES` in `src/lib/party.ts`, its paper
   version (see "Print pack"), and its id in `THEMES` in streeter-api's `src/parties.ts`. `npm run check` reports errors
   until the type and the line art are both in.
+
+## QR codes that sign guests in
+
+Whoever scans a card is signed in as a guest, no typing. The link carries a code from streeter-api (`src/lib/guest-link.ts`),
+never the guest password, and the code can only make somebody a guest. How it is made is in
+[InventoryAPI's README](https://github.com/Sticctape/InventoryAPI#guest-sign-in-code).
+
+- **On the phone** `takeGuestCode()` reads it when a page loads and takes it out of the address bar, so it doesn't end up in
+  bookmarks, shared links or screenshots. The tab keeps it in `sessionStorage` until it worked or was refused, so on bad Wi-Fi a
+  reload tries it again. `src/scripts/app.ts` signs in with it. Someone who is already signed in stays who they are, and
+  a kiosk tablet ignores it.
+- **If the code is refused** (switched off, or an old card) the sign-in box opens and says so. The password works as before.
+- **The print page and the QR box on `/parties/`** ask for the code each time. If it can't be read, they draw the link without
+  one and say so: guests who scan that type the password.
+- **Switch off** and **Make a new code** are on the print page, owner only.
+- **`/menu/?signin` without a code** still works, for cards from before. It opens the password box. Never put a password in a URL.
+- Don't put a real code in a test, a screenshot or an issue. The mock API's is `0123456789abcdef01234567`.
 
 ## Print pack
 
@@ -143,7 +161,8 @@ page that prints. No API of its own: it reads `/menu` or `/parties/<slug>/menu`.
 - **Guest cards** are built from `menuParts` (`src/lib/print-text.ts`), which only keeps names, ingredient names and a short
   description (the menu's blurb, else the start of Bar Assistant's). So anything typed in a description can end up on
   paper. The owner's copy of a menu has amounts in it, so never render a guest card from the menu itself.
-- **The guest password** is typed in on the page and lives in a variable. Don't store it, send it or put it in a URL.
+- **The guest password** is optional while the codes sign guests in. It is typed in on the page and lives in a variable. Don't
+  store it, send it or put it in a URL.
 - **Notes above Print** come from each sheet's draw function. The tent and the QR cards share `codeNotes()`, which tells the
   owner when the picked menu is still hidden and the code opens nothing yet.
 - **Looks on paper** are the `pk-<theme>` classes in `src/styles/print.css` and the line art in `src/lib/print-art.ts`. A
@@ -193,17 +212,12 @@ rounds **Kiosk: call the name**.
   answers, so it can't arrive twice.
 - **On the tablet:** auto-lock Never, a charger, and Guided Access on an iPad. Don't let it save the staff password.
 
-## Party QR codes
-
-Point the QR code at `https://streeter.cc/menu/?signin` for whatever menu is on that night (each menu on `/parties/`
-also has its own code, see "Seasonal and party menus"). The password prompt opens straight away; the guest
-types the party password once and can order all night (8 hour session). Never put a password in the URL.
-
 ## How it fits together
 
 - `src/lib/api.ts`: every API call goes through it (only the stats CSV download in `src/lib/pos-api.ts` doesn't). Handles
   network errors, 401 (signs out and asks to sign in again), 429 (rate limited) and server errors with friendly messages.
-  A call gives up after 15 seconds. Photos, a new party, a new bottle and starting Create or Find get 60, Best next bottle 45.
+  A call gives up after 15 seconds. Photos, a new party, a new bottle and starting Create or Find get 60, Best next bottle 45, stock
+  and bottle changes 30, and signing in with a scanned card 8, twice.
 - `src/lib/session.ts`: the token and role in `localStorage`. `src/lib/signout.ts`: every Sign out button. It asks about the tab
   on this phone, and `guardForm()` keeps an owner page's unsaved form when the login runs out.
 - `src/lib/cart.ts` and `src/lib/cart-ui.ts`: the guest's round and its drawer. `src/lib/tab.ts`: My tab's data, polling

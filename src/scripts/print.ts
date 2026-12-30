@@ -1,17 +1,19 @@
 // /print/ (bar staff): menu cards, QR table cards and, for the owner, a prep sheet.
 // The preview is the printed page: @media print hides everything else and drops the scaling.
-// The guest password typed here only ever goes onto the sheet. It is not stored, sent, or put in the address.
+// The guest password typed here only ever goes onto the sheet. It is not stored, sent, or put in the address or the QR code:
+// that has a code of its own, which signs guests in and can be taken back.
 import { site } from '../content/site';
 import { ApiError, getMenu, getPartyMenu } from '../lib/api';
 import { formatMl, formatOz } from '../lib/batch';
-import { $, h, stateBlock } from '../lib/dom';
-import { partyDates, partyUrl } from '../lib/party';
+import { $, h, stateBlock, toast } from '../lib/dom';
+import { getGuestLink, menuLink, newGuestCode, switchGuestLink, type GuestLink } from '../lib/guest-link';
+import { partyDates } from '../lib/party';
 import { listParties, type PartySummary } from '../lib/party-api';
 import { planPrep, splitDrinks, type PrepRow } from '../lib/prep';
 import { cutColumns, menuParts, shortText, splitParts, type MenuPart } from '../lib/print-text';
 import { frameArt, headerArt } from '../lib/print-art';
 import { qrSvg } from '../lib/qr';
-import { staffError } from '../lib/queue-ui';
+import { confirmAction, staffError } from '../lib/queue-ui';
 import { canRunQueue, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
 import type { Menu, PartyTheme } from '../lib/types';
@@ -36,6 +38,7 @@ const params = new URLSearchParams(location.search);
 let ctl: AbortController | null = null;
 let parties: PartySummary[] = [];
 let menu: Menu | null = null;
+let link: GuestLink | null = null; // null: could not be read
 let source = params.get('m') ?? ''; // a seasonal or party menu's slug, or '' for tonight's menu
 let sheet: SheetId = SHEETS.find(s => s.id === params.get('sheet'))?.id ?? 'menu';
 const opt = { ingredients: true, descriptions: true, password: '', qrSize: 'cards' as 'cards' | 'sign', guests: 12, each: 3 };
@@ -49,7 +52,7 @@ const num = (n: number) => String(Number(n.toFixed(2)));
 async function load() {
   ctl?.abort();
   const mine = ctl = new AbortController();
-  menu = null;
+  menu = link = null;
   if (!canRunQueue(getSession()?.role)) {
     opt.password = '';
     host.replaceChildren(stateBlock('empty', 'For the people behind the bar', 'Sign in with the owner or staff password.', { label: 'Sign in', onClick: () => openSignIn() }));
@@ -59,13 +62,15 @@ async function load() {
   host.replaceChildren(stateBlock('loading', 'Loading...'));
   try {
     // Only the owner can list the menus. Staff still get tonight's, or another one from its link.
-    const [list, m] = await Promise.all([
+    const [list, m, l] = await Promise.all([
       isOwner() ? listParties(mine.signal) : Promise.resolve([]),
       source ? getPartyMenu(source, mine.signal) : getMenu(mine.signal),
+      getGuestLink(mine.signal).catch(() => null), // the cards still print, with a code that asks for the password
     ]);
     if (mine !== ctl) return;
     parties = list;
     menu = m;
+    link = l;
     render();
   } catch (err) {
     if (mine !== ctl || (err as Error)?.name === 'AbortError') return;
@@ -110,7 +115,43 @@ function passwordField() {
     'data-1p-ignore': true, 'data-lpignore': 'true', oninput: on(() => { opt.password = i.value.trim(); draw(); }),
   });
   i.value = opt.password;
-  return field('pk-pass', 'Guest password', i, 'The one party guests use, not yours. It goes on the paper and nowhere else. Leave it empty and the card says to ask at the bar.');
+  return field('pk-pass', link?.on ? 'Guest password (optional)' : 'Guest password', i, link?.on
+    ? 'For guests who type the address, or put the site on their Home Screen for alerts. The one party guests use, not yours. It goes on the paper and nowhere else.'
+    : 'The one party guests use, not yours. It goes on the paper and nowhere else. Leave it empty and the card says to ask at the bar.');
+}
+
+/** What scanning does, for every card there is. Only the owner can change it. */
+function scanControls() {
+  if (!link) return null;
+  const change = (label: string, send: () => Promise<GuestLink>, done: string, ask?: Parameters<typeof confirmAction>[0]) => {
+    const b: HTMLButtonElement = h('button', { class: 'btn btn--sm', type: 'button', onclick: on(async () => {
+      if (ask && !await confirmAction(ask)) return;
+      b.disabled = true;
+      try {
+        link = await send();
+        toast(done, 'success');
+        controls();
+      } catch (err) {
+        b.disabled = false;
+        toast(staffError(err), 'error');
+      }
+    }) }, label);
+    return b;
+  };
+  const buttons = link.on ? [
+    change('Switch off', () => switchGuestLink(false), 'Scanning asks for the password now.', {
+      title: 'Switch off signing in by scanning?', ok: 'Switch off', danger: true,
+      body: 'Every card asks for the guest password instead, also the ones you already printed. Switch it back on and the same cards work again. Guests who are signed in stay signed in.',
+    }),
+    change('Make a new code', newGuestCode, 'New code made. Print new cards.', {
+      title: 'Make a new code?', ok: 'Make a new code', danger: true,
+      body: 'For when a card or the link got around. A guest password that is printed on the card keeps working. Cards you already printed stop signing guests in for good and ask for the password, so print new ones. Guests who are signed in stay signed in.',
+    }),
+  ] : [change('Switch on', () => switchGuestLink(true), 'Scanning signs guests in again.')];
+  return h('div', { class: 'pk-code', 'data-pk-code': true },
+    h('p', {}, h('strong', {}, link.on ? 'Scanning signs guests in' : 'Scanning asks for the password')),
+    h('p', { class: 'hint' }, link.on ? 'No password needed. The code only ever makes somebody a guest.' : 'Signing in by scanning is switched off, on every card.'),
+    isOwner() ? h('div', { class: 'pk-code__do' }, ...buttons) : null);
 }
 
 /** Whole-number box that keeps the last good value while someone is typing. `cleared` runs instead when it is left empty. */
@@ -179,11 +220,11 @@ function sizeChoice() {
   return h('fieldset', { class: 'pk-choice' }, h('legend', {}, 'Size'), one('cards', 'Four cards to cut out'), one('sign', 'One big sign'));
 }
 
-function sheetControls(): HTMLElement[] {
+function sheetControls(): (HTMLElement | null)[] {
   switch (sheet) {
     case 'menu': return [toggle('Ingredients', 'ingredients'), toggle('Descriptions', 'descriptions')];
-    case 'fold': return [toggle('Ingredients', 'ingredients'), toggle('Descriptions', 'descriptions'), passwordField()];
-    case 'qr': return [sizeChoice(), passwordField()];
+    case 'fold': return [toggle('Ingredients', 'ingredients'), toggle('Descriptions', 'descriptions'), scanControls(), passwordField()];
+    case 'qr': return [sizeChoice(), scanControls(), passwordField()];
     case 'prep': return prepControls();
   }
 }
@@ -219,7 +260,7 @@ function controls() {
   box.replaceChildren();
   // prepControls draws as it builds; the rest only need one draw at the end.
   const c = sheetControls();
-  box.replaceChildren(...c);
+  box.replaceChildren(...c.filter(x => x !== null));
   if (sheet !== 'prep') draw();
 }
 
@@ -230,7 +271,7 @@ function look(): Look {
   // Cards that only carry the code for "Tonight's menu" stay on the bar for longer than a season, so they don't name it.
   const p = !source && sheet === 'qr' && menu!.party?.kind === 'season' ? null : menu!.party;
   // "Tonight's menu" can be a seasonal or party menu, but its card should still point at whatever is on.
-  const url = source && p ? partyUrl(p.slug) : `${site.url}/menu/?signin`;
+  const url = menuLink(source && p ? p.slug : null, link?.code);
   return p
     ? { theme: p.theme, title: p.name, date: partyDates(p), tagline: p.tagline, url }
     : { theme: 'house', title: site.menu.title, date: '', tagline: null, url };
@@ -299,8 +340,10 @@ const NO_DRINKS = 'There are no drinks on this menu yet.';
 /** For the sheets with a QR code. */
 function codeNotes(): string[] {
   const p = parties.find(x => x.slug === source);
-  return p && !p.on && !p.listed
-    ? ['This menu is hidden, so the code opens nothing until you switch it on or let guests preview it.'] : [];
+  return [
+    link ? '' : 'Could not get the sign-in code, so this QR code asks for the guest password. Reload the page before you print.',
+    p && !p.on && !p.listed ? 'This menu is hidden, so the code opens nothing until you switch it on or let guests preview it.' : '',
+  ].filter(Boolean);
 }
 
 /** Puts the sheets in the preview and returns what the person should know before printing. */
@@ -334,14 +377,18 @@ const drawMenu: Draw = (out, l) => {
 };
 
 function scanBlock(l: Look, cls = '') {
+  const address = `${site.url.replace(/^https?:\/\//, '')}/menu`; // while it is on, this short address opens this menu too
+  const password = opt.password ? [h('strong', {}, opt.password)] : [];
   return h('div', { class: `pk-scan ${cls}` },
     h('div', { class: 'pk-qr' }, qrSvg(l.url, `QR code for ${l.url}`)),
     h('p', { class: 'pk-scan__do' }, 'Scan to order a drink'),
-    opt.password
-      ? h('p', { class: 'pk-scan__pass' }, 'Password ', h('strong', {}, opt.password))
-      : h('p', { class: 'pk-scan__pass' }, 'Ask at the bar for the password'),
-    // While it is on, this short address opens this menu too.
-    h('p', { class: 'pk-scan__url' }, `${site.url.replace(/^https?:\/\//, '')}/menu`));
+    ...(link?.on ? [
+      h('p', { class: 'pk-scan__pass' }, 'No password needed'),
+      h('p', { class: 'pk-scan__url' }, `Or go to ${address}${password.length ? ', password ' : ' and ask at the bar for the password'}`, ...password),
+    ] : [
+      h('p', { class: 'pk-scan__pass' }, password.length ? 'Password ' : 'Ask at the bar for the password', ...password),
+      h('p', { class: 'pk-scan__url' }, address),
+    ]));
 }
 
 const drawFold: Draw = (out, l) => {

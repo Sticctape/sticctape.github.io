@@ -5,7 +5,8 @@ import { listCocktails } from '../lib/api';
 import { cocktailUrl, ingredientLine } from '../lib/cards';
 import { openDialog, setupDialog } from '../lib/dialogs';
 import { $, drinkImage, h, stateBlock, toast } from '../lib/dom';
-import { THEMES, partyDates, partyEnd, partyIsPast, partyUrl } from '../lib/party';
+import { getGuestLink, menuLink } from '../lib/guest-link';
+import { THEMES, partyDates, partyEnd, partyIsPast } from '../lib/party';
 import {
   createParty, deleteParty, getParty, listParties, saveParty, setPartyLive, type Party, type PartyBody, type PartyDrink, type PartySummary,
 } from '../lib/party-api';
@@ -181,7 +182,7 @@ function row(p: PartySummary) {
       endNote(p),
     ),
     h('div', { class: 'pm-row__actions' },
-      h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => showQr(p)) }, 'QR code'),
+      h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => void showQr(p)) }, 'QR code'),
       h('a', { class: 'btn btn--sm', href: `/menu/?m=${encodeURIComponent(p.slug)}` }, 'Preview'),
       h('a', { class: 'btn btn--sm', href: `/print/?m=${encodeURIComponent(p.slug)}` }, 'Print'),
       liveButton(p)),
@@ -250,13 +251,17 @@ async function switchLive(p: PartySummary): Promise<PartySummary[] | null> {
 
 // ---------------------------------------------------------------- QR code
 
-function showQr(p: PartySummary) {
+async function showQr(p: PartySummary) {
   const dialog = $<HTMLDialogElement>('#qr-dialog')!;
-  const url = partyUrl(p.slug);
+  const link = await getGuestLink().catch(() => null);
+  if (!isOwner()) return; // the login ran out: the sign-in box is up
+  const url = menuLink(p.slug, link?.code);
   $('[data-qr-title]', dialog)!.textContent = p.name;
   $('[data-qr-note]', dialog)!.textContent = [
-    p.on || p.listed ? 'Opens this menu with the sign-in box up. Guests still type the guest password.'
-      : 'This menu is hidden, so guests who scan this now see nothing. It works once you switch it on or let guests preview it.',
+    p.on || p.listed ? 'Opens this menu.' : 'This menu is hidden, so guests who scan this now see nothing. It works once you switch it on or let guests preview it.',
+    link?.on ? 'It signs whoever scans it in as a guest, no password needed. The link does the same, so only send it to guests.'
+      : link ? 'Guests still type the guest password: signing in by scanning is switched off on the Print page.'
+        : 'Could not get the sign-in code, so this one asks for the guest password. Close this and try again.',
     p.kind === 'season' ? 'For cards that stay out all year, print the ones for "Tonight\'s menu" instead: their code opens whatever is on.' : '',
   ].filter(Boolean).join(' ');
   $('[data-qr]', dialog)!.replaceChildren(qrSvg(url, `QR code for ${url}`));
@@ -346,7 +351,7 @@ function renderEditor() {
       title,
       p ? badge(p) : null,
       p ? h('div', { class: 'pm-edit__actions' },
-        h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => showQr(p)) }, 'QR code'),
+        h('button', { class: 'btn btn--sm', type: 'button', onclick: on(() => void showQr(p)) }, 'QR code'),
         h('a', { class: 'btn btn--sm', href: `/menu/?m=${encodeURIComponent(p.slug)}` }, 'Preview'),
         h('a', { class: 'btn btn--sm', href: `/print/?m=${encodeURIComponent(p.slug)}` }, 'Print'),
         h('button', { class: `btn btn--sm${p.on ? '' : ' btn--primary'}`, type: 'button', 'data-live-btn': true, onclick: on(() => void toggleFromEditor()) }, p.on ? 'Switch off' : 'Switch on'),

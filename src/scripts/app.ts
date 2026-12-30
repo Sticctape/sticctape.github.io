@@ -3,6 +3,7 @@ import { onBar, startBarPolling } from '../lib/bar';
 import { $, $$ } from '../lib/dom';
 import { setupCart } from '../lib/cart-ui';
 import { setupCustomDialog } from '../lib/custom-dialog';
+import { dropGuestCode, takeGuestCode } from '../lib/guest-link';
 import { getKioskKey } from '../lib/kiosk-api';
 import { setupOptionsDialog } from '../lib/options-dialog';
 import { rebindPush } from '../lib/push';
@@ -10,7 +11,7 @@ import { onTab, setupTab } from '../lib/tab';
 import { setupTabDialog } from '../lib/tab-dialog';
 import { ROLE_LABEL, canOrder, canRunQueue, canSeeSpecs, getSession, onSessionChange, type Session } from '../lib/session';
 import { signOut } from '../lib/signout';
-import { openSignIn, setupSignIn } from '../lib/signin';
+import { openSignIn, setupSignIn, signInWithCode } from '../lib/signin';
 
 function renderAccount(s: Session | null) {
   const signin = $('[data-signin]');
@@ -80,6 +81,16 @@ function stayOnKiosk() {
   if (getKioskKey() && !/^\/kiosk\/?$/.test(location.pathname)) location.replace('/kiosk/');
 }
 
+/** Opened from a card's QR code, e.g. https://streeter.cc/menu/?signin#g=<code>: signs the phone in, or asks for the password. */
+function fromCard() {
+  const asked = /^#(g=|signin$)/.test(location.hash) || new URLSearchParams(location.search).has('signin');
+  const code = takeGuestCode();
+  // Whoever is signed in stays who they are. And not on a kiosk: a password the tablet remembers would sign a guest in as staff.
+  if (getSession() || getKioskKey()) return dropGuestCode();
+  if (code) void signInWithCode(code, asked);
+  else if (asked) openSignIn();
+}
+
 function init() {
   stayOnKiosk();
   addEventListener('pageshow', stayOnKiosk);
@@ -112,10 +123,9 @@ function init() {
   });
   for (const b of $$('[data-signin]')) b.addEventListener('click', () => openSignIn());
 
-  // Party QR codes link to e.g. https://streeter.cc/menu/?signin so the password prompt opens straight away.
-  const params = new URLSearchParams(location.search);
-  // Not on a kiosk: a password the tablet remembers would sign a guest in as staff.
-  if ((params.has('signin') || location.hash === '#signin') && !getSession() && !getKioskKey()) openSignIn();
+  fromCard();
+  // Scanned again with the menu still open: some browsers stay on the page and only change the part behind the #.
+  addEventListener('hashchange', () => { if (location.hash.startsWith('#g=')) fromCard(); });
 }
 
 init();

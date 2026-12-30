@@ -20,6 +20,8 @@
 .pk-options { display: grid; gap: var(--sp-3); }
 .pk-radio { display: flex; align-items: center; gap: var(--sp-3); min-height: 2.75rem; font-size: var(--step--1); cursor: pointer; }
 .pk-radio input { width: 1.2rem; height: 1.2rem; accent-color: var(--c-accent); }
+.pk-code { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); }
+.pk-code__do { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .pk-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
 .pk-pair .input { min-width: 0; }
 .pk-adjust summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; font-size: var(--step--1); font-weight: 600; color: var(--c-accent-strong); }
@@ -114,7 +116,7 @@
 .pk-qr svg { width: 100%; height: auto; }
 .pk-scan__do { font-family: var(--font-display); font-size: 15pt; line-height: 1.15; }
 .pk-scan__pass { font-size: 10.5pt; color: var(--ink-soft); }
-.pk-scan__pass strong { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.25em; color: var(--ink); overflow-wrap: anywhere; }
+.pk-scan__pass strong, .pk-scan__url strong { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.25em; color: var(--ink); overflow-wrap: anywhere; }
 .pk-scan__url { font-size: 8pt; color: var(--ink-soft); }
 
 /* Four cards, the page cut once each way */

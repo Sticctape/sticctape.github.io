@@ -15,7 +15,17 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-Empty. Everything merged so far is live.
+### Added
+
+- **Scan a card and you are signed in.** The QR codes on the QR cards, the table tent and the Menus page sign a phone in as a guest, without the password. Someone who is already signed in stays signed in as who they are. The owner can switch it off on the print page, or make a new code, which ends every card from before. Cards printed before this keep opening the menu, but still ask for the password. ([#45](https://github.com/Sticctape/sticctape.github.io/pull/45)) Needs: [InventoryAPI 39](https://github.com/Sticctape/InventoryAPI/pull/39). Without it the codes are the same as before.
+
+### Changed
+
+- **The guest password on the cards is optional.** Printed on them, it is now a second way in, for people who type the address or who put the site on their Home Screen. ([#45](https://github.com/Sticctape/sticctape.github.io/pull/45))
+
+### Fixed
+
+- The menu stays on the screen when a slow load from before the sign-in fails afterwards. The sign-in box closes by itself when somebody signed in from another tab. ([#45](https://github.com/Sticctape/sticctape.github.io/pull/45))
 
 ## 2026-12-30
 

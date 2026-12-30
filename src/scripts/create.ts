@@ -47,7 +47,7 @@ function renderGate() {
   const r = role();
   if (!r) {
     form.hidden = true;
-    gate.replaceChildren(stateBlock('empty', KIND === 'find' ? 'Sign in to search the books' : 'Sign in to create a drink', 'Use the password from the card at the bar.',
+    gate.replaceChildren(stateBlock('empty', KIND === 'find' ? 'Sign in to search the books' : 'Sign in to create a drink', 'Scan the card at the bar, or use the guest password.',
       { label: 'Sign in', onClick: () => openSignIn({ then: () => renderGate() }) }));
     return;
   }

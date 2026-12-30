@@ -9,6 +9,13 @@ export async function openBar(stack: Stack): Promise<void> {
   expect(r.status, r.text).toBeLessThan(300);
 }
 
+/** The address in the QR code of a menu (tonight's without a slug), as it is right now. */
+export async function scanAddress(stack: Stack, slug?: string): Promise<string> {
+  const r = await stack.api<{ on: boolean; code: string }>('/guest-link', { as: 'staff' });
+  expect(r.body, r.text).toEqual({ on: true, code: expect.stringMatching(/^[0-9a-f]{24}$/) });
+  return `https://streeter.cc/menu/?${slug ? `m=${slug}&` : ''}signin#g=${r.body.code}`;
+}
+
 export interface NewBottle {
   brand: string; name: string; kind: string; size_ml?: number;
   /** 0 to 4 quarters, or null for "not counted". Default 4 (full). */

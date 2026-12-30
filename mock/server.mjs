@@ -68,6 +68,7 @@ function seed() {
     open: !flag('closed'),
     tokens: new Map(), // token -> { role, jti, exp }
     loginHits: new Map(),
+    guestLink: { on: true, code: '0123456789abcdef01234567' },
   };
 }
 seed();
@@ -184,6 +185,23 @@ async function api(req, res, path, url) {
     return createReadStream(new URL(c.image.split('/').pop(), DRINK_IMG)).pipe(res);
   }
   if (method === 'GET' && path === '/me') return send(200, { role });
+  // Signing in with the code from a scanned card. Mirrors InventoryAPI src/guest-link.ts.
+  if (method === 'POST' && path === '/login/link') {
+    const { on, code } = state.guestLink;
+    if (!on || (await readJson(req))?.code !== code) return send(403, { error: 'That code no longer signs you in', code: 'link_off' });
+    return send(200, { ok: true, role: 'customer', token: issueToken('customer') });
+  }
+  if (path === '/guest-link') {
+    if (!session) return send(401, { error: 'Sign in first', code: 'login_required' });
+    if (method === 'POST' ? role !== 'owner' : !QUEUE_ROLES.includes(role)) return send(403, { error: 'Owner only', code: 'forbidden' });
+    const link = state.guestLink;
+    if (method === 'POST') {
+      const body = await readJson(req);
+      if (body?.renew === true) link.code = randomBytes(12).toString('hex');
+      if (typeof body?.on === 'boolean') link.on = body.on;
+    }
+    return send(200, { on: link.on, code: link.on ? link.code : null });
+  }
   if (path.startsWith('/creator/')) {
     let cb;
     return creator({ method, path: path + (url.search || ''), role, headers: req.headers, send,
