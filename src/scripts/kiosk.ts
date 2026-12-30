@@ -6,7 +6,7 @@ import { plainMenuCard, ingredientLine, tagList } from '../lib/cards';
 import { MAX_ROUND, clearCart, uuid } from '../lib/cart';
 import { openDialog, setupDialog } from '../lib/dialogs';
 import { $, $$, drinkMedia, h, skeletonCards, stateBlock, toast } from '../lib/dom';
-import { clearKioskKey, getKioskKey, isPin, leaveKiosk, pollKiosk, sendKioskRound, setKioskKey, startKiosk, tellFrame } from '../lib/kiosk-api';
+import { clearKioskKey, getKioskKey, isPin, leaveKiosk, pollKiosk, sendKioskRound, setKioskKey, siteAnswers, startKiosk, tellFrame } from '../lib/kiosk-api';
 import { IDLE_CLEAR_MS, findDrink, fitToMenu, idleStep, listNames, toItems, type KioskItem } from '../lib/kiosk-order';
 import { cardText } from '../lib/menu-text';
 import { openOptionsDialog } from '../lib/options-dialog';
@@ -233,7 +233,8 @@ const barKey = (b: BarState | null) => (b ? `${b.open}|${b.paused}|${b.eighty_si
 
 let polling = false;
 async function poll() {
-  if (polling || view === 'setup' || !getKioskKey()) return;
+  if (polling || view === 'setup') return;
+  if (!getKioskKey()) return kioskOff(); // switched off in another frame or tab of this browser
   polling = true;
   try {
     const before = barKey(bar);
@@ -454,10 +455,19 @@ setInterval(checkIdle, 500);
 
 // ---------------------------------------------------------------- staff: the bar queue, or leaving
 
-const toQueue = () => location.replace('/queue/'); // it asks for the PIN: src/lib/kiosk-gate.ts
-$('[data-staff-queue]')!.addEventListener('click', toQueue);
+let going = false;
+/** It asks for the PIN there: src/lib/kiosk-gate.ts */
+async function toQueue() {
+  if (going) return;
+  going = true;
+  const up = await siteAnswers('/queue/');
+  going = false;
+  if (up) location.replace('/queue/');
+  else toast('No connection. Try again in a moment.', 'error');
+}
+$('[data-staff-queue]')!.addEventListener('click', () => void toQueue());
 $('[data-staff]')!.addEventListener('click', () => {
-  if (hasPin && !items.length) { toQueue(); return; }
+  if (hasPin && !items.length) { void toQueue(); return; }
   $('[data-staff-lost]')!.hidden = !items.length;
   code.value = '';
   $('[data-staff-error]')!.textContent = '';

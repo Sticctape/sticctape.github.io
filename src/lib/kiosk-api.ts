@@ -24,6 +24,19 @@ export function clearKioskKey() {
 /** The kitchen panel shows these pages in a frame and marks the button of the one that is up. It sees no address. */
 export const tellFrame = (page: 'kiosk' | 'queue') => { if (parent !== window) parent.postMessage({ streeters: page }, '*'); };
 
+/** Asked before a tablet changes pages: with no line it would end on the browser's error page, and in a frame it stays there. */
+export async function siteAnswers(path: string) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 8_000);
+  try {
+    return (await fetch(path, { method: 'HEAD', cache: 'no-store', signal: ctl.signal })).status < 500;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const kioskApi = <T>(path: string, opts: { method?: 'POST'; body?: unknown; headers?: Record<string, string> } = {}) =>
   api<T>(path, { ...opts, auth: false, headers: { ...opts.headers, 'X-Kiosk-Key': getKioskKey() ?? '' } });
 

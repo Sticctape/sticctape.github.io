@@ -28,9 +28,16 @@ const onKiosk = !!getKioskKey();
 if (onKiosk) {
   keepSessionInPage();
   lockWhenLeft();
+  // Home is the menu here. The kitchen panel can't show '/' in its frame.
+  const brand = $<HTMLAnchorElement>('.q-bar__brand')!;
+  brand.href = '/kiosk/';
+  brand.addEventListener('click', e => { e.preventDefault(); lock(); });
+} else {
+  // The kitchen panel's Bar queue button. Without a kiosk on it yet, that page is where to start.
+  if (new URLSearchParams(location.search).has('kiosk')) location.replace('/kiosk/');
+  // Made a kiosk after this page was loaded, and the Back button brought it back.
+  addEventListener('pageshow', e => { if (e.persisted && getKioskKey()) location.replace('/kiosk/'); });
 }
-// The kitchen panel's Bar queue button. Without a kiosk on it yet, that page is where to start.
-else if (new URLSearchParams(location.search).has('kiosk')) toKiosk();
 
 const body = $('[data-q-body]')!;
 const countsEl = $('[data-counts]')!;
@@ -1399,8 +1406,9 @@ $('[data-ctl-chime]')!.addEventListener('click', () => {
   void keepAwake();
   setTimeout(() => chime('round'), 50);
 });
-$('[data-ctl-signout]')!.addEventListener('click', () => { controlsDialog.close(); if (onKiosk) toKiosk(); else void signOut(); });
-lockBtn.addEventListener('click', toKiosk);
+const lock = () => toKiosk(() => inflight.size > 0);
+$('[data-ctl-signout]')!.addEventListener('click', () => { controlsDialog.close(); if (onKiosk) lock(); else void signOut(); });
+lockBtn.addEventListener('click', lock);
 $('[data-86-search]')!.addEventListener('input', search86);
 
 // ---- 86 sheet (one tap from the top bar)

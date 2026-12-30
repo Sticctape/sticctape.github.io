@@ -3,20 +3,34 @@
 // this page's memory only: src/lib/session.ts, keepSessionInPage().
 import { ApiError, friendlyError } from './api';
 import { h, stateBlock } from './dom';
-import { PIN_LENGTH, clearKioskKey, isPin, pollKiosk, setKioskPin, unlockQueue } from './kiosk-api';
+import { PIN_LENGTH, clearKioskKey, isPin, pollKiosk, setKioskPin, siteAnswers, unlockQueue } from './kiosk-api';
 import { clearSession, getSession, setSession } from './session';
 
 /** Nobody types a PIN: the tablet goes back to the guests. */
 const GATE_IDLE_MS = 60_000;
 /** Nobody touches the open queue: whoever worked on it walked away. */
 const QUEUE_IDLE_MS = 15 * 60_000;
+/** A tap right before Lock gets this long to reach the bar. The page is locked meanwhile. */
+const LAST_TAP_MS = 3_000;
 
 let kioskId: string | null = null;
 /** This tablet's own kiosk, for the list in Bar controls. Known once the lock has been on screen. */
 export const thisKiosk = () => kioskId;
 
-/** Back to the menu for guests. Leaving the page is what locks the queue. */
-export const toKiosk = () => location.replace('/kiosk/');
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+/** Back to the menu for guests. Locks at once, and changes the page as soon as the site answers. */
+export function toKiosk(pending: () => boolean = () => false) {
+  if (leaving) return;
+  leaving = true;
+  drawPad = null;
+  clearSession();
+  host?.replaceChildren(stateBlock('loading', 'One moment'));
+  void (async () => {
+    for (const end = Date.now() + LAST_TAP_MS; pending() && Date.now() < end;) await sleep(100);
+    while (!await siteAnswers('/kiosk/')) await sleep(2_000);
+    location.replace('/kiosk/');
+  })();
+}
 export function forgetKiosk() {
   clearKioskKey();
   toKiosk();
@@ -32,7 +46,7 @@ let drawPad: (() => void) | null = null; // only while the PIN pad is up
 const quiet = (text: string, onclick: () => void) => h('button', { class: 'btn btn--ghost q-btn-md', type: 'button', onclick: onclick as EventListener }, text);
 function panel(parts: Node[], other: Node | null = null) {
   host!.replaceChildren(h('section', { class: 'pin-gate', 'aria-label': 'Bar queue, locked' }, h('h2', { class: 'display' }, 'Bar queue'), ...parts,
-    h('div', { class: 'pin-gate__other' }, quiet('Back to the menu', toKiosk), other)));
+    h('div', { class: 'pin-gate__other' }, quiet('Back to the menu', () => toKiosk()), other)));
 }
 
 /** Puts the lock in `el`. Called on every redraw of the page, so it leaves one that is up alone. */
@@ -40,6 +54,10 @@ export function showGate(el: HTMLElement) {
   if (leaving || el.querySelector('.pin-gate')) return;
   host = el;
   busy = false;
+  load();
+}
+
+function load() {
   panel([stateBlock('loading', 'One moment')]);
   void check();
 }
@@ -47,13 +65,15 @@ export function showGate(el: HTMLElement) {
 async function check() {
   try {
     const { kiosk } = await pollKiosk();
+    if (leaving) return;
     kioskId = kiosk.id;
     if (getSession()) return;
     if (kiosk.pin) askPin();
     else askPassword('Choose a PIN for this tablet. From then on the PIN opens the queue here, so you type the staff password only this once.');
   } catch (err) {
+    if (leaving) return;
     if (isOff(err)) return forgetKiosk();
-    if (!getSession()) panel([stateBlock('error', 'Could not reach the bar', friendlyError(err), { label: 'Try again', onClick: () => void check() })]);
+    if (!getSession()) panel([stateBlock('error', 'Could not reach the bar', friendlyError(err), { label: 'Try again', onClick: load })]);
   }
 }
 
@@ -67,9 +87,11 @@ async function open(ask: () => ReturnType<typeof unlockQueue>, failed: (err: unk
   drawPad?.();
   try {
     const { role, token } = await ask();
+    if (leaving) return;
     drawPad = null;
     setSession(role, token);
   } catch (err) {
+    if (leaving) return;
     if (isOff(err)) return forgetKiosk();
     busy = false;
     failed(err);

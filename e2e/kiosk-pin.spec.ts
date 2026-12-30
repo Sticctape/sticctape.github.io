@@ -227,6 +227,79 @@ test('switching the kiosk off closes the queue it opened', async ({ stack, open 
   });
 });
 
+test('a slow or missing line leaves nothing open, and the tablet not stuck', async ({ stack, open }) => {
+  await openBar(stack);
+  const guest = await newGuest(stack, 'Phone');
+  await guest.order('final-ward');
+  const tablet = await startKiosk(open, PIN);
+  const toQueue = async () => {
+    await staffButton(tablet);
+    await typePin(tablet, PIN);
+    await expect(tablet.locator('.q-round')).toHaveCount(1);
+  };
+
+  await test.step('Lock closes the queue before the menu is there, and the tap right before it still counts', async () => {
+    await toQueue();
+    let menuAnswers = () => {};
+    let bartenderAnswers = () => {};
+    const slowMenu = new Promise<void>(done => { menuAnswers = done; });
+    const slowTap = new Promise<void>(done => { bartenderAnswers = done; });
+    const asked: string[] = [];
+    await tablet.route('**/kiosk/', async r => { asked.push(r.request().method()); await slowMenu; await r.fallback(); });
+    await tablet.route('**/api/v2/items/*/status', async r => { await slowTap; await r.fallback(); });
+    await tablet.locator('.q-round').getByRole('button', { name: /^Start/ }).first().tap();
+    await expect(tablet.locator('.q-round')).toContainText(/Making/i);
+    await tablet.getByRole('button', { name: /^Lock the queue/ }).tap();
+    await expect(tablet.locator('.q-round')).toHaveCount(0);
+    await expect(tablet.getByText('One moment')).toBeVisible();
+    await expect(tablet).toHaveURL(/\/queue\/$/);
+    expect(asked).toEqual([]); // it waits for the tap first
+    bartenderAnswers();
+    await expect.poll(() => asked).toEqual(['HEAD']);
+    menuAnswers();
+    await expect(menu(tablet)).toBeVisible();
+    expect(asked).toEqual(['HEAD', 'GET']);
+    await tablet.unrouteAll();
+    await toQueue();
+    await expect(tablet.locator('.q-round')).toContainText(/Making/i);
+  });
+
+  await test.step('no line: the queue closes all the same, and the menu comes back with the line', async () => {
+    await tablet.route('**/kiosk/', r => r.abort());
+    await tablet.clock.runFor(15 * 60_000 + 1000);
+    await expect(tablet.locator('.q-round')).toHaveCount(0);
+    await expect(tablet.getByText('One moment')).toBeVisible();
+    await tablet.unrouteAll();
+    await expect(menu(tablet)).toBeVisible();
+  });
+
+  await test.step('no line: Staff stays on the menu and says so', async () => {
+    await tablet.route('**/queue/', r => r.abort());
+    await staffButton(tablet);
+    await expect(tablet.getByText('No connection. Try again in a moment.')).toBeVisible();
+    await expect(menu(tablet)).toBeVisible();
+    await tablet.unrouteAll();
+    await toQueue();
+  });
+
+  await test.step('the lock can\'t reach the bar: one tap on Try again is enough', async () => {
+    await tablet.route('**/api/v2/kiosk', r => r.abort());
+    await tablet.reload();
+    const again = tablet.getByRole('button', { name: 'Try again' });
+    await expect(again).toBeVisible();
+    await tablet.unrouteAll();
+    let answer = () => {};
+    const slow = new Promise<void>(done => { answer = done; });
+    await tablet.route('**/api/v2/kiosk', async r => { await slow; await r.fallback(); });
+    await again.tap();
+    await expect(tablet.getByText('One moment')).toBeVisible();
+    await expect(again).toHaveCount(0);
+    answer();
+    await typePin(tablet, PIN);
+    await expect(tablet.locator('.q-round')).toHaveCount(1);
+  });
+});
+
 test('in the kitchen panel\'s frame, its two buttons use the same PIN', async ({ stack, open }) => {
   await openBar(stack);
   await (await newGuest(stack, 'Phone')).order('final-ward');
@@ -265,5 +338,18 @@ test('in the kitchen panel\'s frame, its two buttons use the same PIN', async ({
     await expect(frame.locator('.pin-gate')).toBeVisible();
     await panel.getByRole('button', { name: 'Order' }).tap();
     await expect(frame.locator('.k-card').first()).toBeVisible();
+  });
+
+  await test.step('the logo on the lock leads to the menu: the frame may not show the home page', async () => {
+    await panel.getByRole('button', { name: 'Queue' }).tap();
+    await expect(frame.locator('.pin-gate')).toBeVisible();
+    await frame.locator('.q-bar__brand').tap();
+    await expect(up).toHaveText('kiosk');
+    await expect(frame.locator('.k-card').first()).toBeVisible();
+  });
+
+  await test.step('switched off in another frame of this browser: the menu goes too', async () => {
+    await panel.evaluate(() => localStorage.removeItem('streeters.kiosk.v1'));
+    await expect(frame.getByRole('button', { name: 'Staff sign in' })).toBeVisible();
   });
 });
