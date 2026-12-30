@@ -200,8 +200,6 @@ Worth knowing before a party. A practice round with the iPad and a couple of pho
   if the answer got lost and you save again. None of it loses an order.
 - **A drink can still come twice** in one rare case: the round got no answer, the guest changed it, and the phone's clock is more than 2
   minutes fast.
-- **`www.streeter.cc` shows "not found".** Only `streeter.cc` works. The QR cards and shared links use that one. The fix is a redirect
-  in the Cloudflare dashboard.
 - **Merging two tabs** leaves created drinks and searches with the old tab.
 - **A bottle typed by brand alone on the shopping list** ("Cointreau", "Suze") lands under Mixers and gets no bottle record. Pick the
   section while you add it.
