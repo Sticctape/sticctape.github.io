@@ -28,6 +28,7 @@ Empty. Everything merged so far is live.
 
 ### Changed
 
+- **The PIN screen fits on a small tablet without a scroll bar.** The words, the keys and the buttons under them sit closer together, and a wrong PIN shows in the line that was already there. The same goes for choosing a PIN, starting the kiosk, and a queue with nothing in it. ([#52](https://github.com/Sticctape/sticctape.github.io/pull/52))
 - **The kitchen panel can show the kiosk and the bar queue.** Those two pages, and only those, may be shown inside the panel's own page. Every other page still refuses to be framed, and so do these two for anybody else. ([#47](https://github.com/Sticctape/sticctape.github.io/pull/47))
 - **The guest password on the cards is optional.** Printed on them, it is now a second way in, for people who type the address or who put the site on their Home Screen. ([#45](https://github.com/Sticctape/sticctape.github.io/pull/45))
 - **The shelf shows every bottle that is in stock,** also the ones without a record on the Bottles page, and the ones without alcohol. ([#44](https://github.com/Sticctape/sticctape.github.io/pull/44)) Needs: [InventoryAPI 38](https://github.com/Sticctape/InventoryAPI/pull/38).
