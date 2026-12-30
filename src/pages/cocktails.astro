@@ -11,7 +11,7 @@ import { site } from '../content/site';
       <p class="lede">{site.library.lede}</p>
     </header>
 
-    <form class="filters" role="search" data-filters>
+    <form class="filters" role="search" tabindex="-1" data-filters hidden>
       <div class="filters__search">
         <label class="visually-hidden" for="q">Search cocktails by name</label>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -42,6 +42,17 @@ import { site } from '../content/site';
     <div class="menu-banner" data-library-note hidden></div>
     <p class="results-meta" data-results-meta aria-live="polite"></p>
     <div class="grid" data-results aria-busy="true"></div>
+    <section class="locked" aria-labelledby="locked-title" data-locked hidden>
+      <div class="grid grid--four locked__cards" aria-hidden="true" data-locked-cards></div>
+      <div class="locked__panel">
+        <h2 id="locked-title">{site.library.locked.title}</h2>
+        <p data-locked-text></p>
+        <div class="locked__actions">
+          <button class="btn btn--primary" type="button" data-locked-signin>Sign in</button>
+          <a class="btn" href="/menu/">Tonight's menu</a>
+        </div>
+      </div>
+    </section>
     <nav class="pager" aria-label="Pagination" data-pager hidden>
       <button class="btn" type="button" data-prev>Previous</button>
       <span data-page-label></span>

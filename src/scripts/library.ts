@@ -4,7 +4,7 @@ import { onBar } from '../lib/bar';
 import { cartItems, onCart } from '../lib/cart';
 import { addToRound } from '../lib/cart-ui';
 import { cocktailCard, updateInRound } from '../lib/cards';
-import { $, h, skeletonCards, stateBlock } from '../lib/dom';
+import { $, drinkMedia, h, skeletonCards, stateBlock } from '../lib/dom';
 import { allergyNote } from '../lib/menu-text';
 import { isEightySixed, takesOffMenu } from '../lib/off-menu';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
@@ -19,6 +19,7 @@ const prev = $<HTMLButtonElement>('[data-prev]')!;
 const next = $<HTMLButtonElement>('[data-next]')!;
 const pageLabel = $('[data-page-label]')!;
 const note = $('[data-library-note]')!;
+const locked = $('[data-locked]')!;
 const fields = {
   q: form.elements.namedItem('q') as HTMLInputElement,
   ingredient: form.elements.namedItem('ingredient') as HTMLInputElement,
@@ -31,6 +32,8 @@ let query: CocktailQuery = readUrl();
 let ctrl: AbortController | null = null;
 let shown: Cocktail[] = []; // the cards on screen
 let bar: Bar | null = null;
+/** Only a few drinks, without search and filters. Goes by the sign-in until the API has answered. */
+let preview = !getSession();
 
 function readUrl(): CocktailQuery {
   const p = new URLSearchParams(location.search);
@@ -85,18 +88,30 @@ function renderCards() {
 }
 
 function renderNote() {
-  note.hidden = !takesOffMenu(bar);
+  note.hidden = !takesOffMenu(bar) || !canOrder(getSession()?.role);
   if (note.hidden) return;
-  const toMenu = h('a', { class: 'btn btn--sm', href: '/menu/' }, 'Tonight\'s menu');
-  if (!canOrder(getSession()?.role)) {
-    note.replaceChildren(h('div', { class: 'notice' }, h('span', {}, site.library.signIn),
-      h('button', { class: 'btn btn--primary btn--sm', type: 'button', onclick: (() => openSignIn()) as EventListener }, 'Sign in to order'), toMenu));
-  } else if (bar!.paused) {
+  if (bar!.paused) {
     note.replaceChildren(h('div', { class: 'notice notice--warn', role: 'status' }, h('strong', {}, 'Orders are paused. '),
       bar!.pause_message || 'The bartender is catching up. Build your round and send it in a few minutes.'));
   } else {
-    note.replaceChildren(h('div', { class: 'notice' }, h('span', {}, site.library.ordering), toMenu));
+    note.replaceChildren(h('div', { class: 'notice' }, h('span', {}, site.library.ordering),
+      h('a', { class: 'btn btn--sm', href: '/menu/' }, 'Tonight\'s menu')));
   }
+}
+
+/** Below the few drinks a visitor gets: cards without a drink on them that fade out, and the way in. The API doesn't send the rest. */
+function renderLocked(more: number) {
+  locked.hidden = more <= 0;
+  if (locked.hidden) return;
+  $('[data-locked-text]')!.textContent = site.library.locked.text(more);
+  $('[data-locked-cards]')!.replaceChildren(...Array.from({ length: 4 }, () => h('div', { class: 'card' },
+    drinkMedia('card__media', { src: null }, ''),
+    h('div', { class: 'card__body' }, h('span', { class: 'sk sk--title' }), h('span', { class: 'sk sk--line' }), h('span', { class: 'sk sk--line sk--short' })))));
+}
+
+function showPreview() {
+  form.hidden = preview;
+  results.classList.toggle('grid--four', preview);
 }
 
 async function load(scroll = false) {
@@ -105,23 +120,30 @@ async function load(scroll = false) {
   const signal = ctrl.signal;
   writeUrl();
   shown = [];
+  showPreview();
+  locked.hidden = true;
   results.setAttribute('aria-busy', 'true');
-  results.replaceChildren(skeletonCards(8));
+  results.replaceChildren(skeletonCards(preview ? 4 : 8));
   meta.textContent = 'Loading...';
   try {
     const page = await listCocktails(query, signal);
     if (signal.aborted) return;
     const total = page.meta.total ?? page.data.length;
-    const filtered = !!(query.q || query.ingredient || query.in_stock);
+    preview = !!page.meta.preview;
+    showPreview();
+    const filtered = !preview && !!(query.q || query.ingredient || query.in_stock);
     if (!page.data.length) {
       meta.textContent = '';
       results.replaceChildren(stateBlock('empty', 'No cocktails match', filtered ? 'Try a different name or ingredient, or turn off "In stock only".' : 'The library is empty for now.', filtered ? { label: 'Clear filters', onClick: clearFilters } : undefined));
       pager.hidden = true;
       return;
     }
-    meta.textContent = `${total} cocktail${total === 1 ? '' : 's'}${filtered ? ' found' : ''}`;
+    const more = preview ? total - page.data.length : 0;
+    meta.textContent = more > 0 ? `${page.data.length} of ${total} cocktails, a new pick every day`
+      : `${total} cocktail${total === 1 ? '' : 's'}${filtered ? ' found' : ''}`;
     shown = page.data;
     renderCards();
+    renderLocked(more);
     pager.hidden = page.meta.last_page <= 1;
     prev.disabled = page.meta.page <= 1;
     next.disabled = page.meta.page >= page.meta.last_page;
@@ -129,7 +151,7 @@ async function load(scroll = false) {
     query.page = page.meta.page;
     if (scroll) results.scrollIntoView({ block: 'start' });
   } catch (err) {
-    if ((err as Error)?.name === 'AbortError') return;
+    if (signal.aborted) return;
     meta.textContent = '';
     pager.hidden = true;
     results.replaceChildren(stateBlock('error', 'Could not load the library', friendlyError(err), { label: 'Try again', onClick: () => load() }));
@@ -163,6 +185,11 @@ form.addEventListener('submit', e => {
   clearTimeout(debounce);
   load();
 });
+// The button is gone after that, so go up to where the search is now.
+$('[data-locked-signin]')!.addEventListener('click', () => openSignIn({ then: () => {
+  scrollTo({ top: 0 });
+  form.focus({ preventScroll: true });
+} }));
 prev.addEventListener('click', () => { query.page = Math.max(1, (query.page ?? 1) - 1); load(true); });
 next.addEventListener('click', () => { query.page = (query.page ?? 1) + 1; load(true); });
 
@@ -176,6 +203,8 @@ onBar(b => {
   if (shown.length && cardsKey(old) !== cardsKey(b)) renderCards();
 });
 onCart(() => updateInRound(inRound(), results));
-onSessionChange(() => { renderNote(); void load(); });
+onSessionChange(() => { preview = !getSession(); renderNote(); void load(); });
+// Signed in on a drink's page, then Back: Safari shows this page as it was left.
+window.addEventListener('pageshow', e => { if (e.persisted && preview && getSession()) { preview = false; renderNote(); void load(); } });
 syncForm();
 load();

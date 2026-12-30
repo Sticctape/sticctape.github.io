@@ -11,7 +11,7 @@ export const site = {
   url: 'https://streeter.cc',
   tagline: 'A small home bar with a big back bar.',
   description:
-    'Streeters is a home cocktail bar. See what is shaking tonight, browse the full cocktail library, and order a drink from your phone.',
+    'Streeters is a home cocktail bar. See what is shaking tonight, browse the cocktail library, and order a drink from your phone.',
 
   hero: {
     eyebrow: 'A home cocktail bar',
@@ -55,9 +55,13 @@ export const site = {
 
   library: {
     title: 'The library',
-    lede: 'Every drink we know how to make. Search by name or ingredient.',
+    lede: 'Every drink we know how to make.',
     ordering: 'You can order any drink here that is on the shelf. Not sure? Tonight\'s menu is the place to start.',
-    signIn: 'The bar is open, and you can order from here too. Scan the card at the bar, or sign in with the guest password.',
+    // Without a sign-in the page has four drinks, and this below them.
+    locked: {
+      title: 'More drinks behind the bar',
+      text: (more: number) => `Sign in to see the other ${more === 1 ? 'one' : more}. Scan the card at the bar, or use the guest password.`,
+    },
   },
 
   shelf: {
