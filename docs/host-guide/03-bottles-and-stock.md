@@ -15,15 +15,17 @@ Open: [streeter.cc/stock/](https://streeter.cc/stock/), or tap **Stock** in the 
 
 1. Type a few letters in **Find anything**. Or tap **In** or **Out** to see only those, or pick a kind such as **Gin** from the list next to them.
 2. Tap the switch next to it. Green with **In** means it is there, grey with **Out** means it is gone. It saves right away, there is no Save button, and Bar Assistant has it at once.
-3. Go on with the next one. You don't have to wait, a few quick taps are sent one after another. A row stays where it is until you search again, so a wrong tap is easy to take back.
+3. Go on with the next one. You don't have to wait: quick taps are sent one after another, and "Saving 3 changes..." at the top counts them down. A row stays where it is until you search again, so a wrong tap is easy to take back.
 
 ### Good to know
 
 - **Out takes drinks away.** Guests can't order a drink from the full list any more when something it needs is out. Drinks on tonight's menu stay on: use 86 on the bar queue for those, see [chapter 2](02-run-the-night.md).
-- If there is a record of that bottle on the Bottles page, **Out** makes it empty and its spares too. Tapped the wrong one? Switch it back in within half an hour and the bottle is as full as it was. Later than that it comes back as a full one.
-- "That was the last one, so Gin is out too." Bar Assistant has names like **Gin** or **Dry Vermouth** for recipes that take any of them. When the last bottle under such a name goes out, the name goes out with it, or its drinks could still be ordered.
+- If there is a record of that bottle on the Bottles page, **Out** makes it empty and its spares too. Tapped the wrong one? Switch it back in within half an hour and the bottle is as full as it was. If there were spares, that works until the next day. After that, or when there was next to nothing left in it, it comes back as a full bottle. The page says which of the two it did.
+- A bottle that ran dry by the countdown shows as **Out** too. Opened a new one? Switch it in and it counts as full.
+- "That was the last one, so Gin is out too." Bar Assistant has names like **Gin** or **Dry Vermouth** for recipes that take any of them. When the last bottle under such a name goes out, the name goes out with it, or its drinks could still be ordered. It is back with the first bottle that comes in, whichever that is.
 - You can mark something in or out in Bar Assistant as well. It shows here when you open the page or come back to it, on the shelf page within about 5 minutes.
-- If a red message says Bar Assistant can't be reached, nothing was changed. Try again in a moment.
+- If a message says Bar Assistant can't be reached, the things it names were not changed, and their switches are back where they were. Try again in a moment.
+- Left the page, or locked the phone, while it was still saving? Open the Stock page again in the same tab within ten minutes and it saves the rest.
 
 ## Add something new
 

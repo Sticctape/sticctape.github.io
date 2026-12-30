@@ -1,6 +1,6 @@
 // The stock screen (/stock/): everything Bar Assistant knows, in or out. Contract: InventoryAPI README, "Stock".
 import { api, CREATE_TIMEOUT_MS, photo } from './api';
-import { KINDS, type BottleKind } from './bottles';
+import { KINDS, STOCK_TIMEOUT_MS, type BottleKind } from './bottles';
 
 export interface StockBottle { id: string; label: string; size_ml: number; level_ml: number | null; spares: number }
 export interface StockItem {
@@ -31,13 +31,11 @@ export interface Stock {
 export interface NewItem { name: string; kind: BottleKind | null; abv: number | null; parent_id: number | null; in_stock: boolean; photo: string | null }
 
 const withPhoto = (i: StockItem): StockItem => ({ ...i, photo: photo(i.photo) });
-/** Marking waits for Bar Assistant, one change after another. */
-const MARK_TIMEOUT_MS = 30_000;
 
 export const getStock = (signal?: AbortSignal) => api<Stock>('/stock', { signal }).then(r => ({ ...r, items: r.items.map(withPhoto) }));
 /** Answers with everything that changed: "Gin" goes out along with the last gin. */
 export const markItem = (id: number, in_stock: boolean) =>
-  api<{ items: StockItem[]; bottles: 'emptied' | 'restored' | 'full' | null }>(`/stock/${id}`, { method: 'POST', body: { in_stock }, timeoutMs: MARK_TIMEOUT_MS })
+  api<{ items: StockItem[]; bottles: 'emptied' | 'restored' | 'full' | null }>(`/stock/${id}`, { method: 'POST', body: { in_stock }, timeoutMs: STOCK_TIMEOUT_MS })
     .then(r => ({ ...r, items: r.items.map(withPhoto) }));
 export const addItem = (body: NewItem) =>
   api<{ item: StockItem | null; id: number; in_stock: boolean; photo_saved: boolean }>('/stock', { method: 'POST', body, timeoutMs: CREATE_TIMEOUT_MS })

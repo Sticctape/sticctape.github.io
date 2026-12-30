@@ -12,6 +12,7 @@ import {
 import { openSignIn } from '../lib/signin';
 
 const MAX = 24;
+const ASK_AGAIN_MS = 5000;
 const gate = $('[data-sl-gate]')!;
 const page = $('[data-sl]')!;
 const linesBox = $('[data-sl-lines]')!;
@@ -93,14 +94,20 @@ function got(l: ShoppingLine, qty: number) {
     const next = await buyLine(op, l.id, qty);
     taps.delete(key);
     return next;
-  }, `Got ${qty} ${l.label}`, err => { if (errCode(err) === 'gone') taps.delete(key); }).then(askBar);
+  }, `Got ${qty} ${l.label}`, err => { if (errCode(err) === 'gone') taps.delete(key); }).then(() => askBar());
 }
 
-/** After a purchase, Bar Assistant may still have the bottle's ingredient as out. */
-async function askBar() {
+/** After a purchase, Bar Assistant may still have the bottle's ingredient as out. Or it is only slow: then ask once more. */
+async function askBar(again = true) {
   if (waiting || !data?.bought.some(b => b.bottle_id)) return;
-  shelf = await listBottles().catch(() => null);
-  if (!waiting && data) renderBought();
+  const next = await listBottles().catch(() => null);
+  if (waiting || !data) return;
+  if (again && next && data.bought.some(p => outAt(next, p))) {
+    setTimeout(() => void askBar(false), ASK_AGAIN_MS);
+    return;
+  }
+  shelf = next;
+  renderBought();
 }
 
 // ---------------------------------------------------------------- lines
@@ -186,9 +193,14 @@ function renderLines(d: Shopping) {
 
 // ---------------------------------------------------------------- bought
 
+/** What it pours as, when Bar Assistant still has that as out. */
+function outAt(s: OwnerShelf, p: Purchase) {
+  const b = p.bottle_id ? s.bottles.find(x => x.id === p.bottle_id) : null;
+  return b?.offer === 'in' ? b.ingredient : null;
+}
+
 function boughtRow(p: Purchase) {
-  const b = p.bottle_id ? shelf?.bottles.find(x => x.id === p.bottle_id) : null;
-  const ing = b?.offer === 'in' ? b.ingredient : null;
+  const ing = shelf && outAt(shelf, p);
   return h('li', { class: 'sl-bought__row' },
     h('div', { class: 'sl-row__main' },
       h('p', {}, h('strong', {}, p.label), p.qty > 1 ? ` x${p.qty}` : ''),

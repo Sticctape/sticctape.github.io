@@ -128,7 +128,8 @@ export class FakeBarAssistant extends FakeServer {
   makeable(): string[] { return this.cocktails.filter(c => this.inShelf(c)).map(c => c.slug); }
 
   private inShelf(c: BaCocktail): boolean {
-    const have = new Set(this.ingredients.filter(i => i.in_bar_shelf).map(i => i.id));
+    // A recipe that asks for "Gin" can use any gin that is there.
+    const have = new Set(this.ingredients.filter(i => i.in_bar_shelf).flatMap(i => [i.id, ...(i.materialized_path ?? '').split('/').filter(Boolean).map(Number)]));
     return c.makeable && c.ingredients.every(i => i.optional || have.has(i.ingredient.id));
   }
 

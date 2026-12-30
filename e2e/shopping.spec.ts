@@ -306,7 +306,7 @@ test('a suggestion from Best next bottle goes on the list, then on the shelf and
   await test.step('Bar Assistant refuses: the bottle is there all the same, and the page says what is left to do', async () => {
     stack.ba.forbidStockWrites = true;
     await got(phone, 'Green Chartreuse').tap();
-    await expect(bought).toContainText('Bar Assistant still has Green Chartreuse as out');
+    await expect(bought, 'it asks twice, a few seconds apart').toContainText('Bar Assistant still has Green Chartreuse as out', { timeout: 15_000 });
     await expect(bought.getByRole('link', { name: 'Switch it in on the Stock page' })).toHaveAttribute('href', '/stock/');
     expect((await made())!.ingredient).toMatchObject({ id: chartreuse.id, in_stock: false });
   });

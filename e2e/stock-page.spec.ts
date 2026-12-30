@@ -100,6 +100,40 @@ test('staff mark things in and out on a phone, and Bar Assistant and the shelf f
     await phone.locator('#st-q').fill('');
   });
 
+  await test.step('a wrong tap taken back before it went out never gets to Bar Assistant', async () => {
+    await only(phone, 'All').tap();
+    const before = stack.ba.stockWrites.length;
+    await phone.route(/\/api\/v2\/stock\/\d+$/, async route => { await new Promise(done => setTimeout(done, 1200)); await route.continue(); });
+    await inOut(phone, 'Lime Juice').tap();
+    await inOut(phone, 'Halcyon Tequila Alternative').tap();
+    await expect(phone.locator('[data-st-saving]')).toHaveText('Saving 2 changes...');
+    await inOut(phone, 'Halcyon Tequila Alternative').tap();
+    await expect(phone.locator('[data-st-saving]')).toBeHidden();
+    await expect(row(phone, 'Lime Juice')).not.toHaveAttribute('aria-busy');
+    expect(stack.ba.stockWrites.slice(before)).toMatchObject([{ action: 'delete', ingredients: [stack.ba.ingredient('Lime Juice').id] }]);
+  });
+
+  await test.step('tapping a link while it is still saving: that is finished first', async () => {
+    await inOut(phone, 'Lime Juice').tap();
+    await inOut(phone, 'Grapefruit juice').tap();
+    await phone.locator('.main-nav a[href="/shelf/"]').tap();
+    await expect(phone.locator('[data-st-saving]')).toBeVisible();
+    await expect(phone).toHaveURL(/\/shelf\/$/);
+    expect([inBa(stack, 'Lime Juice'), inBa(stack, 'Grapefruit juice')]).toEqual([true, false]);
+  });
+
+  await test.step('back to the page that was left, with the phone closed in the middle of it: it goes on where it was', async () => {
+    await phone.goto('/stock/');
+    await inOut(phone, 'Copper Kettle Gin').tap();
+    await inOut(phone, 'Grapefruit juice').tap();
+    phone.once('dialog', d => void d.accept());
+    await phone.goto('about:blank');
+    await phone.goto('/stock/');
+    await expect.poll(() => [inBa(stack, 'Copper Kettle Gin'), inBa(stack, 'Grapefruit juice')]).toEqual([true, true]);
+    await expect(inOut(phone, 'Grapefruit juice')).toBeChecked();
+    await phone.unroute(/\/api\/v2\/stock\/\d+$/);
+  });
+
   await test.step('Bar Assistant refuses: the switch goes back and it says why', async () => {
     stack.ba.forbidStockWrites = true;
     await only(phone, 'All').tap();
@@ -124,6 +158,25 @@ test('the owner adds what is missing, and it is in Bar Assistant and on the shel
     await expect(dialog.getByLabel('Counts as')).toHaveValue('Blanco Tequila');
   });
 
+  await test.step('"Next" on the keyboard goes to the next field, and what was filled in for something else is gone', async () => {
+    await dialog.getByLabel('Name').press('Enter');
+    await expect(dialog.getByLabel('What is it?')).toBeFocused();
+    await dialog.getByLabel('Counts as').press('Enter');
+    await expect(dialog.getByLabel('ABV %')).toBeFocused();
+    await dialog.getByLabel('What is it?').selectOption('gin');
+    await dialog.getByLabel('ABV %').fill('47');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    expect(stack.ba.added).toEqual([]);
+    await page.locator('#st-q').fill('rosemary syrup');
+    await page.getByRole('button', { name: 'Add "rosemary syrup"' }).click();
+    await expect(dialog.getByLabel('What is it?')).toHaveValue('none');
+    await expect(dialog.getByLabel('ABV %')).toHaveValue('');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await page.locator('#st-q').fill('north pier blanco tequila');
+    await page.getByRole('button', { name: 'Add "north pier blanco tequila"' }).click();
+    await expect(dialog.getByLabel('What is it?')).toHaveValue('tequila');
+  });
+
   await test.step('mistakes are explained', async () => {
     await dialog.getByLabel('ABV %').fill('400');
     await dialog.getByRole('button', { name: 'Add it' }).click();
@@ -139,7 +192,7 @@ test('the owner adds what is missing, and it is in Bar Assistant and on the shel
     await dialog.getByLabel('ABV %').fill('40');
     await page.locator('#add-photo').setInputFiles({ name: 'x.jpg', mimeType: 'image/jpeg', buffer: photo });
     await expect(dialog.locator('[data-add-pic] img')).toHaveAttribute('src', /^data:image\/webp/);
-    await dialog.getByRole('button', { name: 'Add it' }).click();
+    await dialog.getByRole('button', { name: 'Add it' }).dblclick();
     await expect(toast(page, 'North Pier Blanco Tequila is on the list and in Bar Assistant')).toBeVisible();
     await expect(dialog).toBeHidden();
     await expect(inOut(page, 'North Pier Blanco Tequila')).toBeChecked();
@@ -212,6 +265,22 @@ test('what changes in Bar Assistant shows up, and without it the last list stays
   await inOut(page, 'Port Askel Ten').click();
   await expect(toast(page, 'Port Askel Ten:')).toBeVisible();
   await expect(inOut(page, 'Port Askel Ten')).toBeChecked();
+});
+
+test('the owner\'s menu fits on a phone, and the shelf is up to date when you come back to it', async ({ stack, open }) => {
+  stockBar(stack);
+  const phone = await open('/shelf/', { as: 'owner', device: 'phone' });
+  await expect(phone.locator('.niche')).toHaveCount(4);
+  await phone.locator('[data-account-toggle]').tap();
+  const out = phone.locator('#account-menu').getByRole('button', { name: 'Sign out' });
+  await out.scrollIntoViewIfNeeded();
+  await expect(out).toBeInViewport({ ratio: 1 });
+  await phone.keyboard.press('Escape');
+  await phone.getByRole('link', { name: 'Mark things in or out' }).tap();
+  await inOut(phone, 'Casa Marea Coffee Liqueur').tap();
+  await expect(row(phone, 'Casa Marea Coffee Liqueur')).not.toHaveAttribute('aria-busy');
+  await phone.goBack();
+  await expect(phone.locator('.niche')).toHaveCount(3);
 });
 
 test('only the owner and staff get to it, and only the owner adds', async ({ stack, open }) => {

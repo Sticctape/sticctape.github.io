@@ -22,6 +22,7 @@ import '../styles/stock.css';
           <input class="input" type="search" id="st-q" placeholder="Find anything" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="80" />
         </div>
         <button class="btn btn--primary" type="button" data-st-add hidden>Add</button>
+        <p class="st-saving" data-st-saving hidden></p>
       </div>
       <div class="st-filters">
         <fieldset class="st-seg">
@@ -63,7 +64,7 @@ import '../styles/stock.css';
         </div>
         <div class="field">
           <label for="add-up">Counts as (optional)</label>
-          <input class="input" id="add-up" list="add-ups" maxlength="120" autocomplete="off" placeholder="Vodka" aria-describedby="add-up-hint" />
+          <input class="input" id="add-up" list="add-ups" maxlength="120" autocomplete="off" enterkeyhint="next" placeholder="Vodka" aria-describedby="add-up-hint" />
           <p class="hint" id="add-up-hint">A recipe that asks for this can use it.</p>
           <datalist id="add-ups"></datalist>
         </div>

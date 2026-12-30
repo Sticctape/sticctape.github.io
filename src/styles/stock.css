@@ -9,6 +9,7 @@
 .st-bar .filters__search { grid-column: auto; }
 .st-bar:has([data-st-add][hidden]) .filters__search { grid-column: 1 / -1; }
 .st-bar .input { background: #14100c; }
+.st-saving { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding: var(--sp-1) var(--sp-4); border-radius: var(--r-pill); background: var(--c-accent); color: #1a1208; font-size: var(--step--1); font-weight: 700; white-space: nowrap; box-shadow: var(--shadow-lg); pointer-events: none; }
 /* Tucked a little under the header, so nothing shows between the two. */
 @media (max-width: 899px) { .st-bar { top: calc(var(--header-h) + 1.65rem + env(safe-area-inset-top)); padding-top: var(--sp-3); } }
 

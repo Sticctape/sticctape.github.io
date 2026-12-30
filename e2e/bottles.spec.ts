@@ -411,7 +411,7 @@ test('signed out there is no shelf: no link to it, no bottles, and no photos', a
     await expect(niches(visitor)).toHaveCount(0);
     expect(asked, 'it does not even ask for the bottles').toEqual([]);
     await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-    expect(await (await fetch(`${stack.url}/sitemap-0.xml`)).text()).not.toContain('/shelf');
+    expect(await (await fetch(`${stack.url}/sitemap-0.xml`)).text()).not.toMatch(/\/(shelf|stock)/);
   });
 
   await test.step('the API tells nothing either', async () => {

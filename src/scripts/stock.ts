@@ -19,12 +19,17 @@ const group = $<HTMLSelectElement>('#st-group')!;
 const addBtn = $<HTMLButtonElement>('[data-st-add]')!;
 const on = (fn: () => void) => fn as EventListener;
 const RELOAD_AFTER_MS = 20_000;
+const LOOK_EVERY_MS = 5 * 60_000; // rarely: every look has Bar Assistant send its whole list
 
 let stock: Stock | null = null;
 let ctl: AbortController | null = null;
+let loading = false;
 let readAt = 0;
+/** A list was thrown away because of a tap: read it again once every tap is through. */
+let missed = false;
 /** Tapped, and Bar Assistant hasn't answered yet. */
 const want = new Map<number, boolean>();
+let sending: number | null = null;
 let opened: number | null = null; // the row with its details open
 const rows = new Map<number, HTMLElement>();
 
@@ -44,29 +49,34 @@ async function load(quiet = false) {
   }
   ctl?.abort();
   const { signal } = (ctl = new AbortController());
+  loading = true;
   if (!stock) gate.replaceChildren(stateBlock('loading', 'Counting bottles...'));
   try {
     const fresh = await getStock(signal);
-    if (signal.aborted || want.size) return; // what was tapped meanwhile is newer than this
+    if (signal.aborted) return;
     readAt = Date.now();
     const same = stock && JSON.stringify(stock) === JSON.stringify(fresh);
+    const first = !stock;
     stock = fresh;
+    if (first) resume();
     gate.replaceChildren();
     page.hidden = false;
     if (!same) render();
+    if (want.size && !running) void send();
   } catch (err) {
     if ((err as Error)?.name === 'AbortError' || signal.aborted) return;
     if (quiet && stock) return;
     page.hidden = true;
     stock = null;
     gate.replaceChildren(stateBlock('error', 'Could not load', staffError(err), { label: 'Try again', onClick: () => void load() }));
+  } finally {
+    if (ctl?.signal === signal) loading = false;
   }
 }
 
 /** Somebody else, or Bar Assistant itself, may have changed things while this page was in the background. */
 function comeBack() {
-  if (document.hidden || !stock || want.size || Date.now() - readAt < RELOAD_AFTER_MS) return;
-  readAt = Date.now(); // both events fire when a tab comes back
+  if (document.hidden || !stock || loading || want.size || Date.now() - readAt < RELOAD_AFTER_MS) return;
   void load(true);
 }
 
@@ -122,6 +132,7 @@ function paint(i: StockItem, el = rows.get(i.id)) {
   if (!el) return;
   const now = isIn(i);
   el.classList.toggle('is-in', now);
+  if (now) delete el.dataset.heading; // somebody has it, so it counts and stays in the list
   if (want.has(i.id)) el.setAttribute('aria-busy', 'true');
   else el.removeAttribute('aria-busy');
   $<HTMLInputElement>('.st-switch input', el)!.checked = now;
@@ -193,42 +204,122 @@ function toTop() {
 
 let running = false;
 function mark(id: number, to: boolean) {
-  want.set(id, to);
-  ctl?.abort(); // a list that was read before this tap would flip it back
   const i = find(id);
+  if (i && i.in_stock === to && sending !== id) want.delete(id); // a wrong tap taken back before it went out
+  else want.set(id, to);
+  if (loading) { // a list that was read before this tap would flip it back
+    ctl?.abort();
+    loading = false;
+    missed = true;
+  }
   if (i) paint(i);
   count();
+  keep();
   if (!running) void send();
 }
+
+const names = (ids: number[]) => {
+  const all = ids.map(id => find(id)?.name).filter(Boolean);
+  return all.length > 4 ? `${all.slice(0, 3).join(', ')} and ${all.length - 3} more` : all.join(', ');
+};
 
 /** Bar Assistant takes one change at a time, so a row of quick taps goes out one after another. */
 async function send() {
   running = true;
-  let unsure = false;
+  let failed = 0;
   while (want.size) {
     const [id, to] = want.entries().next().value!;
     const name = find(id)?.name ?? '';
+    sending = id;
     try {
       const r = await markItem(id, to);
-      if (want.get(id) === to) want.delete(id); // else it was flipped back meanwhile: once more
       if (!stock) break;
+      if (want.get(id) === to) want.delete(id); // else it was flipped back meanwhile: once more
+      failed = 0;
       put(r.items);
       const also = r.items.filter(i => i.id !== id && i.in_stock === to).map(i => i.name);
+      const are = also.length > 1 ? 'are' : 'is';
       live.textContent = `${name} is ${to ? 'in' : 'out'}`;
-      if (also.length) toast(to ? `${also.join(' and ')} is back in too.` : `That was the last one, so ${also.join(' and ')} is out too.`);
+      const say = [
+        !also.length ? null : to ? `${also.join(' and ')} ${are} back in too.` : `That was the last one, so ${also.join(' and ')} ${are} out too.`,
+        r.bottles === 'restored' ? `${name}: the bottle is back as it was.` : r.bottles === 'full' ? `${name} counts as a full bottle.` : null,
+      ].filter(Boolean).join(' ');
+      if (say) toast(say);
     } catch (err) {
-      if (want.get(id) === to) want.delete(id);
-      const i = find(id);
-      if (i) paint(i);
-      toast(`${name}: ${staffError(err)}`, 'error');
-      if (!canRunQueue(getSession()?.role)) want.clear();
-      if (errCode(err) === 'unknown_ingredient' || (err instanceof ApiError && err.kind === 'network')) unsure = true;
+      if (!stock) break; // signed out: that says what is lost
+      const noAnswer = err instanceof ApiError && err.kind === 'network';
+      if (noAnswer) await new Promise(done => setTimeout(done, 300)); // leaving the page looks the same for a moment
+      if (gone || !stock) break; // still kept, for when the page is back
+      const away = errCode(err) === 'ba_unavailable' || noAnswer;
+      // Twice in a row means nothing gets through. The rest would each wait just as long to say the same.
+      const lost = away && ++failed > 1 ? [...new Set([id, ...want.keys()])] : [id];
+      if (lost.length > 1 || want.get(id) === to) for (const x of lost) want.delete(x);
+      for (const x of lost) {
+        const i = find(x);
+        if (i) paint(i);
+      }
+      toast(`${names(lost)}: ${staffError(err)}`, 'error');
+      if (away || errCode(err) === 'unknown_ingredient') missed = true;
+      leaving = null; // stay, so that this gets read
     }
-    if (stock) count();
+    sending = null;
+    count();
+    keep();
   }
   running = false;
-  if (unsure) void load(true);
+  sending = null;
+  if (gone) return;
+  if (missed && stock) {
+    missed = false;
+    void load(true);
+  }
+  leave();
 }
+
+// What is still waiting outlives this page: a phone can close it at any moment.
+const KEPT = 'stock-waiting';
+const KEEP_MS = 10 * 60_000;
+const LEAVE_AFTER_MS = 10_000;
+const saving = $('[data-st-saving]')!;
+let leaving: string | null = null;
+let gone = false; // the page is closed, or asleep until somebody comes back to it
+window.addEventListener('pagehide', () => { gone = true; });
+window.addEventListener('pageshow', () => {
+  gone = false;
+  if (stock && want.size && !running) void send();
+});
+
+function keep() {
+  try {
+    if (want.size) sessionStorage.setItem(KEPT, JSON.stringify({ at: Date.now(), want: [...want] }));
+    else sessionStorage.removeItem(KEPT);
+  } catch { /* no storage: then only this page knows */ }
+  saving.hidden = want.size < (leaving ? 1 : 2);
+  saving.textContent = `Saving ${want.size === 1 ? 'the last change' : `${want.size} changes`}...`;
+}
+
+function resume() {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as { at: number; want: [number, boolean][] } | null;
+    if (kept && stock!.can_mark && Date.now() - kept.at < KEEP_MS) for (const [id, to] of kept.want) if ((find(id)?.in_stock ?? to) !== to) want.set(id, to);
+  } catch { /* nothing usable */ }
+  keep();
+}
+
+function leave() {
+  if (leaving) location.href = leaving;
+  leaving = null;
+}
+
+/** A link waits until everything is saved, but not for ever. */
+document.addEventListener('click', e => {
+  const a = (e.target as Element).closest('a');
+  if (!a || !want.size || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank' || a.pathname === location.pathname) return;
+  e.preventDefault();
+  if (!leaving) setTimeout(leave, LEAVE_AFTER_MS);
+  leaving = a.href;
+  keep();
+});
 
 function put(items: StockItem[]) {
   for (const i of items) {
@@ -313,6 +404,8 @@ let photo: string | null = null;
 const own = new Set<HTMLElement>(); // fields the person filled in: no more guesses there
 
 function openAdd(name: string) {
+  if (name && name.toLowerCase() !== f.name.value.trim().toLowerCase()) resetForm(); // what is left there was about something else
+  error.textContent = '';
   // Nobody types capitals into a search.
   if (name) f.name.value = name === name.toLowerCase() ? name.replace(/(^|[\s(-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()) : name;
   $('#add-ups')!.replaceChildren(...stock!.items.map(i => h('option', { value: i.name })));
@@ -373,30 +466,36 @@ const asData = (b: Blob) => new Promise<string>((done, failed) => {
   r.readAsDataURL(b);
 });
 
+let busy = false;
 async function add() {
+  if (busy) return;
   const name = f.name.value.trim();
   const kind = pickedKind();
   const abv = f.abv.value.trim() ? Number(f.abv.value.trim().replace(',', '.').replace(/%$/, '')) : null;
   const up = f.up.value.trim();
-  const parent = up ? stock!.items.find(i => plain(i.name) === plain(up)) : null;
+  const parent = up ? stock!.items.find(i => i.name === up) ?? stock!.items.find(i => plain(up) !== '' && plain(i.name) === plain(up)) : null;
   const wrong = !name ? 'What is it called?' : kind === undefined ? 'Pick what it is.' : up && !parent ? 'Pick what it counts as from the list, or leave that empty.'
     : abv !== null && !(abv >= 0 && abv <= 100) ? 'ABV is a number from 0 to 100.' : '';
   error.textContent = wrong;
   if (wrong || kind === undefined) return;
-  form.inert = true;
+  busy = true;
   okBtn.textContent = 'Adding...';
   try {
     const r = await addItem({ name, kind, abv, parent_id: parent?.id ?? null, in_stock: f.inStock.checked, photo });
     const short = r.in_stock !== f.inStock.checked ? 'it isn\'t marked in stock yet. Flip its switch.' : r.photo_saved ? '' : 'the photo didn\'t make it. You can add one in Bar Assistant.';
-    dialog.close(); // first: a message inside it would go with it
+    const still = f.name.value.trim() === name; // else it was closed meanwhile, and opened for the next one
+    if (still) dialog.close(); // first: a message inside it would go with it
     if (short) toast(`${name} was added, but ${short}`, 'error');
     else toast(`${name} is on the list and in Bar Assistant`, 'success');
-    resetForm();
-    search.value = '';
+    if (still) {
+      resetForm();
+      search.value = '';
+    }
     if (r.item && stock) {
       stock.items.push(r.item);
       render();
     } else await load(true);
+    if (!still) return;
     $<HTMLInputElement>('[name="st-show"][value="all"]')!.checked = true;
     group.value = '';
     filter();
@@ -408,10 +507,14 @@ async function add() {
     if (errCode(err) === 'exists' && err instanceof ApiError) {
       const there = (err.data.item as StockItem | undefined)?.name ?? name;
       if (!stock?.items.some(i => i.name === there)) await load(true);
-      sayTwin(there);
-    } else error.textContent = staffError(err);
+      if (dialog.open) sayTwin(there);
+      else toast(`${there} is on the list already.`, 'error');
+    } else {
+      error.textContent = staffError(err);
+      if (!dialog.open) toast(`${name}: ${staffError(err)}`, 'error');
+    }
   } finally {
-    form.inert = false;
+    busy = false;
     okBtn.textContent = 'Add it';
   }
 }
@@ -432,6 +535,12 @@ f.file.addEventListener('change', async () => {
 });
 noPhoto.addEventListener('click', () => { setPhoto(null); f.file.focus(); });
 form.addEventListener('submit', e => { e.preventDefault(); void add(); });
+// "Next" on a phone's keyboard is Enter, and that would add it before anybody saw what was guessed.
+for (const [from, to] of [[f.name, f.kind], [f.up, f.abv]] as const) from.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  to.focus();
+});
 
 addBtn.addEventListener('click', () => {
   const text = search.value.trim();
@@ -442,7 +551,15 @@ search.addEventListener('keydown', e => { if (e.key === 'Enter') search.blur(); 
 group.addEventListener('change', () => { filter(); toTop(); });
 for (const r of $$<HTMLInputElement>('[name="st-show"]')) r.addEventListener('change', () => { filter(); toTop(); });
 document.addEventListener('visibilitychange', comeBack);
-window.addEventListener('pageshow', comeBack);
+for (const back of ['pageshow', 'focus', 'online']) window.addEventListener(back, comeBack);
+setInterval(comeBack, LOOK_EVERY_MS);
 window.addEventListener('beforeunload', e => { if (want.size) e.preventDefault(); });
-onSessionChange(() => { stock = null; want.clear(); opened = null; void load(); });
+onSessionChange(() => {
+  if (want.size) toast(`Not saved: ${names([...want.keys()])}`, 'error');
+  want.clear();
+  keep();
+  stock = null;
+  opened = null;
+  void load();
+});
 void load();
