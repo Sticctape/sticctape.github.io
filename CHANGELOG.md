@@ -15,32 +15,31 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-### Added
-
-- **Seasonal menus.** Party menus is now called "Menus" and has two lists. A seasonal menu stays on until the owner switches to another one. A party goes on top of it, and the season is back when the party is over. The page keeps its address, and so do all menus and their QR codes. Needs: InventoryAPI, with D1 migration 0017.
-- **Looks for spring, summer and fall,** on the menu and on paper. Winter was already there.
-- **Guests can order any drink the bar can make.** Tonight's menu still comes first. Below it is a card, "Everything we can make", that opens the library, where every drink with all its bottles in stock has "Add to round". A drink's own page and "Order again" have it too. Staff switch it off and on in Bar controls on the queue, 86 and pause work for these drinks as well, and the kiosk keeps to the menu. Needs: InventoryAPI, with D1 migration 0018. Without it nothing changes.
-- **Tickets on the queue say "Off menu"** for a drink that isn't on tonight's menu, and every drink has its recipe under "More". It opens on the queue itself, with what the guest changed or wrote on top.
-- The Menus page looks again when you come back to it, so it shows a party that ended by itself or a switch from another device.
-
-### Changed
-
-- **A party with a date switches itself off** the morning after its last day, once the bar is closed. The page says when. Needs: InventoryAPI, with D1 migration 0017.
-- QR cards for "Tonight's menu" leave out the name and look of the season, so they can stay on the bar all year.
-- A party's own link says "This party is over." once its date has passed.
-- **The shelf is for signed-in people now, the guest password is enough.** The Shelf link only shows once you are signed in, and `/shelf/` asks for the password. The bottles and their photos are locked in the API too, so this is more than a hidden link. On the Bottles page the switch is now called "Show it on the shelf page". Goes live before its API half, which is in InventoryAPI's changelog.
-
-### Fixed
-
-- **An old request with something to avoid, or without alcohol, has "Request again" on My tab.** When the bartender had linked it to a drink on tonight's menu it was "Order again", and that ordered the drink without the allergy note.
-- **"Order again" and "Request again" keep the note** the guest wrote with the drink.
-- The search on the 86 list finds a drink without its accents and apostrophes, and with the words in any order.
+Empty. Everything merged so far is live.
 
 ## 2026-12-29
 
+### Added
+
+- **Seasonal menus.** Party menus is now called "Menus" and has two lists. A seasonal menu stays on until the owner switches to another one. A party goes on top of it, and the season is back when the party is over. The page keeps its address, and so do all menus and their QR codes. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37)) Needs: [InventoryAPI 33](https://github.com/Sticctape/InventoryAPI/pull/33), with D1 migration 0017.
+- **Looks for spring, summer and fall,** on the menu and on paper. Winter was already there. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37))
+- **Guests can order any drink the bar can make.** Tonight's menu still comes first. Below it is a card, "Everything we can make", that opens the library, where every drink with all its bottles in stock has "Add to round". A drink's own page and "Order again" have it too. Staff switch it off and on in Bar controls on the queue, 86 and pause work for these drinks as well, and the kiosk keeps to the menu. ([#40](https://github.com/Sticctape/sticctape.github.io/pull/40)) Needs: [InventoryAPI 36](https://github.com/Sticctape/InventoryAPI/pull/36), with D1 migration 0018. Without it nothing changes.
+- **Tickets on the queue say "Off menu"** for a drink that isn't on tonight's menu, and every drink has its recipe under "More". It opens on the queue itself, with what the guest changed or wrote on top. ([#40](https://github.com/Sticctape/sticctape.github.io/pull/40))
+- The Menus page looks again when you come back to it, so it shows a party that ended by itself or a switch from another device. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37))
+
 ### Changed
 
+- **A party with a date switches itself off** the morning after its last day, once the bar is closed. The page says when. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37)) Needs: [InventoryAPI 33](https://github.com/Sticctape/InventoryAPI/pull/33), with D1 migration 0017.
+- QR cards for "Tonight's menu" leave out the name and look of the season, so they can stay on the bar all year. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37))
+- A party's own link says "This party is over." once its date has passed. ([#37](https://github.com/Sticctape/sticctape.github.io/pull/37))
+- **The shelf is for signed-in people now, the guest password is enough.** The Shelf link only shows once you are signed in, and `/shelf/` asks for the password. The bottles and their photos are locked in the API too, so this is more than a hidden link. On the Bottles page the switch is now called "Show it on the shelf page". ([#39](https://github.com/Sticctape/sticctape.github.io/pull/39)) Goes live before its API half, [InventoryAPI 35](https://github.com/Sticctape/InventoryAPI/pull/35).
 - **The third part of My tab is now called "Tab Options" instead of "Tab".** It is where a guest changes the name on their tab, sets a PIN and finds the receipts. The iPhone alert tip uses the new name too. ([#35](https://github.com/Sticctape/sticctape.github.io/pull/35))
+
+### Fixed
+
+- **An old request with something to avoid, or without alcohol, has "Request again" on My tab.** When the bartender had linked it to a drink on tonight's menu it was "Order again", and that ordered the drink without the allergy note. ([#40](https://github.com/Sticctape/sticctape.github.io/pull/40))
+- **"Order again" and "Request again" keep the note** the guest wrote with the drink. ([#40](https://github.com/Sticctape/sticctape.github.io/pull/40))
+- The search on the 86 list finds a drink without its accents and apostrophes, and with the words in any order. ([#40](https://github.com/Sticctape/sticctape.github.io/pull/40))
 
 ## 2026-12-28, after the release
 
