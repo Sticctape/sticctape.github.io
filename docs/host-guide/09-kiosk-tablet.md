@@ -2,7 +2,7 @@
 
 A spare tablet by the bar that guests order on without a phone and without a password. They pick drinks, type a name, and send. You call the name when the drinks are ready. You don't need a kiosk to run a party: phones work the same with or without it.
 
-You need: the tablet, its charger, and the bar staff or owner password. Don't use the iPad that runs the bar queue. A kiosk tablet can only show the kiosk.
+You need: the tablet, its charger, and the bar staff or owner password. Don't use the iPad that runs the bar queue. A kiosk tablet can only show the kiosk, except the [kitchen panel](#on-the-kitchen-panel).
 
 ## Get the tablet ready
 
@@ -24,6 +24,16 @@ Do this on the day of the party. A kiosk stays on for 18 hours, then it needs st
 4. On an iPad, press the top button (or the Home button) three times and tap **Start** to lock it to this page.
 
 Starting the kiosk signs you out on that tablet. That is meant to be: it can send orders and nothing else. The bar still has to be opened on the queue, otherwise the tablet says "The bar is closed."
+
+## On the kitchen panel
+
+The wall panel in the kitchen has a **Bar** button that shows the kiosk and the bar queue. It is the one tablet that can do both.
+
+1. Tap **Bar**. Under **Order a drink**, sign in and tap **Start the kiosk**, like on any other tablet. Do both in one go: signed in but not started, the page still links to the queue.
+2. Tap **Bar queue**. The first time, choose a 4-digit PIN. Then sign in with the bar staff password.
+3. From then on, **Bar queue** only asks for the PIN. It locks as soon as you go to another screen, or when you tap **Lock**.
+
+The queue's login ends when the panel's app reloads, and then it asks for the staff password again. The kiosk stays on. The panel has no speaker, so new rounds don't chime on it.
 
 ## What guests do
 

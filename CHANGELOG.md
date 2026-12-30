@@ -15,7 +15,9 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-Empty. Everything merged so far is live.
+### Changed
+
+- **The kitchen panel can show the kiosk and the bar queue.** Those two pages, and only those, may be shown inside the panel's own page. Every other page still refuses to be framed, and so do these two for anybody else. ([#47](https://github.com/Sticctape/sticctape.github.io/pull/47))
 
 ## 2026-12-30
 

@@ -12,3 +12,11 @@
 
 /sw.js
   Cache-Control: no-cache
+
+# The kitchen panel (a wall tablet running its own Home Assistant page) shows these two pages in a frame. Browsers follow
+# frame-ancestors over X-Frame-Options when both are there, so everything else on the site still can't be framed.
+/kiosk/*
+  Content-Security-Policy: frame-ancestors 'self' http://10.86.50.5 http://10.86.40.70 https://ha.streeter.cc
+
+/queue/*
+  Content-Security-Policy: frame-ancestors 'self' http://10.86.50.5 http://10.86.40.70 https://ha.streeter.cc
