@@ -381,6 +381,7 @@ picture { display: contents; }
 .card:has(.card__link:focus-visible) { outline: 2px solid var(--c-focus); outline-offset: 3px; }
 .card__desc { color: var(--c-text-muted); font-size: var(--step--1); line-height: 1.5; overflow-wrap: anywhere; }
 .card__ingredients { color: var(--c-text-faint); font-size: var(--step--1); line-height: 1.5; }
+.card__allergy { color: var(--c-text); font-size: var(--step--1); line-height: 1.5; overflow-wrap: anywhere; }
 .card__actions { position: relative; z-index: 2; padding: 0 var(--sp-4) var(--sp-4); margin-top: calc(-1 * var(--sp-2)); }
 .card--plain { padding: var(--sp-2); }
 .grid--menu .card { flex-direction: row; }

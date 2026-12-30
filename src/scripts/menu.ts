@@ -5,6 +5,7 @@ import { cartItems, onCart } from '../lib/cart';
 import { addToRound, startCustom, tweakDrink } from '../lib/cart-ui';
 import { cocktailCard, plainMenuCard, updateInRound } from '../lib/cards';
 import { $, h, skeletonCards, stateBlock } from '../lib/dom';
+import { cardText } from '../lib/menu-text';
 import { CAN_MAKE_URL, takesOffMenu } from '../lib/off-menu';
 import { applyTheme, partyDates, partyIsOver, partyKey } from '../lib/party';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
@@ -131,7 +132,7 @@ function render() {
             // /bar is polled, /menu is not: once /bar has a list it wins (so an un-86 shows up too).
             out: bar?.eighty_six && isTonights() ? out.has(item.cocktail.slug) : !!item.eighty_six,
             inRound: inRound.get(item.cocktail.slug) ?? 0,
-            description: item.description ?? item.cocktail.description,
+            text: cardText(menu!, item),
             onOrder: d => addToRound({ ...d, image: item.cocktail?.thumb || item.cocktail?.image }),
             onTweak: tweakDrink(item),
           })

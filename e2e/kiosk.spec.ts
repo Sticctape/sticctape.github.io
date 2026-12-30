@@ -206,6 +206,15 @@ test('an order whose answer gets lost arrives once', async ({ stack, open }) => 
   });
 });
 
+test('a card on the tablet says what is in the drink, without its story', async ({ stack, open }) => {
+  stack.ba.cocktail('painkiller').description = 'Tiki comfort under a snowdrift of nutmeg. Contains tree nuts.';
+  await openBar(stack);
+  const tablet = await startKiosk(open);
+  await expect(card(tablet, 'Painkiller').locator('.card__ingredients')).toContainText('Pineapple Juice');
+  await expect(card(tablet, 'Painkiller').locator('.card__allergy')).toHaveText('Contains tree nuts.');
+  await expect(tablet.locator('.k-card .card__desc')).toHaveCount(0);
+});
+
 test('the tablet follows the bar: a drink that ran out, a pause, the end of the night', async ({ stack, open }) => {
   await openBar(stack);
   const tablet = await startKiosk(open);

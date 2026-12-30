@@ -8,6 +8,7 @@ import { openDialog, setupDialog } from '../lib/dialogs';
 import { $, $$, drinkMedia, h, skeletonCards, stateBlock, toast } from '../lib/dom';
 import { clearKioskKey, getKioskKey, leaveKiosk, pollKiosk, sendKioskRound, setKioskKey, startKiosk } from '../lib/kiosk-api';
 import { IDLE_CLEAR_MS, findDrink, fitToMenu, idleStep, listNames, toItems, type KioskItem } from '../lib/kiosk-order';
+import { cardText } from '../lib/menu-text';
 import { openOptionsDialog } from '../lib/options-dialog';
 import { optionLines, type DrinkOptions } from '../lib/options';
 import { applyTheme, partyKey } from '../lib/party';
@@ -137,7 +138,7 @@ function drinkCard(i: MenuItem) {
   const c = i.cocktail!;
   const out = isOut(i);
   const id = `k-${c.slug}`;
-  const description = i.description ?? c.description;
+  const text = cardText(menu!, i);
   const full = items.length >= MAX_ROUND;
   return h('article', { class: `card k-card${out ? ' card--out' : ''}`, 'aria-labelledby': id },
     drinkMedia('card__media', { src: c.thumb || c.image, placeholder: c.placeholder }, ''),
@@ -145,8 +146,9 @@ function drinkCard(i: MenuItem) {
       h('h3', { class: 'card__title', id }, c.name),
       out ? h('span', { class: 'badge badge--out' }, 'Out tonight') : null,
       tagList(c.tags),
-      description ? h('p', { class: 'card__desc' }, description) : null,
+      text.line ? h('p', { class: 'card__desc' }, text.line) : null,
       c.ingredients.length ? h('p', { class: 'card__ingredients' }, ingredientLine(c)) : null,
+      text.allergy ? h('p', { class: 'card__allergy' }, text.allergy) : null,
     ),
     out || !ordering() ? null : h('div', { class: 'k-card__actions' },
       h('button', { class: 'btn btn--primary btn--lg', type: 'button', 'data-add': true, disabled: full, 'aria-label': `Add ${c.name}`, onclick: (() => add(i, null)) as EventListener }, 'Add'),

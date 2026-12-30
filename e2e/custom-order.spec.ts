@@ -201,6 +201,7 @@ test('a custom drink from first wish to history: question, answer and what was m
 test('drink names full of code, or endlessly long, are only ever text on the menu, the queue and My tab', async ({ stack, open, problems }) => {
   const evil = stack.ba.cocktail('xss-test'), long = stack.ba.cocktail('very-long');
   expect(evil.name, 'the drink under test has code in its name').toContain('<img src=x onerror=alert(1)>');
+  evil.description = 'Smoky. Contains <script>alert(2)</script> nuts.'; // the part of a description that is on the menu
   await openBar(stack);
   const phone = await open('/menu/', { device: 'phone', as: 'customer' });
   const ipad = await openQueue(open, 'tablet-portrait');
@@ -209,7 +210,7 @@ test('drink names full of code, or endlessly long, are only ever text on the men
   await test.step('on the menu and in the round', async () => {
     const drink = phone.locator('.card', { hasText: '"Quote" & Co' });
     await expect(drink.locator('.card__title')).toHaveText(evil.name);
-    await expect(drink.locator('.card__desc')).toHaveText('<script>alert(2)</script>');
+    await expect(drink.locator('.card__allergy')).toHaveText('Contains <script>alert(2)</script> nuts.');
     await expect(drink.locator('.tag')).toHaveText(['<b>bold</b>']);
     await drink.getByRole('button', { name: /to your round$/ }).tap();
     const wide = phone.locator('.card', { hasText: long.name });
