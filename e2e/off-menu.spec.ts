@@ -207,28 +207,29 @@ test('86, a finished bottle and a pause count for these drinks too', async ({ st
   });
 });
 
-test('a visitor signs in from the library, and the kiosk stays on tonight\'s menu', async ({ stack, open }) => {
+test('a visitor signs in from the library and orders, and the kiosk stays on tonight\'s menu', async ({ stack, open }) => {
   const phone = await open('/menu/', { device: 'phone' });
-  await test.step('while the bar is closed the library is only for reading', async () => {
+  const locked = phone.locator('[data-locked]');
+  await test.step('while the bar is closed the menu doesn\'t send anyone there', async () => {
     await expect(card(phone, 'Final Ward')).toBeVisible();
     await expect(phone.getByRole('link', { name: SEE_ALL })).toHaveCount(0);
-    await phone.goto('/cocktails/');
-    await expect(card(phone, 'Banana Stand')).toBeVisible();
-    await expect(notice(phone)).toBeHidden();
   });
 
   await openBar(stack);
   await test.step('open: anyone sees the way there, and signing in is all it takes', async () => {
     await phone.goto('/menu/');
     await phone.getByRole('link', { name: SEE_ALL }).tap();
-    await expect(card(phone, 'Banana Stand')).toBeVisible();
-    await expect(addTo(phone, 'Banana Stand')).toHaveCount(0);
-    await expectNoSidewaysScroll(phone, 'the library, signed out');
-    await notice(phone).getByRole('button', { name: 'Sign in to order' }).tap();
+    await expect(phone.locator('[data-results] .card')).toHaveCount(4);
+    await expect(phone.getByRole('button', { name: /to your round$/ })).toHaveCount(0);
+    await expect(notice(phone)).toBeHidden();
+    await locked.getByRole('button', { name: 'Sign in' }).tap();
     await phone.locator('#signin-password').fill(PASSWORDS.customer);
     await phone.keyboard.press('Enter');
     await addTo(phone, 'Banana Stand').tap();
     await expect(card(phone, 'Banana Stand')).toContainText('1 in your round');
+    await expect(card(phone, 'London Fog'), 'still only what we can make').toHaveCount(0);
+    await expect(notice(phone)).toContainText('Tonight\'s menu is the place to start');
+    await expect(locked).toBeHidden();
   });
 
   await test.step('the kiosk', async () => {

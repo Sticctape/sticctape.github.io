@@ -11,7 +11,7 @@ Text in **bold** is exactly what you see on the screen. "Account menu" is the bu
 | [Find and create a drink](#find-and-create-a-drink) | any |
 | [The review board](#the-review-board) | owner |
 | [Stats](#stats) and [tabs](#tabs) | owner |
-| [Look through the library](#look-through-the-library) | none |
+| [Look through the library](#look-through-the-library) | any. Without a sign-in: four drinks |
 | [Share a drink](#share-a-drink) | none |
 | [My tab, for guests](#my-tab-for-guests) | any, on a tab |
 | [Guest thumbs](#guest-thumbs) | any, on a tab |
@@ -234,9 +234,9 @@ Good to know:
 
 Every drink the bar knows how to make, with a search and a few filters.
 
-**What you need:** nothing, not even a sign-in. **Address:** https://streeter.cc/cocktails/
+**What you need:** any of the passwords, or a scan of the card at the bar. **Address:** https://streeter.cc/cocktails/
 
-1. Tap **Cocktails** in the top row.
+1. Sign in, then tap **Cocktails** in the top row.
 2. Type part of a name in the box **Search by name**. Or type something like "rye" in the ingredient box next to it or below it.
 3. Turn on **In stock only** to see just the drinks the bar has everything for.
 4. Pick an order in the sorting menu: **Name A to Z**, **Name Z to A**, **Newest first**, **Top rated**, **Strongest first** or **Lightest first**.
@@ -245,11 +245,16 @@ Every drink the bar knows how to make, with a search and a few filters.
 
 If it says "No cocktails match", tap **Clear filters** and start over.
 
+**Without a sign-in** the page shows four drinks and no search or filters. Below them it fades out, with a **Sign in** button that
+opens the whole library right there. The four change once a day and are the same for everybody, so reloading the page doesn't show
+more. They are picked from the drinks the bar can make.
+
 ## Share a drink
 
 **What you need:** nothing, not even a sign-in.
 
-1. Open the drink: tap **Cocktails** in the top row, then its name.
+1. Open the drink: tap **Cocktails** in the top row, then its name. Without a sign-in you find it there only if it is one of the
+   day's four. Drinks on tonight's menu always open.
 2. Tap **Share**, near the bottom.
 3. On a phone, pick the app and the person. On a computer without a share window you see "Link copied." Paste it wherever you like.
 

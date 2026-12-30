@@ -393,7 +393,7 @@ it is down.
 **How to tell:** the front page does not show it. It looks normal and says **The bar is open - ordering is live**. Look here
 instead:
 
-1. Open `https://streeter.cc/cocktails/`, on any phone.
+1. Open `https://streeter.cc/cocktails/`, on a phone that is signed in. (Without a sign-in there is no search.)
 2. Type part of a drink's name in **Search by name**.
 3. If it says **Could not load the library**, Bar Assistant is not answering. If you get drinks, it is fine. (Type something. In
    the first few minutes the plain list can still come from a short-lived copy.)
@@ -447,7 +447,7 @@ order from the menu and send a custom request.
 | **The bar is having trouble right now. Try again shortly.** | The creator server is off, full or not reachable. | Steps below. |
 
 1. Wait two minutes and try again.
-2. Search for a drink on the **Cocktails** page. If it says **Could not load the library**, the whole homelab is down. See
+2. Sign in and search for a drink on the **Cocktails** page. If it says **Could not load the library**, the whole homelab is down. See
    [the part above](#bar-assistant-or-the-homelab-is-down).
 3. If only Create and Find are down, starting that server again needs the runbook. It can wait until tomorrow.
 

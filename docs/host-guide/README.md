@@ -82,7 +82,7 @@ The links in the top row are there for everyone, except **Shelf**, which shows u
 |---|---|---|---|
 | Home | streeter.cc | everyone | Tap the logo |
 | Tonight's menu | streeter.cc/menu/ | everyone, ordering needs a sign-in | Top row, **Tonight** |
-| Cocktail library | streeter.cc/cocktails/ | everyone | Top row, **Cocktails** |
+| Cocktail library | streeter.cc/cocktails/ | any password. Without one: four drinks | Top row, **Cocktails** |
 | One drink | streeter.cc/cocktail/?s= followed by the drink's short name | everyone, amounts for friend and up | Tap a drink's name |
 | The shelf | streeter.cc/shelf/ | any sign-in | Top row, **Shelf** |
 | Find a cocktail | streeter.cc/find/ | any sign-in | Top row, **Find** |

@@ -16,7 +16,7 @@ site, plus one small Worker for link previews. Every drink, tonight's menu and t
 | --- | --- |
 | `/` | Hero, live open / closed status, the drink of the week when one is running, tonight's menu preview (follows a menu being switched on or off), how ordering works, About |
 | `/menu/` | Tonight's menu by category, with Add to round buttons for signed-in guests while the bar is open. `?m=<menu>` opens one seasonal or party menu |
-| `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
+| `/cocktails/` | The library: search, ingredient filter, in-stock toggle, sort, pages. Without a sign-in: four drinks that change every day, no search or filters, and a prompt to sign in. The API sends no more than those four |
 | `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec and a "Make a batch" calculator |
 | `/shelf/` | The bottles that are in stock, with photos, grouped by spirit, the ones without alcohol too. Any signed-in person, the guest password is enough; no prices, levels or notes. The link to it only shows once signed in |
 | `/find/` | Describe a mood, get one to three recipes straight from the bar books, with book and page. Signed-in people; party guests need a tab, and share their tries until the bar has served them |

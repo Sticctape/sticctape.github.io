@@ -257,6 +257,12 @@ async function api(req, res, path, url) {
   }
   if (method === 'GET' && path === '/menu') return send(200, options.decorate(pos.menuDecorate(menu(role))));
   if (method === 'GET' && path === '/cocktails') {
+    if (!role && req.headers.authorization) return send(401, { error: 'Sign in first', code: 'login_required' });
+    if (!role) {
+      // The real API draws these four by lot, new ones every day.
+      const four = [...COCKTAILS].sort((a, b) => Number(b.in_stock) - Number(a.in_stock)).slice(0, 4);
+      return send(200, { data: four.map(c => viewFor(c, role)), meta: { page: 1, last_page: 1, total: COCKTAILS.length, preview: true } });
+    }
     const q = (url.searchParams.get('q') || '').toLowerCase();
     const ing = (url.searchParams.get('ingredient') || '').toLowerCase();
     let list = COCKTAILS.filter(c => (!q || c.name.toLowerCase().includes(q))

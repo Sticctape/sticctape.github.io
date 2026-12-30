@@ -102,7 +102,8 @@ export interface Menu {
 
 export interface CocktailPage {
   data: Cocktail[];
-  meta: { page: number; last_page: number; total: number | null };
+  /** `preview`: a few drinks for a visitor who isn't signed in, whatever was asked for. `total` still counts them all. */
+  meta: { page: number; last_page: number; total: number | null; preview?: boolean };
 }
 
 export const SPEC_ROLES: Role[] = ['owner', 'staff', 'friend'];

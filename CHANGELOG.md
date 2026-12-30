@@ -15,7 +15,9 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-Empty. Everything merged so far is live.
+### Changed
+
+- **The library is for people who sign in.** A visitor who isn't signed in sees four drinks, a new pick every day, with no search or filters. Below them the page fades out and asks to sign in, and that opens the whole library on the spot. The guest password or a scan of the card is enough. Tonight's menu, the home page and links to one drink stay open to everybody. ([#SITENUM](https://github.com/Sticctape/sticctape.github.io/pull/SITENUM)) Needs: [InventoryAPI PRNUM](https://github.com/Sticctape/InventoryAPI/pull/PRNUM). Without it everybody still sees everything.
 
 ## 2026-12-30
 
