@@ -15,9 +15,14 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
+Empty. Everything merged so far is live.
+
+## 2026-12-30
+
 ### Added
 
 - **Stock, a page for what is there and what isn't.** Everything Bar Assistant knows is in one list with a big switch each, for staff and the owner, on a phone or a laptop. Bar Assistant has every change at once, and what is changed there shows here. The owner adds what is missing, with a photo if there is one: the site guesses what it is and what it counts as, and creates it in Bar Assistant too. (PRNUM) Needs: APINUM, with D1 migration 0019.
+- **The allergy note is on the home page and library cards too.** Guests can add a drink from there, and on a phone those cards don't list the ingredients. ([#43](https://github.com/Sticctape/sticctape.github.io/pull/43))
 
 ### Changed
 

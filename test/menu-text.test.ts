@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allergyNote, cardText } from '../src/lib/menu-text';
+import { allergyNote, allergyText, cardText } from '../src/lib/menu-text';
 import type { Menu, MenuItem } from '../src/lib/types';
 
 const STORY = 'Gin, genepy and lime under a white cacao foam. An evergreen with snow on it, descended from the Last Word.';
@@ -55,6 +55,12 @@ describe('cardText', () => {
   it('shows the line the owner wrote on a seasonal or party menu', () => {
     expect(cardText(party, item('Bubbles at midnight.', `${STORY} Contains egg.`))).toEqual({ line: 'Bubbles at midnight.', allergy: 'Contains egg.' });
     expect(cardText(party, item('Bubbles. Contains egg.', 'Contains egg.'))).toEqual({ line: 'Bubbles. Contains egg.', allergy: null });
+  });
+  it('keeps only the allergy notes for the home page, the owner\'s own included', () => {
+    expect(allergyText(party, item('Bubbles at midnight.', `${STORY} Contains egg.`))).toEqual({ line: null, allergy: 'Contains egg.' });
+    expect(allergyText(party, item('Bubbles. Contains egg.', 'Contains egg.'))).toEqual({ line: null, allergy: 'Contains egg.' });
+    expect(allergyText(party, item('Now with peanuts. Contains nuts.', 'Contains egg.'))).toEqual({ line: null, allergy: 'Contains nuts. Contains egg.' });
+    expect(allergyText(party, item(null, STORY))).toEqual({ line: null, allergy: null });
   });
   it('does not list the ingredients twice on Bar Assistant\'s own menu', () => {
     expect(cardText(regular, item('Gin, Lime juice', null))).toEqual({ line: null, allergy: null });
