@@ -102,6 +102,38 @@ test('switching a party on takes over the menu on a guest\'s phone, and switchin
   });
 });
 
+test('a menu card says what is in the drink, and the story is on the drink\'s own page', async ({ stack, open }) => {
+  const STORY = 'Navy-strength tiki comfort under a snowdrift of nutmeg. Named for what it does to a long day at sea.';
+  stack.ba.cocktail('painkiller').description = `${STORY} Contains tree nuts.\n\n**Foam**\n\nMakes one load. Don't whip it.`;
+  await openBar(stack);
+  const phone = await open('/menu/', { as: 'customer', device: 'phone' });
+  const card = (name: string) => phone.locator('[data-menu] .card', { hasText: name });
+
+  await test.step('on the regular menu', async () => {
+    await expect(card('Painkiller').locator('.card__ingredients')).toContainText('Pineapple Juice');
+    await expect(card('Painkiller').locator('.card__allergy')).toHaveText('Contains tree nuts.');
+    await expect(phone.locator('[data-menu] .card:has(.card__media) .card__desc')).toHaveCount(0);
+  });
+
+  await switchParty(stack, await createNye(stack), true);
+  await unlockPhone(phone);
+  await expect(title(phone)).toHaveText("New Year's Eve");
+
+  await test.step('on a party menu, where the owner can add a line', async () => {
+    await expect(card('Painkiller').locator('.card__ingredients')).toContainText('Pineapple Juice');
+    await expect(card('Painkiller').locator('.card__allergy')).toHaveText('Contains tree nuts.');
+    await expect(card('Painkiller').locator('.card__desc')).toHaveCount(0);
+    await expect(card('Final Ward').locator('.card__desc')).toHaveText('Rye, sharp and herbal. The warm-up act.');
+    await expect(card('Final Ward').locator('.card__allergy')).toHaveCount(0);
+    await expect(phone.locator('[data-menu]')).not.toContainText('snowdrift');
+  });
+
+  await test.step('the whole story is one tap away', async () => {
+    await phone.getByRole('link', { name: 'Painkiller', exact: true }).tap();
+    await expect(phone.locator('.detail__desc')).toContainText(`${STORY} Contains tree nuts.`);
+  });
+});
+
 test('a guest scans the party\'s QR code, signs in and orders, and the drink lands on the bar\'s queue', async ({ stack, open }) => {
   await openBar(stack);
   const party = await createNye(stack);

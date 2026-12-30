@@ -10,7 +10,8 @@ export interface CardOptions {
   onTweak?: () => void;
   eager?: boolean;
   showStock?: boolean;
-  description?: string | null;
+  /** Words for the card, from cardText in menu-text.ts. */
+  text?: { line: string | null; allergy: string | null };
   /** 86'd tonight: greyed with "Out tonight", cannot be added. */
   out?: boolean;
   /** How many of this drink are already in the guest's round. */
@@ -49,8 +50,9 @@ export function cocktailCard(c: Cocktail, opts: CardOptions = {}) {
       opts.out ? h('span', { class: 'badge badge--out' }, 'Out tonight') : null,
       opts.showStock && !c.in_stock ? h('span', { class: 'badge badge--muted' }, 'Not on the shelf') : null,
       tagList(c.tags),
-      opts.description ? h('p', { class: 'card__desc' }, opts.description) : null,
+      opts.text?.line ? h('p', { class: 'card__desc' }, opts.text.line) : null,
       c.ingredients.length ? h('p', { class: 'card__ingredients' }, ingredientLine(c)) : null,
+      opts.text?.allergy ? h('p', { class: 'card__allergy' }, opts.text.allergy) : null,
     ),
   );
   card.append(main);
