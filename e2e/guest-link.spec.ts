@@ -204,7 +204,7 @@ test('a box that asks for the password closes when the camera opens the card in 
 test('the menu stays on the screen when the load from before the sign-in fails late, or the one after it does', async ({ stack, open }) => {
   const address = await scanned(stack);
   const phone = await open('/', { device: 'phone' });
-  const cards = phone.locator('[data-menu] .card');
+  const cards = phone.locator('[data-menu] .card:not(.card--skeleton)'); // not the grey placeholders: the menu itself
   const broken = { status: 502, json: { error: 'Bar Assistant did not answer' } };
   let letGo = () => {};
   const gate = new Promise<void>(done => { letGo = done; });
