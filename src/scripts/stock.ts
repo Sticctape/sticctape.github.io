@@ -387,10 +387,10 @@ async function add() {
   okBtn.textContent = 'Adding...';
   try {
     const r = await addItem({ name, kind, abv, parent_id: parent?.id ?? null, in_stock: f.inStock.checked, photo });
-    if (r.in_stock !== f.inStock.checked) toast(`${name} was added, but it isn't marked in stock yet. Flip its switch.`, 'error');
-    else if (!r.photo_saved) toast(`${name} was added, but without the photo. You can add one in Bar Assistant.`, 'error');
+    const short = r.in_stock !== f.inStock.checked ? 'it isn\'t marked in stock yet. Flip its switch.' : r.photo_saved ? '' : 'the photo didn\'t make it. You can add one in Bar Assistant.';
+    dialog.close(); // first: a message inside it would go with it
+    if (short) toast(`${name} was added, but ${short}`, 'error');
     else toast(`${name} is on the list and in Bar Assistant`, 'success');
-    dialog.close();
     resetForm();
     search.value = '';
     if (r.item && stock) {

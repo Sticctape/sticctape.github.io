@@ -2,8 +2,8 @@
 // It reads the same made-up drinks as the site's mock (mock/cocktails.json). Tests change it directly, for example
 // `stack.ba.setStock('Sweet Vermouth', false)` or `stack.ba.down = true`.
 //
-// streeter-api keeps Bar Assistant's answers for a while: cocktails and the menu for two minutes, stock for one (bottles),
-// five (drink options) or ten (the cocktail creator). So change them before the first page load of a test: a change made
+// streeter-api keeps Bar Assistant's answers for a while: cocktails and the menu for two minutes, stock for 15 seconds (the
+// stock page), one minute (bottles), five (the shelf page, drink options) or ten (the cocktail creator). So change them before the first page load of a test: a change made
 // later is not seen, and a check that "nothing happened" would prove nothing.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +17,13 @@ interface SourceCocktail {
   tags?: string[]; in_stock?: boolean; ingredients: SourceIngredient[];
 }
 
-export interface BaIngredient { id: number; name: string; in_bar_shelf: boolean; strength: number; materialized_path: null; ingredient_parts: never[] }
+export interface BaIngredient {
+  id: number; name: string; in_bar_shelf: boolean; strength: number;
+  /** The ids it is under, broadest first: "12/34/". */
+  materialized_path: string | null;
+  ingredient_parts: never[];
+  images: { id: number; file_path: string; url: string; thumb_url: string; placeholder_hash: string | null }[];
+}
 export interface BaCocktail {
   id: number; bar_id: number; slug: string; name: string; description: string | null; instructions: string | null;
   garnish: string | null; glass: { id: number; name: string } | null; method: { id: number; name: string; dilution_percentage: number } | null;
@@ -57,6 +63,10 @@ export class FakeBarAssistant extends FakeServer {
   slowCocktailMs = 0;
   /** true: stock changes are refused with 403, like a token without the right. */
   forbidStockWrites = false;
+  /** What somebody added over the API, as it was sent. */
+  readonly added: { name: string; parent_ingredient_id?: number; strength?: number; images?: number[]; authorization: string }[] = [];
+  /** Pictures somebody uploaded over the API, by image id. */
+  readonly pictures = new Map<number, Buffer>();
   /** Every stock change the API asked for. */
   readonly stockWrites: StockWrite[] = [];
 
@@ -91,10 +101,16 @@ export class FakeBarAssistant extends FakeServer {
   ingredient(name: string, inStock = true): BaIngredient {
     let found = this.ingredients.find(i => i.name === name);
     if (!found) {
-      found = { id: 500 + this.ingredients.length, name, in_bar_shelf: inStock, strength: 0, materialized_path: null, ingredient_parts: [] };
+      found = { id: 500 + this.ingredients.length, name, in_bar_shelf: inStock, strength: 0, materialized_path: null, ingredient_parts: [], images: [] };
       this.ingredients.push(found);
     }
     return found;
+  }
+
+  /** Put an ingredient under a broader one: `under('Tanqueray', 'Gin')`. */
+  under(name: string, parent: string): void {
+    const p = this.ingredient(parent);
+    this.ingredient(name).materialized_path = `${p.materialized_path ?? ''}${p.id}/`;
   }
 
   /** Put ingredients in stock or take them out, by name. */
@@ -128,6 +144,8 @@ export class FakeBarAssistant extends FakeServer {
     let m: RegExpExecArray | null;
 
     if ((m = /^\/images\/(\d+)\/thumb$/.exec(p))) {
+      const picture = this.pictures.get(Number(m[1]));
+      if (picture) return { raw: picture, type: 'image/webp' };
       const img = this.cocktails.flatMap(c => c.images).find(i => String(i.id) === m![1]);
       return img ? this.photo(img.file_path.split('/').pop()!) : undefined;
     }
@@ -141,6 +159,28 @@ export class FakeBarAssistant extends FakeServer {
     }
     if (p === '/bars/1') return { json: { data: { id: 1, name: this.barName, description: 'Local test bar', images: [] } } };
 
+    // The answer to a new ingredient is empty: its id is only in the address it gives. It is not in stock yet.
+    if (p === '/ingredients' && req.method === 'POST') {
+      if (this.forbidStockWrites) return { status: 403, json: {} };
+      const body = req.json<{ name: string; parent_ingredient_id?: number; strength?: number; images?: number[] }>();
+      this.added.push({ ...body, authorization: String(req.headers.authorization ?? '') });
+      const parent = this.ingredients.find(i => i.id === body.parent_ingredient_id);
+      if (body.parent_ingredient_id && !parent) return { status: 422, json: {} };
+      const made: BaIngredient = {
+        id: 500 + this.ingredients.length, name: body.name, in_bar_shelf: false, strength: body.strength ?? 0, ingredient_parts: [],
+        materialized_path: parent ? `${parent.materialized_path ?? ''}${parent.id}/` : null,
+        images: (body.images ?? []).map(id => ({ id, file_path: `ingredients/1/${id}.webp`, url: '', thumb_url: `/api/images/${id}/thumb`, placeholder_hash: null })),
+      };
+      this.ingredients.push(made);
+      return { status: 201, raw: '', headers: { Location: `/api/ingredients/${made.id}` } };
+    }
+    if (p === '/images' && req.method === 'POST') {
+      const data = /^data:image\/[a-z]+;base64,(.+)$/.exec(req.json<{ images?: { image: string }[] }>().images?.[0]?.image ?? '');
+      if (!data) return { status: 422, json: {} };
+      const id = 9000 + this.pictures.size;
+      this.pictures.set(id, Buffer.from(data[1]!, 'base64'));
+      return { status: 201, json: { data: [{ id }] } };
+    }
     if (p === '/ingredients') {
       const data = req.query.get('filter[bar_shelf]') ? this.ingredients.filter(i => i.in_bar_shelf) : this.ingredients;
       return { json: { data, meta: { current_page: 1, last_page: 1, total: data.length } } };
@@ -149,6 +189,7 @@ export class FakeBarAssistant extends FakeServer {
       const ids = req.json<{ ingredients?: number[] }>().ingredients ?? [];
       this.stockWrites.push({ action: m[1] as 'store' | 'delete', ingredients: ids, authorization: String(req.headers.authorization ?? '') });
       if (this.forbidStockWrites) return { status: 403, json: {} };
+      if (ids.some(id => !this.ingredients.some(i => i.id === id))) return { status: 422, json: {} };
       for (const i of this.ingredients) if (ids.includes(i.id)) i.in_bar_shelf = m[1] === 'store';
       return { status: 204, raw: '' };
     }
