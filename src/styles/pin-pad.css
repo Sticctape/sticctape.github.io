@@ -1,15 +1,24 @@
-/* The lock on the bar queue of a kiosk tablet (src/lib/kiosk-gate.ts): big keys, no on-screen keyboard. */
-.pin-gate { display: grid; justify-items: center; align-content: start; gap: var(--sp-3); padding: var(--sp-4); text-align: center; -webkit-user-select: none; user-select: none; }
+/* The lock on the bar queue of a kiosk tablet (src/lib/kiosk-gate.ts): big keys, no on-screen keyboard.
+   All of it has to fit without a scroll bar in the kitchen panel's frame, about 960 x 600: e2e/kiosk-pin.spec.ts checks. */
+.q-body:has(> .pin-gate) { padding-block: var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom)); }
+.pin-gate { display: grid; justify-items: center; align-content: start; gap: var(--sp-2); text-align: center; -webkit-user-select: none; user-select: none; }
 .pin-gate h2 { font-size: var(--step-3); line-height: 1.05; }
 .pin-gate__other { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); }
-.pin-gate__why { max-width: 32rem; }
-.pin-gate__say { min-height: 1.5em; color: var(--c-danger); font-weight: 600; }
-.pin-dots { display: flex; gap: var(--sp-4); padding-top: var(--sp-1); }
+.pin-gate__why { max-width: 40rem; }
+.pin-gate__say { color: var(--c-danger); font-weight: 600; }
+.pin-gate__line, .pin-form .pin-gate__say { min-height: 1.5em; line-height: 1.5; }
+.pin-gate .state { padding: var(--sp-5); }
+.pin-dots { display: flex; gap: var(--sp-4); margin-bottom: var(--sp-1); }
 .pin-dots span { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--c-accent); }
 .pin-dots .is-on { background: var(--c-accent); }
 .pin-keys { display: grid; grid-template-columns: repeat(3, minmax(4.5rem, 6.5rem)); gap: var(--sp-2); }
-.pin-key { min-height: 4rem; padding: 0; border-radius: var(--r-md); font-size: var(--step-2); font-variant-numeric: tabular-nums; }
+.pin-key { min-height: clamp(2.75rem, 10.6dvh, 4rem); padding: 0; border-radius: var(--r-md); font-size: var(--step-2); font-variant-numeric: tabular-nums; }
 .pin-key--del { font-size: var(--step-0); }
-.pin-form { display: grid; gap: var(--sp-3); width: min(26rem, 100%); text-align: left; -webkit-user-select: text; user-select: text; }
+.pin-form { display: grid; gap: var(--sp-2) var(--sp-3); width: min(26rem, 100%); text-align: left; -webkit-user-select: text; user-select: text; }
 .pin-form .input { min-height: 3.5rem; font-size: 1.15rem; }
 .pin-form .pin-gate__say { text-align: center; }
+/* Wide and low: the two fields side by side, which also leaves more of them above the on-screen keyboard. */
+@media (min-width: 40rem) and (max-height: 48rem) {
+  .pin-form { grid-template-columns: 3fr 2fr; width: min(36rem, 100%); }
+  .pin-form > :not(.field) { grid-column: 1 / -1; }
+}

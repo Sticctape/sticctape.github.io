@@ -10,18 +10,20 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   <div class="kiosk" data-kiosk>
     <!-- Staff: turn this tablet into a kiosk -->
     <section class="k-setup container" data-view="setup" hidden>
-      <img src="/brand/streeters-wordmark-white-h128.webp" alt="The Streeters" width="333" height="128" />
-      <h1 class="display" data-setup-title>Kiosk</h1>
-      <p class="k-setup__lede" data-setup-lede></p>
-      <div class="field k-setup__pin" data-setup-pin hidden>
-        <label for="kiosk-pin">PIN for the bar queue <span class="muted">(optional)</span></label>
-        <input class="input" id="kiosk-pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="kiosk-pin-hint kiosk-setup-error" data-pin />
-        <p class="hint" id="kiosk-pin-hint">4 digits. The PIN opens the bar queue on this tablet, so you don't need the staff password for it. Works on this tablet only.</p>
-      </div>
-      <p class="form-error" id="kiosk-setup-error" role="alert" data-setup-error></p>
-      <div class="k-setup__actions">
-        <button class="btn btn--primary btn--lg" type="button" data-setup-go></button>
-        <a class="btn btn--ghost btn--lg" href="/queue/" data-setup-queue hidden>Back to the queue</a>
+      <div class="k-setup__main">
+        <img src="/brand/streeters-wordmark-white-h128.webp" alt="The Streeters" width="333" height="128" />
+        <h1 class="display" data-setup-title>Kiosk</h1>
+        <p class="k-setup__lede" data-setup-lede></p>
+        <div class="field k-setup__pin" data-setup-pin hidden>
+          <label for="kiosk-pin">PIN for the bar queue <span class="muted">(optional)</span></label>
+          <input class="input" id="kiosk-pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="kiosk-pin-hint kiosk-setup-error" data-pin />
+          <p class="hint" id="kiosk-pin-hint">4 digits. The PIN opens the bar queue on this tablet, so you don't need the staff password for it. Works on this tablet only.</p>
+        </div>
+        <p class="form-error" id="kiosk-setup-error" role="alert" data-setup-error></p>
+        <div class="k-setup__actions">
+          <button class="btn btn--primary btn--lg" type="button" data-setup-go></button>
+          <a class="btn btn--ghost btn--lg" href="/queue/" data-setup-queue hidden>Back to the queue</a>
+        </div>
       </div>
       <ul class="k-setup__tips" data-setup-tips hidden>
         <li>Guests can order here without a phone. Each order goes in the queue under the name they type.</li>

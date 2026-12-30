@@ -69,6 +69,7 @@ body:has(.q) .btn:active:not(:disabled), body:has(.own) .btn:active:not(:disable
 
 /* ---- rounds: one ticket per round, oldest first, so new rounds land at the end and nothing above moves */
 .q-body { padding-bottom: calc(var(--sp-9, 6rem) + 10rem + env(safe-area-inset-bottom)); } /* the last ticket can scroll clear of three undo bars */
+.q-body:has(> :is(.state, .q-gate):only-child):not(:has(.q-done)) { padding-bottom: calc(var(--sp-5) + env(safe-area-inset-bottom)); } /* no tickets: nothing to scroll */
 .q-rounds { list-style: none; padding: 0; display: grid; gap: var(--sp-4); align-items: start; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .q-rounds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1700px) { .q-rounds { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
