@@ -22,6 +22,11 @@ export function openDialog(dialog: HTMLDialogElement, focus?: HTMLElement | null
   openers.set(dialog, document.activeElement as HTMLElement | null);
   if (!dialog.open) dialog.showModal();
   document.documentElement.classList.add('has-modal');
-  // Focus the first useful field rather than the close button.
-  requestAnimationFrame(() => focus?.focus());
+  // Focus the first useful field rather than the close button. Not when somebody got to a field before this did: what they
+  // type next, Enter included, belongs there and not to a button.
+  const start = document.activeElement;
+  requestAnimationFrame(() => {
+    const now = document.activeElement;
+    if (now === start || !dialog.contains(now)) focus?.focus();
+  });
 }
