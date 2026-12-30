@@ -1,0 +1,15 @@
+/* The lock on the bar queue of a kiosk tablet (src/lib/kiosk-gate.ts): big keys, no on-screen keyboard. */
+.pin-gate { display: grid; justify-items: center; align-content: start; gap: var(--sp-3); padding: var(--sp-4); text-align: center; -webkit-user-select: none; user-select: none; }
+.pin-gate h2 { font-size: var(--step-3); line-height: 1.05; }
+.pin-gate__other { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); }
+.pin-gate__why { max-width: 32rem; }
+.pin-gate__say { min-height: 1.5em; color: var(--c-danger); font-weight: 600; }
+.pin-dots { display: flex; gap: var(--sp-4); padding-top: var(--sp-1); }
+.pin-dots span { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--c-accent); }
+.pin-dots .is-on { background: var(--c-accent); }
+.pin-keys { display: grid; grid-template-columns: repeat(3, minmax(4.5rem, 6.5rem)); gap: var(--sp-2); }
+.pin-key { min-height: 4rem; padding: 0; border-radius: var(--r-md); font-size: var(--step-2); font-variant-numeric: tabular-nums; }
+.pin-key--del { font-size: var(--step-0); }
+.pin-form { display: grid; gap: var(--sp-3); width: min(26rem, 100%); text-align: left; -webkit-user-select: text; user-select: text; }
+.pin-form .input { min-height: 3.5rem; font-size: 1.15rem; }
+.pin-form .pin-gate__say { text-align: center; }

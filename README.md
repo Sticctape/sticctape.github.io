@@ -204,8 +204,15 @@ rounds **Kiosk: call the name**.
 
 - **The tablet is signed out.** It trades the staff login for a kiosk key (`src/lib/kiosk-api.ts`) that can send rounds and nothing
   else, for 18 hours. The menu is fetched without a login, so amounts never reach the tablet.
-- **Leaving** takes the staff password (**Staff**, top right). Or switch it off from the queue screen: **Bar**, **Kiosk tablets**.
-  Until then every page on the tablet leads back to the kiosk (`stayOnKiosk` in `src/scripts/app.ts`).
+- **The queue is behind a PIN** (**Staff**, top right). With 4 digits chosen at the start, or the first time staff open the queue,
+  `/queue/` asks for them on this tablet (`src/lib/kiosk-gate.ts`), and the kiosk stays on until it is switched off. That login is
+  kept in the page's memory only (`keepSessionInPage` in `src/lib/session.ts`). It ends with **Lock**, a reload, any other page, or
+  15 minutes without a touch. Never put it in `localStorage`: guests get the tablet back.
+- **Switch it off** from any queue screen: **Bar**, **Kiosk tablets**. Without a PIN, **Staff** on the tablet does it too, with the
+  staff password. Until then every page on the tablet but the queue leads back to the kiosk (`stayOnKiosk` in `src/scripts/app.ts`).
+- **In a frame** (the kitchen panel, see `public/_headers`) both pages tell the page around them which one is up:
+  `postMessage({ streeters: 'kiosk' })` or `'queue'`. The panel opens `/queue/?kiosk`, which leads to `/kiosk/` as long as the
+  browser isn't a kiosk.
 - **Nothing is kept.** An order lives in memory in `src/scripts/kiosk.ts` and is gone when it is sent, started over, or left alone
   for a minute (`IDLE_CLEAR_MS` in `src/lib/kiosk-order.ts`). Don't put any of it in `localStorage`.
 - **A send without an answer** is tried again with the same `Idempotency-Key`, and the order can't be changed until the bar

@@ -12,6 +12,9 @@ html:has(.kiosk) :is(input, textarea) { -webkit-user-select: text; user-select: 
 .k-setup__lede { color: var(--c-text-muted); font-size: var(--step-1); max-width: 36rem; line-height: 1.45; }
 .k-setup__tips { display: grid; gap: var(--sp-3); max-width: 38rem; padding: var(--sp-5) var(--sp-5) var(--sp-5) calc(var(--sp-5) + 1.1rem); text-align: left; border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); }
 .k-setup__tips li::marker { color: var(--c-accent); }
+.k-setup__pin { width: min(22rem, 100%); text-align: left; }
+.k-setup__pin .input { font-size: 1.15rem; min-height: 3.5rem; }
+.k-staff__lost { color: var(--c-text-muted); font-size: var(--step--1); text-align: center; }
 .k-setup__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); }
 
 /* ---- menu */

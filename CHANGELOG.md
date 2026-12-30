@@ -15,6 +15,10 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
+### Added
+
+- **A kiosk tablet opens the bar queue with a PIN.** Staff choose four digits when they start the kiosk, or the first time they open the queue on it. From then on **Staff** and the PIN lead to the queue, on that tablet only, and **Lock** leads back to the menu. The queue also locks when the page is left, reloaded, or not touched for 15 minutes. A tablet with a PIN stays set up until it is switched off, so the staff password is typed once. ([#48](https://github.com/Sticctape/sticctape.github.io/pull/48)) Needs: [InventoryAPI 41](https://github.com/Sticctape/InventoryAPI/pull/41), with D1 migration 0020.
+
 ### Changed
 
 - **The kitchen panel can show the kiosk and the bar queue.** Those two pages, and only those, may be shown inside the panel's own page. Every other page still refuses to be framed, and so do these two for anybody else. ([#47](https://github.com/Sticctape/sticctape.github.io/pull/47))
