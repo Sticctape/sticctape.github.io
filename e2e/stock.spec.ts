@@ -149,7 +149,7 @@ test('"Got it" hides the last pour line until it changes, and an empty bottle ne
     await expect(ipad.getByRole('button', { name: 'Picked up: London Fog' })).toBeVisible();
     // The gin goes down as usual. The Nonino stays at zero, it does not go below.
     await expect.poll(() => shelf(stack)).toEqual({ Citadelle: '658+0', 'Amaro Nonino': '0+0' });
-    expect(stack.ba.stockWrites, 'Bar Assistant is only changed when the owner says so').toEqual([]);
+    expect(stack.ba.stockWrites, 'the countdown is a guess: only a person takes something out of stock').toEqual([]);
   });
 });
 

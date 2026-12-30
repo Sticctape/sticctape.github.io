@@ -12,6 +12,7 @@ import {
 import { openSignIn } from '../lib/signin';
 
 const MAX = 24;
+const ASK_AGAIN_MS = 5000;
 const gate = $('[data-sl-gate]')!;
 const page = $('[data-sl]')!;
 const linesBox = $('[data-sl-lines]')!;
@@ -93,14 +94,20 @@ function got(l: ShoppingLine, qty: number) {
     const next = await buyLine(op, l.id, qty);
     taps.delete(key);
     return next;
-  }, `Got ${qty} ${l.label}`, err => { if (errCode(err) === 'gone') taps.delete(key); }).then(askBar);
+  }, `Got ${qty} ${l.label}`, err => { if (errCode(err) === 'gone') taps.delete(key); }).then(() => askBar());
 }
 
-/** After a purchase, Bar Assistant may still have the bottle's ingredient as out. */
-async function askBar() {
+/** After a purchase, Bar Assistant may still have the bottle's ingredient as out. Or it is only slow: then ask once more. */
+async function askBar(again = true) {
   if (waiting || !data?.bought.some(b => b.bottle_id)) return;
-  shelf = await listBottles().catch(() => null);
-  if (!waiting && data) renderBought();
+  const next = await listBottles().catch(() => null);
+  if (waiting || !data) return;
+  if (again && next && data.bought.some(p => outAt(next, p))) {
+    setTimeout(() => void askBar(false), ASK_AGAIN_MS);
+    return;
+  }
+  shelf = next;
+  renderBought();
 }
 
 // ---------------------------------------------------------------- lines
@@ -186,16 +193,21 @@ function renderLines(d: Shopping) {
 
 // ---------------------------------------------------------------- bought
 
+/** What it pours as, when Bar Assistant still has that as out. */
+function outAt(s: OwnerShelf, p: Purchase) {
+  const b = p.bottle_id ? s.bottles.find(x => x.id === p.bottle_id) : null;
+  return b?.offer === 'in' ? b.ingredient : null;
+}
+
 function boughtRow(p: Purchase) {
-  const b = p.bottle_id ? shelf?.bottles.find(x => x.id === p.bottle_id) : null;
-  const ing = b?.offer === 'in' ? b.ingredient : null;
+  const ing = shelf && outAt(shelf, p);
   return h('li', { class: 'sl-bought__row' },
     h('div', { class: 'sl-row__main' },
       h('p', {}, h('strong', {}, p.label), p.qty > 1 ? ` x${p.qty}` : ''),
       p.new_bottle && p.bottle_id
         ? h('p', { class: 'bt-row__meta' }, 'New on the shelf. ', h('a', { href: `/bottles/#${p.bottle_id}` }, 'Fill in the brand and size'), ' to show it to guests.') : null,
-      ing && shelf?.ba_url
-        ? h('p', { class: 'bt-row__meta' }, `Bar Assistant still has ${ing.name} as out. `, h('a', { href: `${shelf.ba_url}/ingredients/${ing.id}`, target: '_blank', rel: 'noopener' }, 'Change it there'), ' so its drinks show up.') : null),
+      ing
+        ? h('p', { class: 'bt-row__meta' }, `Bar Assistant still has ${ing.name} as out. `, h('a', { href: '/stock/' }, 'Switch it in on the Stock page'), ' so its drinks show up.') : null),
     h('button', { class: 'btn btn--sm btn--ghost', type: 'button', 'data-k': `undo-${p.id}`, 'aria-label': `Undo ${p.label}`, onclick: on(() => void change(() => undoPurchase(p.id), `${p.label} is back on the list`)) }, 'Undo'));
 }
 

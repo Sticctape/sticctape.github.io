@@ -299,7 +299,7 @@ phone for it, sign out there first.
 
 1. Open `https://streeter.cc/parties/` and tap **Preview** on the party. Read the whole menu once more.
 2. Open the party and look for **Out of stock** next to a drink. Buy the bottle, or take the drink off. This only knows the
-   stock in Bar Assistant, so have a look at the [Bottles page](03-bottles-and-stock.md) for empty ones too.
+   stock in Bar Assistant, so go through the [Stock page](03-bottles-and-stock.md#mark-things-in-or-out-of-stock) first.
 3. Print the cards, the menu and the prep sheet. See [chapter 6](06-print-the-pack.md).
 4. Check that the password on the cards is the guest password, spelled right. The print page does not check it for you.
 

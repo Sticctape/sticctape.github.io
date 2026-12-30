@@ -122,7 +122,7 @@
 .filters__search svg { position: absolute; left: 0.9rem; top: 50%; translate: 0 -50%; width: 1.1rem; height: 1.1rem; color: var(--c-text-faint); pointer-events: none; }
 .filters__search .input { padding-left: 2.6rem; }
 .filters .switch { padding-inline: var(--sp-2); }
-.select { appearance: none; padding-right: 2.5rem; background-image: linear-gradient(45deg, transparent 50%, var(--c-text-muted) 50%), linear-gradient(135deg, var(--c-text-muted) 50%, transparent 50%); background-position: calc(100% - 1.15rem) 55%, calc(100% - 0.8rem) 55%; background-size: 0.35rem 0.35rem; background-repeat: no-repeat; background-color: rgb(0 0 0 / 0.35); cursor: pointer; }
+select.select { appearance: none; padding-right: 2.5rem; background-image: linear-gradient(45deg, transparent 50%, var(--c-text-muted) 50%), linear-gradient(135deg, var(--c-text-muted) 50%, transparent 50%); background-position: calc(100% - 1.15rem) 55%, calc(100% - 0.8rem) 55%; background-size: 0.35rem 0.35rem; background-repeat: no-repeat; background-color: rgb(0 0 0 / 0.35); cursor: pointer; }
 .select option { background: var(--c-surface-solid); }
 .results-meta { color: var(--c-text-faint); font-size: var(--step--1); min-height: 1.6em; margin-bottom: var(--sp-3); }
 .pager { display: flex; justify-content: center; align-items: center; gap: var(--sp-4); margin-top: var(--sp-6); color: var(--c-text-muted); font-size: var(--step--1); font-variant-numeric: tabular-nums; }

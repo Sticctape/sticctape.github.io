@@ -1,12 +1,62 @@
 # 3. Bottles and stock
 
-The site keeps a record of every bottle behind the bar: what it is, how full the open one is, how many unopened spares
-stand behind it, and a photo. There are two pages:
+Three pages have to do with what is behind the bar:
 
-- **Bottles**, at [streeter.cc/bottles/](https://streeter.cc/bottles/). Only the owner password opens it. This is where you count and link.
-- **The shelf**, at [streeter.cc/shelf/](https://streeter.cc/shelf/). Anyone signed in can look at it, the guest password is enough. It shows photos and names, never levels or prices.
+- **Stock**, at [streeter.cc/stock/](https://streeter.cc/stock/). For the owner and bar staff. Everything Bar Assistant knows, from gin to limes, with a switch each: in or out. The owner adds new things here too. This is the one for every day.
+- **Bottles**, at [streeter.cc/bottles/](https://streeter.cc/bottles/). Only the owner password opens it. This is where you say how full a bottle is, how many spares stand behind it, and what it pours as.
+- **The shelf**, at [streeter.cc/shelf/](https://streeter.cc/shelf/). Anyone signed in can look at it, the guest password is enough. It shows the bottles that are in stock, with photos and names, never levels or prices.
 
-**Read this first. Nothing counts down until a bottle has BOTH of these:**
+The three go together, and Bar Assistant goes along: what you change on one shows on the others.
+
+## Mark things in or out of stock
+
+You need: the owner or the staff password, on a phone or a computer.
+Open: [streeter.cc/stock/](https://streeter.cc/stock/), or tap **Stock** in the row of links at the top.
+
+1. Type a few letters in **Find anything**. Or tap **In** or **Out** to see only those, or pick a kind such as **Gin** from the list next to them.
+2. Tap the switch next to it. Green with **In** means it is there, grey with **Out** means it is gone. It saves right away, there is no Save button, and Bar Assistant has it at once.
+3. Go on with the next one. You don't have to wait: quick taps are sent one after another, and "Saving 3 changes..." at the top counts them down. A row stays where it is until you search again, so a wrong tap is easy to take back.
+
+### Good to know
+
+- **Out takes drinks away.** Guests can't order a drink from the full list any more when something it needs is out. Drinks on tonight's menu stay on: use 86 on the bar queue for those, see [chapter 2](02-run-the-night.md).
+- If there is a record of that bottle on the Bottles page, **Out** makes it empty and its spares too. Tapped the wrong one? Switch it back in within half an hour and the bottle is as full as it was. If there were spares, that works until the next day. After that, or when there was next to nothing left in it, it comes back as a full bottle. The page says which of the two it did.
+- A bottle that ran dry by the countdown shows as **Out** too. Opened a new one? Switch it in and it counts as full.
+- "That was the last one, so Gin is out too." Bar Assistant has names like **Gin** or **Dry Vermouth** for recipes that take any of them. When the last bottle under such a name goes out, the name goes out with it, or its drinks could still be ordered. It is back with the first bottle that comes in, whichever that is.
+- You can mark something in or out in Bar Assistant as well. It shows here when you open the page or come back to it, on the shelf page within about 5 minutes.
+- If a message says Bar Assistant can't be reached, the things it names were not changed, and their switches are back where they were. Try again in a moment.
+- Left the page, or locked the phone, while it was still saving? Open the Stock page again in the same tab within ten minutes and it saves the rest.
+
+## Add something new
+
+You need: the owner password. Open: [streeter.cc/stock/](https://streeter.cc/stock/)
+
+1. Search for it first. If it is there, just switch it in.
+2. If it isn't, tap **Add "..."** under the list, or **Add** next to the search box. You should see a box headed **Add an ingredient**.
+3. Check the **Name**. Write what the label says.
+4. Check **What is it?**. The site guesses it from the name. Bottles show up on the Shelf page. For juice, syrup or fruit pick **Not a bottle (juice, syrup, fruit)**.
+5. Check **Counts as (optional)**. This is what makes recipes find it: a new vodka that counts as **Vodka** is good for every drink that asks for vodka. Pick a name from the suggestions.
+6. **ABV %** and **Add a photo** if you like. A picture on a plain white background looks best.
+7. Leave **It's in stock** on, or switch it off if you only plan to buy it.
+8. Tap **Add it**. You should see "... is on the list and in Bar Assistant", and the new row in the list.
+
+If it says "... is on the list already", tap **Show it** and use that one.
+
+### Change, hide or rename something
+
+Only the owner sees this. On the Stock page, tap the name of the thing. The row opens:
+
+- **On the Shelf page**: whether guests see it there while it is in stock.
+- **What is it?**: the shelf it stands on. **Not a bottle** takes it off the Shelf page.
+- **Rename or edit it in Bar Assistant** opens it there, for the name, the photo, the strength or to delete it. Bar Assistant has its own login, the passwords of this site don't work there.
+- If there is a record of the bottle, a link to it on the Bottles page.
+
+## Bottles: how full they are
+
+The Bottles page keeps a record of the bottles you want to keep an eye on: how full the open one is, how many unopened spares
+stand behind it, and a photo. Something without a record works fine too, it is just in or out.
+
+**Nothing counts down until a bottle has BOTH of these:**
 
 1. **a level** (somebody tapped how full it is), and
 2. **a linked ingredient** (the site knows it pours as "Rye whiskey", for example).
@@ -14,8 +64,8 @@ stand behind it, and a photo. There are two pages:
 A bottle with only one of the two is skipped, and the page won't warn you during the party. **Do the setup before the
 party, not during it.** Drinks marked Ready before a bottle was set up are never taken off it afterwards.
 
-The 16 bottles from the old site were copied in on 2026-12-23 with their photos, but without levels and without links. So
-they all need this once, unless you have already done it.
+The 16 bottles from the old site were copied in on 2026-12-23 with their photos. Their links to Bar Assistant were set when
+the Stock page went live. Their levels are for you: they all need step 1 below once, unless you have already done it.
 
 ## Open the Bottles page
 
@@ -24,7 +74,7 @@ password, you can't open this page. Ask the owner.
 
 1. Open [streeter.cc](https://streeter.cc) and tap **Sign in** at the top right.
 2. Type the owner password in the **Password** box and tap **Sign in**. You should see the message "Signed in as owner." and the button at the top right now says **Owner**.
-3. Tap **Owner**, then **Bottles**. You should see the heading **Bottles** and, under it, "Tap how full each bottle is. Bar Assistant only changes when you say yes."
+3. Tap **Owner**, then **Bottles**. You should see the heading **Bottles** and, under it, "Tap how full each bottle is. Bar Assistant follows: out when the last one is empty, back in when there is a new one."
 
 If the page says **Owner only**, you are signed in with another password or not at all. Tap **Sign in** there and use the
 owner password.
@@ -60,7 +110,7 @@ If Bar Assistant has the same bottle twice, for example as "Vida Del Maguey" and
 
 1. Turn on the switch **Needs a look** above the list. It shows only bottles that are not counted, not linked, or have a question waiting.
 2. Work through what is left. A bottle you just fixed stays in view. Turn the switch off and on again to refresh the list.
-3. If a bottle has a question about Bar Assistant, see [the section on that](#what-the-page-asks-about-bar-assistant-stock) further down.
+3. If a bottle has a question about Bar Assistant, see [the section on that](#when-the-page-asks-about-bar-assistant) further down.
 4. You are done when it says "Nothing needs a look". A sipping bottle that no recipe uses can stay unlinked. It just keeps showing up here.
 
 ### Step 4: try it with one drink
@@ -131,7 +181,7 @@ You need: the owner password. Open: [streeter.cc/bottles/](https://streeter.cc/b
 
 1. When a bottle is finished, tap **Empty** on it.
 2. If it has a spare, a box says "Finished. There is a spare." Tap **Open a spare**. You should see the bottle jump to **Full** and the number of spares go down by one.
-3. If it has no spare, the bottle stays at **Empty**. It leaves the shelf page by itself.
+3. If it has no spare, the bottle stays at **Empty**. It leaves the shelf page by itself, and Bar Assistant marks it out if it was the last one.
 
 ### Good to know
 
@@ -142,10 +192,12 @@ You need: the owner password. Open: [streeter.cc/bottles/](https://streeter.cc/b
 
 You need: any password, the guest one is enough. Open: [streeter.cc/shelf/](https://streeter.cc/shelf/), or tap **Shelf** in the row of links at the top. The link is only there once you are signed in. Without a password the page says "Sign in to see the shelf" and shows no bottles.
 
-- Guests see the bottles grouped by kind, each with its photo, brand, name, style and strength.
+- Guests see every bottle that is in stock in Bar Assistant, grouped by kind, each with its photo, name and strength. Bottles without alcohol are there too, under **Non-alcoholic**. Juices, syrups, fruit and eggs are not.
 - They never see how full a bottle is, how many spares there are, prices, notes or barcodes.
-- A finished bottle (empty, no spares) drops off the page by itself. A bottle nobody has counted yet is shown.
-- A change shows the next time somebody opens the page.
+- Something you mark out, and a bottle that is finished (empty, no spares), is gone the next time somebody opens the page.
+- A bottle with a record on the Bottles page shows the photo from there. The others have the one from Bar Assistant, or a drawing of a bottle when there is none.
+- Something there that shouldn't be, or on the wrong shelf? Tap its name on the Stock page, see [above](#change-hide-or-rename-something).
+- Signed in as owner or staff you also see the link **Mark things in or out** at the top.
 
 ## How a drink marked Ready takes its pours off
 
@@ -201,23 +253,20 @@ If it says "Nothing to recount", the site took nothing off any bottle since you 
 bottles are not linked yet, or they are linked to a different ingredient than the recipes ask for. Go back to step 2 of the
 first-time setup and check "pours as ..." under each bottle.
 
-## What the page asks about Bar Assistant stock
+## When the page asks about Bar Assistant
 
-Bar Assistant is where the recipes live, and it decides which ingredients count as in stock. Guests can order a drink that is
-not on tonight's menu when Bar Assistant has everything for it and no bottle it needs is finished here. So **Empty** on the last
-bottle of something takes those drinks away right away, and a wrong level can hide a drink you can make. The line at the top of the Bottles
-page says "Bar Assistant only changes when you say yes." As the site is set up now, it can't change anything there at all, so
-you do that part yourself. When the two disagree, the page tells you:
+Bar Assistant is where the recipes live, and it decides which drinks the bar can make. When you tap a level, open a spare, add a
+bottle or link one, it follows by itself: out with the last bottle of something, back in when there is a new one. **Empty** on the
+last bottle takes its drinks off the list right away.
+
+The countdown is different. It is a guess, so it never changes Bar Assistant. When it thinks a bottle is finished, the page asks:
 
 | The box under the bottle says | What it means | What to do |
 |---|---|---|
-| "That was the last of the ... Bar Assistant still has it in stock. Drinks that need it will show as out of stock." After a party it can start with "Going by the drinks served, that was the last of the ..." | Every bottle of it is finished here, but Bar Assistant doesn't know | Really gone? Mark it out in Bar Assistant. Still some left? Tap the right level |
-| "You have a bottle of this, but Bar Assistant says ... is out." | You have some, Bar Assistant thinks you don't | Mark it in stock in Bar Assistant |
+| "Going by the drinks served, that was the last of the ... Mark it out in Bar Assistant?" | The drinks you made add up to the whole bottle | Really gone? Tap **Mark it out**. Still some left? Tap the right level |
+| "You have a bottle of this, but Bar Assistant says ... is out." | Someone marked it out in Bar Assistant, or Bar Assistant couldn't be reached when you counted the bottle | Tap **Mark it in stock**, or tap **Empty** if it is gone |
 
-1. Tap **Change it in Bar Assistant**. That ingredient's page opens in a new tab. Bar Assistant has its own login. The passwords of this site don't work there. If you don't have that login, close the tab and tap **Not now**. Your levels here keep working without it.
-2. On that page, use the button for the **bar shelf**: **Add to bar shelf** marks it in stock, **Remove from bar shelf** marks it out. Don't use the one that only says **Add to shelf**. That is your own personal list, and this site doesn't look at it. Then close the tab.
-3. Wait about a minute and reload the Bottles page. The question should be gone.
-4. Or tap **Not now**. That hides the question until you reload the page.
+**Not now** hides the question until you reload the page.
 
 If a yellow line says "Bar Assistant can't be reached. Levels still save, but stock isn't checked.", you can keep counting.
 Linking usually works too, because the site remembers the ingredient list for a week. Only if the bottle's form says "Bar
@@ -230,7 +279,5 @@ These parts were built and tested with made-up data. Nobody has watched them hap
 - Nobody has signed in as owner on the live site and tapped through the Bottles page or the Recount screen.
 - No real drink has been watched coming off a real bottle on the live site. That is why step 4 of the setup is there.
 - Nothing here was tried on a real iPhone or iPad, or in the real Safari browser. That includes adding a photo from an iPhone.
-- The questions about Bar Assistant stock were not tried against the real Bar Assistant.
-- The names of the two shelf buttons in Bar Assistant come from an older version of its page. They were not checked on the live one. In that version only an admin or moderator of the bar sees the bar shelf button.
 
 Next: [4. Shopping list](04-shopping-list.md)

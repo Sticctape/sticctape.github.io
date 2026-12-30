@@ -17,12 +17,14 @@ export const KINDS = [
   { id: 'amaro', label: 'Amari' },
   { id: 'fortified', label: 'Fortified wine' },
   { id: 'bitters', label: 'Bitters' },
+  { id: 'zero', label: 'Non-alcoholic' },
   { id: 'other', label: 'Everything else' },
 ] as const;
 export type BottleKind = (typeof KINDS)[number]['id'];
 
 /** What anyone signed in may see. */
 export interface ShelfBottle {
+  /** Empty when all we know is the ingredient's name in Bar Assistant. */
   brand: string;
   name: string;
   kind: BottleKind;
@@ -101,6 +103,8 @@ export function toRecount<T extends Pick<Bottle, 'pours' | 'level_ml' | 'ingredi
 }
 
 const withPhoto = <T extends ShelfBottle>(b: T): T => ({ ...b, photo: photo(b.photo) });
+/** These may change Bar Assistant too, one after another. */
+export const STOCK_TIMEOUT_MS = 30_000;
 const path = (id: string, rest = '') => `/bottles/${encodeURIComponent(id)}${rest}`;
 const one = (p: Promise<{ bottle: Bottle }>) => p.then(r => withPhoto(r.bottle));
 
@@ -108,13 +112,13 @@ export const getShelf = (signal?: AbortSignal) => api<{ bottles: ShelfBottle[] }
 export const listBottles = (signal?: AbortSignal) => api<OwnerShelf>('/bottles', { signal }).then(r => ({ ...r, bottles: r.bottles.map(b => withPhoto({ ...b, pours: b.pours ?? 0 })) }));
 export const listIngredients = (signal?: AbortSignal) => api<{ ingredients: { id: number; name: string }[] }>('/bottles/ingredients', { signal }).then(r => r.ingredients);
 export const createBottle = (body: BottleBody) => one(api('/bottles', { method: 'POST', body, timeoutMs: CREATE_TIMEOUT_MS }));
-export const saveBottle = (id: string, version: number, body: Partial<BottleBody>) => one(api(path(id), { method: 'PATCH', body: { ...body, version } }));
+export const saveBottle = (id: string, version: number, body: Partial<BottleBody>) => one(api(path(id), { method: 'PATCH', body: { ...body, version }, timeoutMs: STOCK_TIMEOUT_MS }));
 export const deleteBottle = (id: string) => api<{ ok: true }>(path(id), { method: 'DELETE' });
-export const setLevel = (id: string, level: number) => one(api(path(id, '/level'), { method: 'POST', body: { level } }));
+export const setLevel = (id: string, level: number) => one(api(path(id, '/level'), { method: 'POST', body: { level }, timeoutMs: STOCK_TIMEOUT_MS }));
 /** The countdown's level looks right: starts its count over without changing it. */
-export const confirmLevel = (id: string) => one(api(path(id, '/level'), { method: 'POST', body: { confirm: true } }));
-export const openSpare = (id: string) => one(api(path(id, '/level'), { method: 'POST', body: { open_spare: true } }));
-export const markStock = (id: string, in_stock: boolean) => one(api(path(id, '/stock'), { method: 'POST', body: { in_stock } }));
+export const confirmLevel = (id: string) => one(api(path(id, '/level'), { method: 'POST', body: { confirm: true }, timeoutMs: STOCK_TIMEOUT_MS }));
+export const openSpare = (id: string) => one(api(path(id, '/level'), { method: 'POST', body: { open_spare: true }, timeoutMs: STOCK_TIMEOUT_MS }));
+export const markStock = (id: string, in_stock: boolean) => one(api(path(id, '/stock'), { method: 'POST', body: { in_stock }, timeoutMs: STOCK_TIMEOUT_MS }));
 export const uploadPhoto = (id: string, blob: Blob) => one(api(path(id, '/photo'), { method: 'POST', body: blob }));
 export const removePhoto = (id: string) => one(api(path(id, '/photo'), { method: 'DELETE' }));
 

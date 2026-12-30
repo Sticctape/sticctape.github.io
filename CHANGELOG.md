@@ -15,13 +15,24 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-### Changed
+Empty. Everything merged so far is live.
 
-- **Menu cards only say what is in the drink.** The library description is on the drink's own page now, not on the menu or the kiosk. The line the owner writes for a drink on a seasonal or party menu still shows, and so does an allergy note from the description, like "Contains egg and dairy." ([#42](https://github.com/Sticctape/sticctape.github.io/pull/42))
+## 2026-12-30
 
 ### Added
 
+- **Stock, a page for what is there and what isn't.** Everything Bar Assistant knows is in one list with a big switch each, for staff and the owner, on a phone or a laptop. Bar Assistant has every change at once, and what is changed there shows here. The owner adds what is missing, with a photo if there is one: the site guesses what it is and what it counts as, and creates it in Bar Assistant too. ([#44](https://github.com/Sticctape/sticctape.github.io/pull/44)) Needs: [InventoryAPI 38](https://github.com/Sticctape/InventoryAPI/pull/38), with D1 migration 0019.
 - **The allergy note is on the home page and library cards too.** Guests can add a drink from there, and on a phone those cards don't list the ingredients. ([#43](https://github.com/Sticctape/sticctape.github.io/pull/43))
+
+### Changed
+
+- **The shelf shows every bottle that is in stock,** also the ones without a record on the Bottles page, and the ones without alcohol. ([#44](https://github.com/Sticctape/sticctape.github.io/pull/44)) Needs: [InventoryAPI 38](https://github.com/Sticctape/InventoryAPI/pull/38).
+- **Bar Assistant follows the Bottles page.** It is out when the last bottle of something is empty and back in when there is a new one, without a question. Only the countdown still asks, because it is a guess. ([#44](https://github.com/Sticctape/sticctape.github.io/pull/44)) Needs: [InventoryAPI 38](https://github.com/Sticctape/InventoryAPI/pull/38).
+- **Menu cards only say what is in the drink.** The library description is on the drink's own page now, not on the menu or the kiosk. The line the owner writes for a drink on a seasonal or party menu still shows, and so does an allergy note from the description, like "Contains egg and dairy." ([#42](https://github.com/Sticctape/sticctape.github.io/pull/42))
+
+### Fixed
+
+- Drop-down lists have their arrow again on every page. ([#44](https://github.com/Sticctape/sticctape.github.io/pull/44))
 
 ## 2026-12-29
 

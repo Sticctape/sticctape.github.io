@@ -29,10 +29,14 @@ const SHELF: NewBottle[] = [
   AMARO, ODD,
 ];
 
-/** Put bottles on the shelf, not counted yet unless they say so. Bar Assistant gets their ingredients first. */
-async function fill(stack: Stack, shelf: NewBottle[]): Promise<Bottle[]> {
+/**
+ * Put bottles on the shelf, not counted yet unless they say so. Bar Assistant gets their ingredients first, and has nothing
+ * else in stock: that would be on the shelf page too (stock-page.spec.ts).
+ */
+async function fill(stack: Stack, shelf: NewBottle[], alsoIn: string[] = []): Promise<Bottle[]> {
   for (const b of shelf) if (b.ingredient) stack.ba.ingredient(b.ingredient);
   stack.ba.ingredient('Campari');
+  for (const i of stack.ba.ingredients) if (!shelf.some(b => b.ingredient === i.name)) i.in_bar_shelf = alsoIn.includes(i.name);
   const made: Bottle[] = [];
   for (const b of shelf) made.push(await addBottle(stack, { level: null, ...b }));
   return made;
@@ -114,39 +118,38 @@ test('the owner counts the shelf: one tap says how full a bottle is, and the fil
     await expect(main).toContainText('No bottles match');
   });
 
-  expect(stack.ba.stockWrites, 'counting never changes Bar Assistant').toEqual([]);
+  expect(stack.ba.stockWrites, 'nothing ran out or came back, so nothing to tell Bar Assistant').toEqual([]);
 });
 
-test('Bar Assistant is only told a bottle is out, or back, after the owner says yes', async ({ stack, open }) => {
+test('Bar Assistant follows the count: out with the last bottle, and back in with a new one', async ({ stack, open }) => {
   stack.ba.ingredient('Mezcal', false);
   await fill(stack, [BOURBON, BOURBON_2, RYE, MEZCAL, AMARO, ODD]);
   const id = (name: string) => stack.ba.ingredient(name).id;
   const phone = await open('/bottles/', { as: 'owner', device: 'phone' });
 
-  await test.step('the last rye is empty: it asks first', async () => {
+  await test.step('the last rye is empty: Bar Assistant has it out at once', async () => {
     await level(phone, 'Straight Rye', 'empty').tap();
-    await expect(row(phone, 'Straight Rye').locator('.bt-ask')).toContainText('That was the last of the Rye Whiskey. Mark it out in Bar Assistant?');
-    expect(stack.ba.stockWrites, 'nothing changes before yes').toEqual([]);
-    await button(phone, 'Straight Rye', 'Mark it out').tap();
     await expect(row(phone, 'Straight Rye')).toContainText('pours as Rye Whiskey (out in Bar Assistant)');
     await expect(row(phone, 'Straight Rye').locator('.bt-ask')).toHaveCount(0);
     expect(stack.ba.stockWrites).toEqual([{ action: 'delete', ingredients: [id('Rye Whiskey')], authorization: `Bearer ${SHELF_TOKEN}` }]);
     expect(await guestNames(stack), 'guests no longer see the finished bottle').not.toContain('Straight Rye');
   });
 
-  await test.step('two bourbons: it only asks when both are empty', async () => {
+  await test.step('two bourbons: only when both are empty', async () => {
     await level(phone, 'Copper Fox', 'empty').tap();
     await expect(said(phone)).toHaveText('Copper Fox Single Barrel is empty');
-    await expect(row(phone, 'Copper Fox').locator('.bt-ask')).toHaveCount(0);
-    await level(phone, 'Small Batch', 'empty').tap();
-    for (const bottle of ['Small Batch', 'Copper Fox']) await expect(button(phone, bottle, 'Mark it out')).toBeVisible();
-    await button(phone, 'Copper Fox', 'Not now').tap();
-    await expect(row(phone, 'Copper Fox').locator('.bt-ask')).toHaveCount(0);
-    await expect(button(phone, 'Small Batch', 'Mark it out'), 'the other one still asks').toBeVisible();
+    expect(stack.ba.ingredient('Bourbon').in_bar_shelf).toBe(true);
+    expect(stack.ba.stockWrites).toHaveLength(1);
   });
 
-  await test.step('Bar Assistant refuses: the page says so and keeps the question', async () => {
+  await test.step('Bar Assistant refuses: the count is saved, and the page asks to try again', async () => {
     stack.ba.forbidStockWrites = true;
+    await level(phone, 'Small Batch', 'empty').tap();
+    for (const bottle of ['Small Batch', 'Copper Fox']) await expect(button(phone, bottle, 'Mark it out')).toBeVisible();
+    await expect(row(phone, 'Small Batch').locator('.bt-ask')).toContainText('That was the last of the Bourbon. Mark it out in Bar Assistant?');
+    expect((await find(stack, 'Small Batch Bourbon'))!.level_ml).toBe(0);
+    await button(phone, 'Copper Fox', 'Not now').tap();
+    await expect(row(phone, 'Copper Fox').locator('.bt-ask')).toHaveCount(0);
     await button(phone, 'Small Batch', 'Mark it out').tap();
     await expect(toast(phone, 'Bar Assistant refused the change. Change it there.')).toBeVisible();
     expect(stack.ba.ingredient('Bourbon').in_bar_shelf).toBe(true);
@@ -157,11 +160,10 @@ test('Bar Assistant is only told a bottle is out, or back, after the owner says 
     expect(stack.ba.ingredient('Bourbon').in_bar_shelf).toBe(false);
   });
 
-  await test.step('half a mezcal while Bar Assistant says there is none: it offers to put it back', async () => {
+  await test.step('half a mezcal while Bar Assistant says there is none: it is back', async () => {
+    await expect(row(phone, 'Espadin'), 'a bottle nobody has counted says nothing').toContainText('(out in Bar Assistant)');
     await level(phone, 'Espadin', 'half full').tap();
-    await expect(row(phone, 'Espadin').locator('.bt-ask')).toContainText('You have a bottle of this, but Bar Assistant says Mezcal is out.');
-    await button(phone, 'Espadin', 'Mark it in stock').tap();
-    await expect(toast(phone, 'Mezcal is in stock in Bar Assistant')).toBeVisible();
+    await expect(said(phone)).toHaveText('Sombra Vieja Espadin is half full');
     await expect(row(phone, 'Espadin')).not.toContainText('(out in Bar Assistant)');
     expect(stack.ba.stockWrites.at(-1)).toEqual({ action: 'store', ingredients: [id('Mezcal')], authorization: `Bearer ${SHELF_TOKEN}` });
   });
@@ -176,7 +178,7 @@ test('Bar Assistant is only told a bottle is out, or back, after the owner says 
 });
 
 test('editing a bottle: mistakes are explained, a spare can be opened, and nobody\'s changes get lost', async ({ stack, open }) => {
-  await fill(stack, [VODKA, ODD]);
+  await fill(stack, [VODKA, ODD], ['Angostura Bitters']);
   const phone = await open('/bottles/', { as: 'owner', device: 'phone' });
   const style = phone.getByLabel('Style (optional)');
 
@@ -409,7 +411,7 @@ test('signed out there is no shelf: no link to it, no bottles, and no photos', a
     await expect(niches(visitor)).toHaveCount(0);
     expect(asked, 'it does not even ask for the bottles').toEqual([]);
     await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-    expect(await (await fetch(`${stack.url}/sitemap-0.xml`)).text()).not.toContain('/shelf');
+    expect(await (await fetch(`${stack.url}/sitemap-0.xml`)).text()).not.toMatch(/\/(shelf|stock)/);
   });
 
   await test.step('the API tells nothing either', async () => {

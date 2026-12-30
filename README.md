@@ -18,7 +18,7 @@ site, plus one small Worker for link previews. Every drink, tonight's menu and t
 | `/menu/` | Tonight's menu by category, with Add to round buttons for signed-in guests while the bar is open. `?m=<menu>` opens one seasonal or party menu |
 | `/cocktails/` | The full library: search, ingredient filter, in-stock toggle, sort, pages |
 | `/cocktail/?s=<slug>` | One cocktail. Public sees ingredient names; friends, staff and owner see the full spec and a "Make a batch" calculator |
-| `/shelf/` | The bottles behind the bar, with photos, grouped by spirit. Any signed-in person, the guest password is enough; no prices, levels or notes. The link to it only shows once signed in |
+| `/shelf/` | The bottles that are in stock, with photos, grouped by spirit, the ones without alcohol too. Any signed-in person, the guest password is enough; no prices, levels or notes. The link to it only shows once signed in |
 | `/find/` | Describe a mood, get one to three recipes straight from the bar books, with book and page. Signed-in people; party guests need a tab, and share their tries until the bar has served them |
 | `/create/` | Describe a drink and the creator builds a new one on a book recipe. Signed-in people; same rule for party guests as `/find/` |
 | `/creations/` | Created drinks the owner approved. Public sees ingredient names; friends, staff and owner see the full spec |
@@ -30,7 +30,8 @@ site, plus one small Worker for link previews. Every drink, tonight's menu and t
 | `/options/` | Owner only: which drinks on tonight's menu guests may change (less sweet, stronger or lighter, another spirit), with one switch for all of them, and which bottles they may swap in (linked from the owner menu) |
 | `/now-playing/` | Owner only: connect Spotify so the menu and the bar queue show signed-in people the current song while the bar is open. Signed out, nothing you can see on the site mentions it. Spotify needs a new approval every 180 days (linked from the owner menu) |
 | `/print/` | Bar staff: printable menu card, table tent and QR cards for tonight's menu or any other, plus a prep sheet for the owner. `?m=<menu>` picks the menu, `&sheet=` (`menu`, `fold`, `qr` or `prep`) the sheet |
-| `/bottles/` | Owner only: every bottle, how full it is, its photo and its Bar Assistant ingredient (linked from the owner menu) |
+| `/stock/` | Bar staff and owner: everything Bar Assistant knows, with a switch each to mark it in or out. The owner adds new ingredients here, which creates them in Bar Assistant, and decides what the shelf page shows |
+| `/bottles/` | Owner only: every bottle we keep a record of, how full it is, its photo and its Bar Assistant ingredient (linked from the owner menu) |
 | `/shopping/` | Owner only: what to buy, by store section. Bottles below what you want on hand land on it by themselves; Got it puts them on the shelf |
 | `/next-bottle/` | Owner: which bottle (or pair, or next three) adds the most cocktails, from our recipes or the bar books, plus a "what if" box. Friends and staff get a "What to bring" list of up to five bottles. Guests get nothing |
 | `/review/` | Owner only: approve, edit or reject created drinks before they reach the gallery (linked from the owner menu) |
@@ -152,9 +153,13 @@ page that prints. No API of its own: it reads `/menu` or `/parties/<slug>/menu`.
 
 ## Bottles and the shelf
 
-Keep them on `/bottles/` (owner). Tap Empty, ¼, ½, ¾ or Full on a bottle; **Needs a look** shows the ones that are
-not counted, not linked, or disagree with Bar Assistant. Bar Assistant still decides what is in stock: finishing a bottle
-only asks whether to mark its ingredient out. **Recount** lists the bottles drinks came out of since you last
+What is in stock is kept on `/stock/` (`src/scripts/stock.ts`, `src/lib/stock.ts`), and Bar Assistant has every change at once. Taps are
+sent one after another, because Bar Assistant loses one of two changes at the same moment. The key for it sits on the API's server
+and never reaches the browser.
+
+How full things are is on `/bottles/` (owner). Tap Empty, ¼, ½, ¾ or Full on a bottle; **Needs a look** shows the ones that are
+not counted, not linked, or disagree with Bar Assistant. Finishing the last bottle of something marks it out in Bar Assistant, and a
+new one marks it in. Only the countdown asks first, because it is a guess. **Recount** lists the bottles drinks came out of since you last
 checked, plus linked ones never counted, and the bar queue says which bottles are on their last pour. `/shelf/` leaves out
 finished bottles and any with "Show it on the shelf page" off. Photos are shrunk to 1000 px in the browser before
 they are sent, and sit on a warm light with `mix-blend-mode: multiply`, so a white background disappears.

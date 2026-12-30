@@ -281,16 +281,16 @@ running behind it, and if the drink is cancelled meanwhile, the box says so. Tap
 - A phone that has the library open can show the old buttons for up to a minute. An order from it is refused, and the
   guest is told which drink it is.
 - "Can make" comes from the stock in Bar Assistant, minus the bottles that are empty in
-  [Bottles and stock](03-bottles-and-stock.md). It is only as good as those two. An empty bottle counts at once. A change in Bar
-  Assistant takes about five minutes, and sometimes one more reload.
-- When a bottle is finished, mark it out of stock in Bar Assistant too when you get to it. A recipe that lists a substitute
-  only goes by what Bar Assistant says.
+  [Bottles and stock](03-bottles-and-stock.md). It is only as good as those two. An empty bottle and a switch on the
+  [Stock page](03-bottles-and-stock.md#mark-things-in-or-out-of-stock) count at once. A change in Bar Assistant itself takes about
+  five minutes, and sometimes one more reload.
+- When something runs out, staff can switch it out on the Stock page (**Stock** in the row of links at the top). That takes its
+  drinks off the full list. It doesn't touch tonight's menu, so 86 those drinks as well.
 - A general entry in Bar Assistant, such as **Gin**, counts as gone when the last gin on the Bottles page is empty, even if it is
   still in stock there. Opened a new one? Add it to the Bottles page, or tap its level there.
 - A bottle is also empty when the countdown gets to zero, and that is an estimate. If guests can't order a drink you can still
   make, the owner taps the right level on the Bottles page and it is back.
-- Limes, eggs, syrups and ice are only as right as Bar Assistant is. If one runs out, 86 the drinks that need it, or
-  switch off-menu drinks off.
+- Limes, eggs and syrups are on the Stock page too, and only as right as somebody keeps them.
 - Guests can leave a note, but **Make it yours** is only for tonight's menu.
 - A [kiosk tablet](09-kiosk-tablet.md) only offers tonight's menu.
 

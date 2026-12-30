@@ -104,7 +104,7 @@ You need: your phone, signed in as owner, with a signal. Open: [streeter.cc/shop
 
 ### Good to know
 
-- Buying here does not tell Bar Assistant. For a bottle that is linked to its ingredient, **Just bought** reminds you: "Bar Assistant still has ... as out." Tap **Change it there** and mark it in stock, or its drinks stay out of stock. [Chapter 3](03-bottles-and-stock.md#what-the-page-asks-about-bar-assistant-stock) says which button. A brand-new bottle has no link yet when you typed it in by hand, so there is no reminder until you link it.
+- Buying here tells Bar Assistant too: what you bought is in stock there, and **Undo** takes that back. If Bar Assistant couldn't be reached, **Just bought** says "Bar Assistant still has ... as out." Switch it in on the [Stock page](03-bottles-and-stock.md#mark-things-in-or-out-of-stock) later. Something you typed in by hand isn't linked to anything in Bar Assistant yet. That comes with **Pours as**, see the next section.
 - The page loads the list again when you come back to it, for example when you take your phone out of your pocket.
 - Two people can shop from the same list. If you both tap **Got it** on the same line, it counts once, and the second phone says "That is no longer on the list".
 
@@ -119,7 +119,7 @@ Open: [streeter.cc/shopping/](https://streeter.cc/shopping/)
 4. Add a photo if you like.
 5. Turn on **Show it on the shelf page**. Filling in the brand and size is not enough. Guests don't see the bottle until this switch is on.
 6. Tap **Save**. You should see "Saved", and you are on the Bottles page at this bottle.
-7. Look for a box under it that says "You have a bottle of this, but Bar Assistant says ... is out." If it is there, mark the ingredient in stock in Bar Assistant, or its drinks stay out of stock. [Chapter 3](03-bottles-and-stock.md#what-the-page-asks-about-bar-assistant-stock) has the steps.
+7. Bar Assistant has it in stock now, if you picked an ingredient under **Pours as**. If there is none for it yet, add it on the [Stock page](03-bottles-and-stock.md#add-something-new) first, then come back and pick it.
 
 After a day the line under **Just bought** is gone. The bottle is still on the Bottles page. Open it from there.
 
@@ -158,7 +158,6 @@ These parts were built and tested with made-up data. As of 2026-12-28:
 
 - Nobody has signed in as owner on the live site and used the list there.
 - It was not tried on a real iPhone or in the real Safari browser, and not in a real store with bad signal.
-- The reminder that Bar Assistant still has something as out was not tried against the real Bar Assistant.
 - The rule for when a bottle counts as low, the 750 ml for a new bottle and the week for "Not this week" are defaults the owner hasn't confirmed yet. Changing one takes a small code change.
 
 Next: [5. Drink options](05-drink-options.md)

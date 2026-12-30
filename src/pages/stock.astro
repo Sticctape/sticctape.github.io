@@ -1,0 +1,94 @@
+---
+import Base from '../layouts/Base.astro';
+import { KINDS } from '../lib/bottles';
+import '../styles/party.css';
+import '../styles/bottles.css';
+import '../styles/stock.css';
+---
+
+<Base title="Stock" description="Owner and staff tools: what the bar has in stock." noindex>
+  <div class="container">
+    <header class="page-head st-head">
+      <p class="eyebrow">Behind the bar</p>
+      <h1>Stock</h1>
+      <p class="lede">Flip a switch when something runs out or comes back. Bar Assistant follows right away.</p>
+    </header>
+    <div data-st-gate></div>
+    <div data-st hidden>
+      <div class="st-bar">
+        <div class="filters__search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+          <label class="visually-hidden" for="st-q">Find something by name</label>
+          <input class="input" type="search" id="st-q" placeholder="Find anything" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="80" />
+        </div>
+        <button class="btn btn--primary" type="button" data-st-add hidden>Add</button>
+        <p class="st-saving" data-st-saving hidden></p>
+      </div>
+      <div class="st-filters">
+        <fieldset class="st-seg">
+          <legend class="visually-hidden">Show</legend>
+          <label><input type="radio" name="st-show" value="all" checked /><span>All <b data-n="all"></b></span></label>
+          <label><input type="radio" name="st-show" value="in" /><span>In <b data-n="in"></b></span></label>
+          <label><input type="radio" name="st-show" value="out" /><span>Out <b data-n="out"></b></span></label>
+        </fieldset>
+        <label class="visually-hidden" for="st-group">Which kind</label>
+        <select class="select" id="st-group"></select>
+      </div>
+      <div data-st-notes></div>
+      <div data-st-list tabindex="-1"></div>
+    </div>
+    <p class="visually-hidden" aria-live="polite" data-st-live></p>
+  </div>
+
+  <dialog class="modal modal--tall modal--wide" id="add-dialog" aria-labelledby="add-title">
+    <form class="modal__panel" data-add novalidate>
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <h2 class="modal__title" id="add-title">Add an ingredient</h2>
+      <p class="modal__lede">It goes into Bar Assistant too, ready for recipes.</p>
+      <div class="field">
+        <label for="add-name">Name</label>
+        <input class="input" id="add-name" maxlength="80" autocomplete="off" enterkeyhint="next" placeholder="What the label says" aria-describedby="add-twin" />
+        <p class="st-twin" id="add-twin" role="status"></p>
+      </div>
+      <div class="pm-fields">
+        <div class="field">
+          <label for="add-kind">What is it?</label>
+          <select class="select" id="add-kind">
+            <option value="">Pick one</option>
+            <option value="none">Not a bottle (juice, syrup, fruit)</option>
+            {KINDS.map(k => <option value={k.id}>{k.id === 'other' ? 'Another kind of bottle' : k.label}</option>)}
+          </select>
+          <p class="hint">Bottles show up on the Shelf page, the rest only here.</p>
+        </div>
+        <div class="field">
+          <label for="add-up">Counts as (optional)</label>
+          <input class="input" id="add-up" list="add-ups" maxlength="120" autocomplete="off" enterkeyhint="next" placeholder="Vodka" aria-describedby="add-up-hint" />
+          <p class="hint" id="add-up-hint">A recipe that asks for this can use it.</p>
+          <datalist id="add-ups"></datalist>
+        </div>
+        <div class="field">
+          <label for="add-abv">ABV % (optional)</label>
+          <input class="input" id="add-abv" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="40" />
+        </div>
+        <div class="field">
+          <span class="label" id="add-photo-label">Photo (optional)</span>
+          <div class="st-photo">
+            <span class="bt-row__pic" data-add-pic hidden></span>
+            <input class="visually-hidden" type="file" id="add-photo" accept="image/jpeg,image/png,image/webp" aria-labelledby="add-photo-label" />
+            <label class="btn" for="add-photo" data-add-photo>Add a photo</label>
+            <button class="linkish" type="button" data-add-nophoto hidden>Remove</button>
+          </div>
+        </div>
+      </div>
+      <label class="switch"><input type="checkbox" role="switch" id="add-in" checked />It's in stock</label>
+      <p class="form-error" role="alert" data-add-error></p>
+      <button class="btn btn--primary btn--lg btn--block" type="submit" data-add-ok>Add it</button>
+    </form>
+  </dialog>
+</Base>
+
+<script>
+  import '../scripts/stock';
+</script>

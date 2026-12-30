@@ -166,6 +166,9 @@ main { flex: 1; }
   right: 0;
   top: calc(100% + 0.5rem);
   min-width: 15rem;
+  max-height: calc(100dvh - 4.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); /* the owner's is longer than a phone */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--sp-2);
   background: var(--c-surface-solid);
   border: 1px solid var(--c-line-strong);

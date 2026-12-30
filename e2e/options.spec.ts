@@ -175,7 +175,7 @@ test('order again keeps the changes, and when the bottle runs out only that part
 
   await test.step('the owner counts the mezcal as empty: it is no longer offered', async () => {
     expect((await offerOf(stack, 'final-ward'))!.swaps).toContain(MEZCAL);
-    // Bar Assistant still lists it as in stock. The bar's own count is what decides.
+    // The count decides at once. Bar Assistant follows it.
     const r = await stack.api(`/bottles/${mezcal.id}/level`, { method: 'POST', as: 'owner', body: { level: 0 } });
     expect(r.status, r.text).toBe(200);
     const offer = (await offerOf(stack, 'final-ward'))!;

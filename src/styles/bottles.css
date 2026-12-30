@@ -3,6 +3,7 @@
 /* ---------------------------------------------------------------- backlit shelf
    Photos come cut out, on white, or straight from a phone. Multiplied onto the warm light, a white background
    disappears and all three sit on the same shelf. */
+.shelf-stock { margin-top: var(--sp-4); }
 .shelf { container-type: inline-size; padding-top: var(--sp-5); }
 .shelf > .state { width: 100%; }
 /* One long shelf: kinds stand side by side and wrap, on a grid of equal niches. */
