@@ -185,9 +185,9 @@ form.addEventListener('submit', e => {
   clearTimeout(debounce);
   load();
 });
-// The button is gone after that, so go to where the whole library starts.
+// The button is gone after that, so go up to where the search is now.
 $('[data-locked-signin]')!.addEventListener('click', () => openSignIn({ then: () => {
-  form.scrollIntoView({ block: 'start' });
+  scrollTo({ top: 0 });
   form.focus({ preventScroll: true });
 } }));
 prev.addEventListener('click', () => { query.page = Math.max(1, (query.page ?? 1) - 1); load(true); });
