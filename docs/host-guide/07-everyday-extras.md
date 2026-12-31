@@ -216,8 +216,8 @@ To delete one night, tap it in the list, check the date and the times, then tap 
 To delete many at once:
 
 1. Next to **Nights**, tap **Delete nights**. Every night gets a box to tick.
-2. Tap **Tick the ... with no drinks served** to tick all of those in one go. Tap any other night you want to delete, or tap a ticked one to keep it.
-3. Tap **Delete ... nights**. A box says how many there are and which of them had drinks, the busiest night first. If it is right, tap **Delete forever**. The button wakes up after a moment, so that a double tap can't press it.
+2. Tap **Tick the ... with no drinks served** to tick all of those in one go. That includes nights where drinks were ordered but all of them were declined or cancelled. Tap any other night you want to delete, or tap a ticked one to keep it.
+3. Tap **Delete ... nights**. A box says how many there are and on which of them drinks were served, the busiest night first. If it is right, tap **Delete forever**. The button wakes up after a moment, so that a double tap can't press it.
 4. You see how many nights were deleted, and the list shows what is left.
 
 What goes and what stays:

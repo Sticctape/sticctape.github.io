@@ -17,7 +17,7 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ### Added
 
-- **Old nights can be deleted from the stats page.** Tick as many as you like, or tick every night without a drink in one go. A box says which of them had drinks before anything is gone. The night that is open can't be deleted. Tabs and bottle levels stay as they are. ([#58](https://github.com/Sticctape/sticctape.github.io/pull/58)) Needs: [InventoryAPI 52](https://github.com/Sticctape/InventoryAPI/pull/52).
+- **Old nights can be deleted from the stats page.** Tick as many as you like, or tick every night with no drinks served in one go. A box says on which of them drinks were served before anything is gone. The night that is open can't be deleted. Tabs and bottle levels stay as they are. ([#58](https://github.com/Sticctape/sticctape.github.io/pull/58)) Needs: [InventoryAPI 52](https://github.com/Sticctape/InventoryAPI/pull/52).
 - **The library can be sorted at random.** "Random" in the sorting menu shuffles every drink that fits the search and the filters. The order holds from page to page, so each drink comes up once, and going Back from a drink finds it as it was. **Shuffle again** above the drinks is a new shuffle, and so is reloading the page. ([#56](https://github.com/Sticctape/sticctape.github.io/pull/56)) Needs: [InventoryAPI 50](https://github.com/Sticctape/InventoryAPI/pull/50). Without it "Random" is a fixed order.
 
 ### Fixed
