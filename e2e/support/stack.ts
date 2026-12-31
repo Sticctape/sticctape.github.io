@@ -86,7 +86,7 @@ export class Stack {
   readonly spotify = new FakeSpotify();
   private harness: TestHarness | null = null;
   private dir = '';
-  private tokens = new Map<Role, string>();
+  private tokens = new Map<Role, Promise<string>>();
   private apiName = 'streeter-api';
 
   private readonly options: StackOptions;
@@ -175,14 +175,16 @@ export class Stack {
     return { status: res.status, body: body as T, text, headers: res.headers };
   }
 
-  /** A login token for the role. One login per role per stack, so the login rate limit is never near. */
-  async login(role: Role): Promise<string> {
+  /** A login token for the role. One login per role per stack, also for calls side by side, so the login rate limit is never near. */
+  login(role: Role): Promise<string> {
     let token = this.tokens.get(role);
     if (!token) {
-      const r = await this.api<{ token?: string }>('/login', { method: 'POST', body: { password: PASSWORDS[role] } });
-      if (r.status !== 200 || !r.body?.token) throw new Error(`Could not sign in as ${role}: ${r.status} ${r.text}`);
-      token = r.body.token;
+      token = this.api<{ token?: string }>('/login', { method: 'POST', body: { password: PASSWORDS[role] } }).then(r => {
+        if (r.status !== 200 || !r.body?.token) throw new Error(`Could not sign in as ${role}: ${r.status} ${r.text}`);
+        return r.body.token;
+      });
       this.tokens.set(role, token);
+      token.catch(() => this.tokens.delete(role)); // the next call tries again
     }
     return token;
   }

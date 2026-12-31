@@ -1,8 +1,8 @@
-// Owner page: nightly stats, CSV export, and tab management (search, rename, ban, merge, delete).
+// Owner page: nightly stats, CSV export, deleting past nights, and tab management (search, rename, ban, merge, delete).
 import { ApiError } from '../lib/api';
 import { $, h, stateBlock, toast } from '../lib/dom';
 import { openDialog, setupDialog } from '../lib/dialogs';
-import { deleteTab, exportCsv, listNights, listTabs, mergeTab, nightStats, updateTab } from '../lib/pos-api';
+import { deleteNights, deleteTab, exportCsv, listNights, listTabs, mergeTab, nightStats, updateTab } from '../lib/pos-api';
 import type { NightStats, NightSummary, Tab } from '../lib/pos-types';
 import { clock, confirmAction, downloadObjectUrl, staffError } from '../lib/queue-ui';
 import { getSession, onSessionChange } from '../lib/session';
@@ -14,9 +14,15 @@ const content = $('[data-own-content]')!;
 const nightsEl = $('[data-nights]')!;
 const summaryEl = $('[data-summary]')!;
 const tabsEl = $('[data-tabs]')!;
+const pickStart = $<HTMLButtonElement>('[data-pick-start]')!;
+const pickBar = $('[data-pick-bar]')!;
+const pickEmpty = $<HTMLButtonElement>('[data-pick-empty]')!;
+const pickDelete = $<HTMLButtonElement>('[data-pick-delete]')!;
 
 let nights: NightSummary[] = [];
 let selected: string | null = null;
+let picking = false; // the list has boxes to tick instead of nights to open
+const picked = new Set<string>();
 let statsCtl: AbortController | null = null;
 let tabs: Tab[] = [];
 let tabsCtl: AbortController | null = null;
@@ -29,6 +35,8 @@ const dateLabel = (iso: string) => {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 };
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 
 function duration(sec: number | null) {
   if (sec == null || !Number.isFinite(sec)) return '-';
@@ -61,6 +69,8 @@ function renderGate() {
 // ---------------------------------------------------------------- nights
 
 async function loadNights() {
+  nights = [];
+  stopPicking();
   nightsEl.replaceChildren(h('li', {}, stateBlock('loading', 'Loading nights...')));
   try {
     nights = await listNights();
@@ -69,7 +79,13 @@ async function loadNights() {
     nightsEl.replaceChildren(h('li', {}, stateBlock('error', 'Could not load nights', staffError(err), { label: 'Try again', onClick: () => void loadNights() })));
     return;
   }
+  showNights();
+}
+
+function showNights() {
+  renderPicking();
   if (!nights.length) {
+    statsCtl?.abort();
     nightsEl.replaceChildren(h('li', {}, stateBlock('empty', 'No nights yet', 'Open the bar from the queue to start one.')));
     summaryEl.replaceChildren();
     return;
@@ -80,16 +96,103 @@ async function loadNights() {
 }
 
 function renderNights() {
-  nightsEl.replaceChildren(...nights.map(n => h('li', {},
-    h('button', {
-      class: 'own-night', type: 'button', 'aria-current': n.id === selected ? 'true' : 'false',
-      onclick: (() => { selected = n.id; renderNights(); void loadSummary(n.id); }) as EventListener,
-    },
-    h('span', { class: 'own-night__date' }, dateLabel(n.opened_at)),
-    h('span', { class: 'own-night__meta' },
-      `${clock(n.opened_at)} - `, n.closed_at ? clock(n.closed_at) : h('span', { class: 'own-night__live' }, 'open now'),
-      ` - ${n.tabs} tab${n.tabs === 1 ? '' : 's'}`),
-    h('span', { class: 'own-night__count', 'aria-label': `${n.items_completed} drinks served` }, String(n.items_completed))))));
+  nightsEl.replaceChildren(...nights.map(n => {
+    const about = [
+      h('span', { class: 'own-night__date' }, dateLabel(n.opened_at)),
+      h('span', { class: 'own-night__meta' },
+        `${clock(n.opened_at)} - `, n.closed_at ? clock(n.closed_at) : h('span', { class: 'own-night__live' }, 'open now'),
+        ` - ${count(n.tabs, 'tab')}`),
+      h('span', { class: 'own-night__count', 'aria-label': `${count(n.items_completed, 'drink')} served` }, String(n.items_completed)),
+    ];
+    return h('li', {}, picking
+      ? h('label', { class: 'own-night own-night--pick' },
+        h('input', {
+          type: 'checkbox', checked: picked.has(n.id), disabled: !n.closed_at,
+          onchange: (e => { if ((e.target as HTMLInputElement).checked) picked.add(n.id); else picked.delete(n.id); renderPicking(); }) as EventListener,
+        }), ...about)
+      : h('button', {
+        class: 'own-night', type: 'button', 'aria-current': n.id === selected ? 'true' : 'false',
+        onclick: (() => { selected = n.id; renderNights(); void loadSummary(n.id); }) as EventListener,
+      }, ...about));
+  }));
+}
+
+// ---- deleting nights: the night that is open has no box to tick, and the API refuses it too
+
+const withoutDrinks = () => nights.filter(n => n.closed_at && !n.items_completed);
+
+function renderPicking() {
+  const empty = withoutDrinks().length;
+  pickStart.hidden = picking || !nights.some(n => n.closed_at);
+  pickBar.hidden = !picking;
+  pickEmpty.hidden = !empty;
+  pickEmpty.textContent = `Tick the ${empty} with no drinks served`;
+  pickDelete.textContent = picked.size ? `Delete ${count(picked.size, 'night')}` : 'Delete';
+  pickDelete.disabled = !picked.size || busy.has('nights');
+}
+
+function stopPicking() {
+  picking = false;
+  picked.clear();
+  renderPicking();
+}
+
+pickStart.addEventListener('click', () => {
+  picking = true;
+  renderPicking();
+  renderNights();
+  (pickEmpty.hidden ? $('input:enabled', nightsEl) : pickEmpty)?.focus();
+});
+pickEmpty.addEventListener('click', () => {
+  for (const n of withoutDrinks()) picked.add(n.id);
+  renderPicking();
+  renderNights();
+});
+$('[data-pick-cancel]')!.addEventListener('click', () => {
+  stopPicking();
+  renderNights();
+  pickStart.focus();
+});
+pickDelete.addEventListener('click', () => void removeNights(nights.filter(n => picked.has(n.id))));
+
+/** Says which of them had drinks, because those are the ones somebody could miss. */
+function whatGoes(list: NightSummary[]) {
+  if (list.length === 1) {
+    const n = list[0]!;
+    return `${dateLabel(n.opened_at)}, ${clock(n.opened_at)} to ${clock(n.closed_at!)}, ${count(n.tabs, 'tab')}, ${count(n.items_completed, 'drink')} served.`;
+  }
+  const served = list.filter(n => n.items_completed);
+  if (!served.length) return `${count(list.length, 'night')}, and no drinks were served on any of them.`;
+  const names = served.slice(0, 5).map(n => `${dateLabel(n.opened_at)} (${n.items_completed})`);
+  if (served.length > names.length) names.push(`${served.length - names.length} more`);
+  return `${count(list.length, 'night')}. Drinks were served on ${served.length} of them: ${names.join('; ')}.`;
+}
+
+async function removeNights(list: NightSummary[]) {
+  if (!list.length || busy.has('nights')) return;
+  const ok = await confirmAction({
+    title: list.length === 1 ? 'Delete this night?' : 'Delete these nights?', // no numbers: the title's font has none
+    body: `${whatGoes(list)} This deletes everything ordered then, with messages and thumbs, from the stats and from the guests' own history. It cannot be undone. Tabs and bottle levels stay as they are.`,
+    ok: 'Delete forever', danger: true,
+  });
+  if (!ok || !isOwner() || busy.has('nights')) return;
+  busy.add('nights');
+  renderPicking();
+  try {
+    await deleteNights(list.map(n => n.id));
+  } catch (err) {
+    busy.delete('nights');
+    toast(staffError(err), 'error');
+    if (isOwner()) void loadNights(); // it may have worked, or the list is out of date
+    return;
+  }
+  busy.delete('nights');
+  if (!isOwner()) return;
+  nights = nights.filter(n => !list.includes(n));
+  stopPicking();
+  showNights();
+  pickStart.focus({ preventScroll: true });
+  toast(`${count(list.length, 'night')} deleted.`, 'success');
 }
 
 async function loadSummary(id: string) {
@@ -153,12 +256,15 @@ function renderSummary(s: NightStats) {
   const t = s.totals;
   const tile = (n: string | number, l: string) => h('li', { class: 'own-tile' }, h('span', { class: 'own-tile__n' }, String(n)), h('span', { class: 'own-tile__l' }, l));
   const exportNight = h('button', { class: 'btn q-btn-md', type: 'button', onclick: (() => void downloadNight(s.night)) as EventListener }, 'CSV for this night');
+  const deleteNight = s.night.closed_at
+    ? h('button', { class: 'btn btn--danger q-btn-md', type: 'button', 'data-delete-night': true, onclick: (() => void removeNights(nights.filter(n => n.id === s.night.id))) as EventListener }, 'Delete night')
+    : null;
   summaryEl.replaceChildren(
     h('div', { class: 'own-section__head' },
       h('div', {},
         h('h3', { class: 'own-night-title' }, dateLabel(s.night.opened_at)),
         h('p', { class: 'muted' }, `${clock(s.night.opened_at)} to ${s.night.closed_at ? clock(s.night.closed_at) : 'still open'}`)),
-      exportNight),
+      h('div', { class: 'own-summary__actions' }, exportNight, deleteNight)),
     h('ul', { class: 'own-tiles', 'aria-label': 'Totals' },
       tile(t.completed, 'Served'),
       tile(t.items, 'Drinks ordered'),
@@ -384,6 +490,7 @@ function clear() {
   clearTimeout(mergeTimer);
   nights = [];
   tabs = mergeCandidates = [];
+  stopPicking();
   renaming = mergeFrom = mergeInto = null;
   renameDialog.close();
   mergeDialog.close();

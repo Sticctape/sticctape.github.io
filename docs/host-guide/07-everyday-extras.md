@@ -207,6 +207,27 @@ Good to know:
 - When you sign out, the page takes the names off the screen too.
 - To get back to the site, tap the logo at the top left.
 
+### Delete old nights
+
+For test nights, or nights when the bar was open and nobody ordered. This can't be undone, so save the CSV file first if you may want the numbers later.
+
+To delete one night, tap it in the list, check the date and the times, then tap **Delete night** and **Delete forever**.
+
+To delete many at once:
+
+1. Next to **Nights**, tap **Delete nights**. Every night gets a box to tick.
+2. Tap **Tick the ... with no drinks served** to tick all of those in one go. Tap any other night you want to delete, or tap a ticked one to keep it.
+3. Tap **Delete ... nights**. A box says how many there are and which of them had drinks. If it is right, tap **Delete forever**.
+4. You see how many nights were deleted, and the list shows what is left.
+
+What goes and what stays:
+
+- Everything that was ordered that night goes: rounds, drinks, messages and thumbs. Guests no longer see it in **My tab** either.
+- A thumb that is gone no longer counts for the drink's rating in Bar Assistant, from the next morning on.
+- The night that is **open now** can't be ticked or deleted. Close the bar first.
+- Tabs stay. Test tabs have their own **Delete**, see [Tabs](#tabs).
+- Bottle levels stay as they are. To put a practice drink back into the bottle, take it back on the queue before you close the bar.
+
 ## Tabs
 
 The **Tabs** button on the same page jumps to the list of everybody's tabs. Type a name or a code in the search box to find one.

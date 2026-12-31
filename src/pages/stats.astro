@@ -27,9 +27,16 @@ const close = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
       <section class="own-section" id="nights" aria-labelledby="nights-title">
         <div class="own-section__head">
           <h2 class="own-section__title" id="nights-title">Nights</h2>
+          <button class="btn q-btn-md" type="button" data-pick-start hidden>Delete nights</button>
         </div>
         <div class="own-stats">
-          <div>
+          <div class="own-nightlist">
+            <div class="own-pickbar" data-pick-bar role="group" aria-label="Delete nights" hidden>
+              <p>Tick the nights to delete.</p>
+              <button class="btn q-btn-md" type="button" data-pick-empty></button>
+              <button class="btn btn--danger q-btn-md" type="button" data-pick-delete disabled>Delete</button>
+              <button class="btn btn--ghost q-btn-md" type="button" data-pick-cancel>Cancel</button>
+            </div>
             <ul class="own-nights" data-nights aria-label="Bar nights, newest first"></ul>
           </div>
           <div class="own-summary" data-summary aria-live="polite"></div>

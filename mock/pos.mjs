@@ -766,6 +766,18 @@ export function createPos(deps) {
       const n = s.nights.find(x => x.id === m[1]);
       return n ? send(200, nightStats(n)) : err(404, 'Night not found', 'not_found'), true;
     }
+    if (method === 'POST' && path === '/stats/nights/delete') {
+      if (needOwner()) return true;
+      const ids = (await ctx.body())?.ids;
+      if (!Array.isArray(ids) || !ids.length || ids.length > 200) return err(400, 'ids must name 1 to 200 nights', 'bad_request'), true;
+      if (ids.includes(s.bar.night_id)) return err(409, 'That night is still open. Close the bar first.', 'night_open'), true;
+      const deleted = s.nights.filter(n => ids.includes(n.id)).map(n => n.id);
+      const rounds = new Set(s.rounds.filter(r => deleted.includes(r.night_id)).map(r => r.id));
+      s.items = s.items.filter(i => !rounds.has(i.round_id));
+      s.rounds = s.rounds.filter(r => !rounds.has(r.id));
+      s.nights = s.nights.filter(n => !deleted.includes(n.id));
+      return send(200, { deleted }), true;
+    }
     if (method === 'GET' && path === '/stats/export.csv') {
       if (needOwner()) return true;
       const night = url.searchParams.get('night');
