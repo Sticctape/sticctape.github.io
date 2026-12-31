@@ -35,12 +35,16 @@ import { site } from '../content/site';
           <option value="-average_rating">Top rated</option>
           <option value="-abv">Strongest first</option>
           <option value="abv">Lightest first</option>
+          <option value="random">Random</option>
         </select>
       </div>
     </form>
 
     <div class="menu-banner" data-library-note hidden></div>
-    <p class="results-meta" data-results-meta aria-live="polite"></p>
+    <div class="results-bar">
+      <p class="results-meta" data-results-meta aria-live="polite"></p>
+      <button class="btn btn--sm" type="button" data-shuffle hidden>Shuffle again</button>
+    </div>
     <div class="grid" data-results aria-busy="true"></div>
     <section class="locked" aria-labelledby="locked-title" data-locked hidden>
       <div class="grid grid--four locked__cards" aria-hidden="true" data-locked-cards></div>

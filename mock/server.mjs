@@ -18,7 +18,7 @@
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, createReadStream } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { join, extname, resolve, normalize } from 'node:path';
 import { createFeatured } from './featured.mjs';
 import { createSpotify } from './spotify.mjs';
@@ -270,7 +270,10 @@ async function api(req, res, path, url) {
     if (url.searchParams.get('in_stock') === 'true') list = list.filter(c => c.in_stock);
     const sort = url.searchParams.get('sort') || 'name';
     const key = sort.replace(/^-/, '');
-    list = [...list].sort((a, b) => {
+    const seed = url.searchParams.get('seed') || String(Math.random());
+    const lot = c => createHash('sha256').update(`${seed}:${c.slug}`).digest('hex');
+    if (sort === 'random') list = list.map(c => [lot(c), c]).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, c]) => c);
+    else list = [...list].sort((a, b) => {
       const av = key === 'abv' ? a.abv ?? 0 : key === 'name' ? a.name : a.slug;
       const bv = key === 'abv' ? b.abv ?? 0 : key === 'name' ? b.name : b.slug;
       return (av > bv ? 1 : av < bv ? -1 : 0) * (sort.startsWith('-') ? -1 : 1);
