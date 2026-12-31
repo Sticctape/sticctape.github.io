@@ -74,6 +74,8 @@ export const mergeTab = (tabId: string, into: string) => api<{ tab: Tab }>(`/tab
 export const deleteTab = (tabId: string) => api<{ ok: true }>(`/tabs/${id(tabId)}`, { method: 'DELETE' });
 export const listNights = (signal?: AbortSignal) => api<{ nights: NightSummary[] }>('/stats/nights', { signal }).then(r => r.nights);
 export const nightStats = (nightId: string, signal?: AbortSignal) => api<NightStats>(`/stats/nights/${id(nightId)}`, { signal });
+/** For good, with everything ordered in them. All or none: refused (`night_open`) when one of them is still open. */
+export const deleteNights = (ids: string[]) => api<{ deleted: string[] }>('/stats/nights/delete', { method: 'POST', body: { ids } });
 /** CSV needs the bearer token, so fetch it as a blob and hand back an object URL. */
 export async function exportCsv(opts: { from?: string; to?: string; night?: string } = {}): Promise<string> {
   const p = new URLSearchParams();

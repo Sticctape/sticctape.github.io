@@ -15,7 +15,9 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-Empty. Everything merged so far is live.
+### Added
+
+- **Old nights can be deleted from the stats page.** Tick as many as you like, or tick every night with no drinks served in one go. A box says on which of them drinks were served before anything is gone. The night that is open can't be deleted. Tabs and bottle levels stay as they are. ([#58](https://github.com/Sticctape/sticctape.github.io/pull/58)) Needs: [InventoryAPI 52](https://github.com/Sticctape/InventoryAPI/pull/52).
 
 ## 2026-12-31
 

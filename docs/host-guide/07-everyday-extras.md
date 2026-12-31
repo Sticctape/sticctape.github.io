@@ -207,6 +207,28 @@ Good to know:
 - When you sign out, the page takes the names off the screen too.
 - To get back to the site, tap the logo at the top left.
 
+### Delete old nights
+
+For test nights, or nights when the bar was open and nobody ordered. This can't be undone, so save the CSV file first if you may want the numbers later.
+
+To delete one night, tap it in the list, check the date and the times, then tap **Delete night** and **Delete forever**.
+
+To delete many at once:
+
+1. Next to **Nights**, tap **Delete nights**. Every night gets a box to tick.
+2. Tap **Tick the ... with no drinks served** to tick all of those in one go. That includes nights where drinks were ordered but all of them were declined or cancelled. Tap any other night you want to delete, or tap a ticked one to keep it.
+3. Tap **Delete ... nights**. A box says how many there are and on which of them drinks were served, the busiest night first. If it is right, tap **Delete forever**. The button wakes up after a moment, so that a double tap can't press it.
+4. You see how many nights were deleted, and the list shows what is left.
+
+What goes and what stays:
+
+- Everything that was ordered that night goes: rounds, drinks, messages and thumbs. Guests no longer see it in **My tab** either.
+- A thumb that is gone no longer counts for the drink's rating in Bar Assistant, from the next morning on.
+- The night that is **open now** can't be ticked or deleted. Close the bar first.
+- Tabs stay. Test tabs have their own **Delete**, see [Tabs](#tabs). A guest whose only drinks were on a deleted night counts as a new guest again, and [shares the tries of new guests](#new-guests-share-their-tries), until you mark a drink of theirs **Ready**.
+- Bottle levels stay as they are. A practice drink can only go back into the bottle within 10 minutes after it was picked up, and before you close the bar, see [Get a pour back](03-bottles-and-stock.md#get-a-pour-back-after-the-drink-was-picked-up). After that, set the bottle's level by hand.
+- Closed the bar with **Complete all and close**? Wait until the bottle levels have caught up before you delete that night, about five minutes for every three drinks. Pours that were not counted by then never come off.
+
 ## Tabs
 
 The **Tabs** button on the same page jumps to the list of everybody's tabs. Type a name or a code in the search box to find one.

@@ -458,7 +458,7 @@ test('staff buttons need a staff login, owner pages the owner\'s, and a forged l
   ];
   const OWNER: Call[] = [
     ['GET', '/tabs'], ['PATCH', `/tabs/${aliceId}`, { banned: true }], ['POST', `/tabs/${aliceId}/merge`, { into: bobId }], ['DELETE', `/tabs/${aliceId}`],
-    ['GET', '/stats/nights'], ['GET', '/stats/nights/x'], ['GET', '/stats/export.csv'], ['POST', `/items/${drink!.id}/save-to-ba`],
+    ['GET', '/stats/nights'], ['GET', '/stats/nights/x'], ['POST', '/stats/nights/delete', { ids: ['x'] }], ['GET', '/stats/export.csv'], ['POST', `/items/${drink!.id}/save-to-ba`],
     ['GET', '/bottles'], ['GET', '/bottles/ingredients'], ['POST', '/bottles', { brand: 'B', name: 'N', kind: 'gin', size_ml: 750 }],
     ['PATCH', '/bottles/x', {}], ['DELETE', '/bottles/x'], ['POST', '/bottles/x/level', { level: 0 }], ['POST', '/bottles/x/stock', { in_stock: false }],
     ['POST', '/bottles/x/photo'], ['DELETE', '/bottles/x/photo'],

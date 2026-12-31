@@ -350,9 +350,10 @@ and the guest password.
 23. On the iPad tap **Bar**, then **Close the bar**, and confirm.
 24. On your own device, switch the party off. If you leave it on, everybody who opens the site sees it already. It does not
     go off by itself before the date.
-25. To keep the practice drink out of your stats, open `https://streeter.cc/stats/` with the owner password. Under
-    **Tabs**, search for `Practice` and tap **Delete**, then **Delete forever**. Make sure it is the practice tab. This can
-    not be undone.
+25. To keep the practice run out of your stats, open `https://streeter.cc/stats/` with the owner password. Under
+    **Nights**, tap the practice night. Check the date and the times, then tap **Delete night** and **Delete forever**. Then
+    search for `Practice` under **Tabs** and tap **Delete**, then **Delete forever**. Make sure it is the practice tab.
+    Neither can be undone.
 
 ### On the day itself
 
