@@ -56,7 +56,7 @@ const TTL = { owner: 86400, staff: 86400, friend: 7 * 86400, customer: 8 * 3600 
 const MENU = [
   ['House Originals', ['london-fog', 'late-night-in-oaxaca', 'redzone-flip', 'campfire-in-georgia', 'tropic-night-watch']],
   ['Banana Bliss', ['wedding-old-fashioned', 'midnight-banana-flip', 'banana-stand']],
-  ["Ashley's Blends", ['ashleys-ideal-daiquiri', 'amelia', 'pink-pony-club']],
+  ["Captain's Blends", ['captains-ideal-daiquiri', 'amelia', 'pink-pony-club']],
   ['The Essentials', ['final-ward', 'painkiller', 'corpse-reviver-2', 'woodward-avenue']],
 ];
 

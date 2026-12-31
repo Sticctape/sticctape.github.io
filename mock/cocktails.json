@@ -636,9 +636,9 @@
   "category": "Banana Bliss"
  },
  {
-  "slug": "ashleys-ideal-daiquiri",
-  "name": "Ashley's Ideal Daiquiri",
-  "description": "Dark rum, lime and raspberry. Ashley's house daiquiri.",
+  "slug": "captains-ideal-daiquiri",
+  "name": "Captain's Ideal Daiquiri",
+  "description": "Dark rum, lime and raspberry. The captain's house daiquiri.",
   "image": "/img/drinks/idealdaiquiri.webp",
   "placeholder": "+RiCBQAS+EV8SVqopVSABHEFB5h6iHlHdw==",
   "tags": [
@@ -679,7 +679,7 @@
   "abv": 13,
   "year": null,
   "author": null,
-  "category": "Ashley's Blends"
+  "category": "Captain's Blends"
  },
  {
   "slug": "the-rumantic",
@@ -757,7 +757,7 @@
   "abv": 17,
   "year": null,
   "author": null,
-  "category": "Ashley's Blends"
+  "category": "Captain's Blends"
  },
  {
   "slug": "good-4-u",
@@ -811,7 +811,7 @@
   "abv": 19,
   "year": null,
   "author": null,
-  "category": "Ashley's Blends"
+  "category": "Captain's Blends"
  },
  {
   "slug": "pink-pony-club",
@@ -865,7 +865,7 @@
   "abv": 17,
   "year": null,
   "author": null,
-  "category": "Ashley's Blends"
+  "category": "Captain's Blends"
  },
  {
   "slug": "amelia",
@@ -919,7 +919,7 @@
   "abv": 17,
   "year": null,
   "author": null,
-  "category": "Ashley's Blends"
+  "category": "Captain's Blends"
  },
  {
   "slug": "amaretto-sour",
@@ -973,7 +973,7 @@
   "abv": 17,
   "year": null,
   "author": null,
-  "category": "Ashley's Blends"
+  "category": "Captain's Blends"
  },
  {
   "slug": "corpse-reviver-2",

@@ -133,7 +133,7 @@ export class FakeBarAssistant extends FakeServer {
     return c.makeable && c.ingredients.every(i => i.optional || have.has(i.ingredient.id));
   }
 
-  /** The drink as the real one sends it: these three texts come escaped for HTML ("Ashley&#039;s"). */
+  /** The drink as the real one sends it: these three texts come escaped for HTML ("Captain&#039;s"). */
   private shown(c: BaCocktail) {
     const { makeable: _makeable, ...rest } = c;
     const texts = { description: escaped(c.description), instructions: escaped(c.instructions), garnish: escaped(c.garnish) };
@@ -198,7 +198,7 @@ export class FakeBarAssistant extends FakeServer {
     if (p === '/cocktails' && req.method === 'GET') {
       let list = this.cocktails;
       const ids = req.query.get('filter[id]');
-      // Word by word, in the name or in the slug, so "ashleys" finds Ashley's. The real one also tries each word without its ending.
+      // Word by word, in the name or in the slug, so "captains" finds Captain's. The real one also tries each word without its ending.
       const words = (req.query.get('filter[name]') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
       const slug = (w: string) => w.normalize('NFD').replace(/[^a-z0-9-]/g, '');
       list = list.filter(c => words.every(w => c.name.toLowerCase().includes(w) || (slug(w) && c.slug.includes(slug(w)))));

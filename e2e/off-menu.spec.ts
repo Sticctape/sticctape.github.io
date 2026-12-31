@@ -162,8 +162,8 @@ test('86, a finished bottle and a pause count for these drinks too', async ({ st
     await sheet.getByRole('searchbox').fill('banana st');
     await expect(sheet.locator('.q-86-menu__row')).toHaveText(/Banana Stand/);
     await expect(sheet.locator('.q-86-menu__row')).toContainText('Off menu');
-    await sheet.getByRole('searchbox').fill('ashley\u2019s'); // the way an iPad types it
-    await expect(sheet.locator('.q-86-menu__row')).toHaveText(/Ashley's Ideal Daiquiri/);
+    await sheet.getByRole('searchbox').fill('captain\u2019s'); // the way an iPad types it
+    await expect(sheet.locator('.q-86-menu__row')).toHaveText(/Captain's Ideal Daiquiri/);
     await sheet.getByRole('searchbox').fill('stand banana');
     await sheet.getByText('Banana Stand').click();
     await expect(sheet.locator('.q-86-menu__row.is-out')).toHaveCount(1);

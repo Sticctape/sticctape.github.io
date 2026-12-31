@@ -811,7 +811,7 @@ function render86Menu() {
   if (!ul) return;
   const typed = ($<HTMLInputElement>('[data-86-search]')?.value ?? '').trim();
   const words = plain(typed).split(/\s+/).filter(Boolean);
-  // Bar Assistant finds more than we can match here ("ashleys"), so what it found for these words is all shown.
+  // Bar Assistant finds more than we can match here ("captains"), so what it found for these words is all shown.
   const found = new Set(found86For === typed ? found86.map(d => d.slug) : []);
   const out = new Set(st?.bar.eighty_six ?? []);
   const all = [...menuDrinks, ...found86.filter(d => !menuDrinks.some(m => m.slug === d.slug))];
