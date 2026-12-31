@@ -15,19 +15,21 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
+Empty. Everything merged so far is live.
+
+## 2026-12-31
+
 ### Added
 
 - **The library can be sorted at random.** "Random" in the sorting menu shuffles every drink that fits the search and the filters. The order holds from page to page, so each drink comes up once, and going Back from a drink finds it as it was. **Shuffle again** above the drinks is a new shuffle, and so is reloading the page. ([#56](https://github.com/Sticctape/sticctape.github.io/pull/56)) Needs: [InventoryAPI 50](https://github.com/Sticctape/InventoryAPI/pull/50). Without it "Random" is a fixed order.
 
+### Changed
+
+- **The song now playing is switched on.** Spotify is connected, so signed-in people see the song while the bar is open. The site itself did not change. The host guide says when to renew it and what to check when no song shows. ([#57](https://github.com/Sticctape/sticctape.github.io/pull/57)) Needs: [InventoryAPI 51](https://github.com/Sticctape/InventoryAPI/pull/51), live the same day, or an API deploy takes the connection's Client ID away.
+
 ### Fixed
 
 - **A box that opens leaves the focus where somebody types.** A moment after it opened it could take the focus to its first field or button, so Enter in the kiosk's staff box could press "Open the bar queue" instead of checking the password. Nobody got into the queue that way, it asks for the PIN or the staff password. ([#54](https://github.com/Sticctape/sticctape.github.io/pull/54))
-
-## 2026-12-31
-
-### Changed
-
-- **The song now playing is switched on.** Spotify is connected, so signed-in people see the song while the bar is open. The site itself did not change. The host guide says when to renew it and what to check when no song shows. ([#57](https://github.com/Sticctape/sticctape.github.io/pull/57)) Needs: [InventoryAPI 51](https://github.com/Sticctape/InventoryAPI/pull/51) before the next API deploy, or that deploy takes the connection's Client ID away.
 
 ## 2026-12-30
 
