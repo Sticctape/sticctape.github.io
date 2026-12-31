@@ -99,7 +99,7 @@ The links in the top row are there for everyone, except **Shelf**, which shows u
 | Menus | streeter.cc/parties/ | owner | Account menu, **Menus** |
 | Drink of the week | streeter.cc/featured/ | owner | Account menu, **Drink of the week** |
 | Drink options | streeter.cc/options/ | owner | Account menu, **Drink options** |
-| Now playing | streeter.cc/now-playing/ | owner | Account menu, **Now playing** (not set up yet) |
+| Now playing | streeter.cc/now-playing/ | owner | Account menu, **Now playing** |
 | Print pack | streeter.cc/print/ | bar staff, owner | Account menu, **Print pack** |
 | Bottles | streeter.cc/bottles/ | owner | Account menu, **Bottles** |
 | Shopping list | streeter.cc/shopping/ | owner | Account menu, **Shopping list** |
