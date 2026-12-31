@@ -17,8 +17,10 @@ export const errCode = (err: unknown) => (err instanceof ApiError ? err.code : n
 /**
  * Promise-based confirm using #confirm-dialog (markup lives on the page). Resolves true on OK.
  * Falls back to window.confirm if the dialog isn't on the page.
+ * `pause` is for what can't be undone: OK wakes up a moment later and Cancel has the focus, so the second half of a
+ * double tap or a held Enter can't answer a question nobody has read yet.
  */
-export function confirmAction(opts: { title: string; body: string; ok: string; cancel?: string; danger?: boolean }): Promise<boolean> {
+export function confirmAction(opts: { title: string; body: string; ok: string; cancel?: string; danger?: boolean; pause?: boolean }): Promise<boolean> {
   const dialog = $<HTMLDialogElement>('#confirm-dialog');
   if (!dialog) return Promise.resolve(window.confirm(`${opts.title}\n\n${opts.body}`));
   setupDialog(dialog);
@@ -30,17 +32,20 @@ export function confirmAction(opts: { title: string; body: string; ok: string; c
   const cancelBtn = $<HTMLButtonElement>('[data-confirm-cancel]', dialog);
   if (cancelBtn) cancelBtn.textContent = opts.cancel ?? 'Cancel';
   okBtn.className = `btn ${opts.danger ? 'btn--danger' : 'btn--primary'} q-btn-md`;
+  okBtn.disabled = !!opts.pause;
+  const wake = opts.pause ? setTimeout(() => { okBtn.disabled = false; }, 700) : undefined;
   return new Promise(resolve => {
     let ok = false;
     const onSubmit = (e: Event) => { e.preventDefault(); ok = true; dialog.close('ok'); };
     const onClose = () => {
+      clearTimeout(wake);
       form.removeEventListener('submit', onSubmit);
       dialog.removeEventListener('close', onClose);
       resolve(ok);
     };
     form.addEventListener('submit', onSubmit);
     dialog.addEventListener('close', onClose);
-    openDialog(dialog, okBtn);
+    openDialog(dialog, opts.pause ? cancelBtn : okBtn);
   });
 }
 

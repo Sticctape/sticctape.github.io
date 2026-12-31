@@ -217,7 +217,7 @@ To delete many at once:
 
 1. Next to **Nights**, tap **Delete nights**. Every night gets a box to tick.
 2. Tap **Tick the ... with no drinks served** to tick all of those in one go. Tap any other night you want to delete, or tap a ticked one to keep it.
-3. Tap **Delete ... nights**. A box says how many there are and which of them had drinks. If it is right, tap **Delete forever**.
+3. Tap **Delete ... nights**. A box says how many there are and which of them had drinks, the busiest night first. If it is right, tap **Delete forever**. The button wakes up after a moment, so that a double tap can't press it.
 4. You see how many nights were deleted, and the list shows what is left.
 
 What goes and what stays:
@@ -225,8 +225,9 @@ What goes and what stays:
 - Everything that was ordered that night goes: rounds, drinks, messages and thumbs. Guests no longer see it in **My tab** either.
 - A thumb that is gone no longer counts for the drink's rating in Bar Assistant, from the next morning on.
 - The night that is **open now** can't be ticked or deleted. Close the bar first.
-- Tabs stay. Test tabs have their own **Delete**, see [Tabs](#tabs).
-- Bottle levels stay as they are. To put a practice drink back into the bottle, take it back on the queue before you close the bar.
+- Tabs stay. Test tabs have their own **Delete**, see [Tabs](#tabs). A guest whose only drinks were on a deleted night counts as a new guest again, and [shares the tries of new guests](#new-guests-share-their-tries), until you mark a drink of theirs **Ready**.
+- Bottle levels stay as they are. A practice drink can only go back into the bottle within 10 minutes after it was picked up, and before you close the bar, see [Get a pour back](03-bottles-and-stock.md#get-a-pour-back-after-the-drink-was-picked-up). After that, set the bottle's level by hand.
+- Closed the bar with **Complete all and close**? Wait until the bottle levels have caught up before you delete that night, about five minutes for every three drinks. Pours that were not counted by then never come off.
 
 ## Tabs
 

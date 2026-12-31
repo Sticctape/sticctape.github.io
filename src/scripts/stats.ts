@@ -23,6 +23,7 @@ let nights: NightSummary[] = [];
 let selected: string | null = null;
 let picking = false; // the list has boxes to tick instead of nights to open
 const picked = new Set<string>();
+const gone = new Set<string>(); // deleted from this page, in case an older answer still lists them
 let statsCtl: AbortController | null = null;
 let tabs: Tab[] = [];
 let tabsCtl: AbortController | null = null;
@@ -71,9 +72,11 @@ function renderGate() {
 async function loadNights() {
   nights = [];
   stopPicking();
+  statsCtl?.abort();
+  summaryEl.replaceChildren(); // its buttons belong to a night in the list
   nightsEl.replaceChildren(h('li', {}, stateBlock('loading', 'Loading nights...')));
   try {
-    nights = await listNights();
+    nights = (await listNights()).filter(n => !gone.has(n.id));
     if (!isOwner()) return clear();
   } catch (err) {
     nightsEl.replaceChildren(h('li', {}, stateBlock('error', 'Could not load nights', staffError(err), { label: 'Try again', onClick: () => void loadNights() })));
@@ -163,8 +166,8 @@ function whatGoes(list: NightSummary[]) {
   }
   const served = list.filter(n => n.items_completed);
   if (!served.length) return `${count(list.length, 'night')}, and no drinks were served on any of them.`;
-  const names = served.slice(0, 5).map(n => `${dateLabel(n.opened_at)} (${n.items_completed})`);
-  if (served.length > names.length) names.push(`${served.length - names.length} more`);
+  // All of them, the busiest first: a real party ticked by mistake has to stand out from the test nights.
+  const names = served.sort((a, b) => b.items_completed - a.items_completed).map(n => `${dateLabel(n.opened_at)} (${n.items_completed})`);
   return `${count(list.length, 'night')}. Drinks were served on ${served.length} of them: ${names.join('; ')}.`;
 }
 
@@ -173,7 +176,7 @@ async function removeNights(list: NightSummary[]) {
   const ok = await confirmAction({
     title: list.length === 1 ? 'Delete this night?' : 'Delete these nights?', // no numbers: the title's font has none
     body: `${whatGoes(list)} This deletes everything ordered then, with messages and thumbs, from the stats and from the guests' own history. It cannot be undone. Tabs and bottle levels stay as they are.`,
-    ok: 'Delete forever', danger: true,
+    ok: 'Delete forever', danger: true, pause: true,
   });
   if (!ok || !isOwner() || busy.has('nights')) return;
   busy.add('nights');
@@ -188,9 +191,12 @@ async function removeNights(list: NightSummary[]) {
   }
   busy.delete('nights');
   if (!isOwner()) return;
-  nights = nights.filter(n => !list.includes(n));
-  stopPicking();
-  showNights();
+  for (const n of list) gone.add(n.id);
+  if (nights.length) {
+    nights = nights.filter(n => !gone.has(n.id));
+    stopPicking();
+    showNights();
+  } else await loadNights(); // the login changed while the box was open, and the list is still on its way or failed
   pickStart.focus({ preventScroll: true });
   toast(`${count(list.length, 'night')} deleted.`, 'success');
 }
@@ -257,7 +263,7 @@ function renderSummary(s: NightStats) {
   const tile = (n: string | number, l: string) => h('li', { class: 'own-tile' }, h('span', { class: 'own-tile__n' }, String(n)), h('span', { class: 'own-tile__l' }, l));
   const exportNight = h('button', { class: 'btn q-btn-md', type: 'button', onclick: (() => void downloadNight(s.night)) as EventListener }, 'CSV for this night');
   const deleteNight = s.night.closed_at
-    ? h('button', { class: 'btn btn--danger q-btn-md', type: 'button', 'data-delete-night': true, onclick: (() => void removeNights(nights.filter(n => n.id === s.night.id))) as EventListener }, 'Delete night')
+    ? h('button', { class: 'btn btn--danger q-btn-md', type: 'button', 'data-delete-night': true, onclick: (() => void removeNights([s.night])) as EventListener }, 'Delete night')
     : null;
   summaryEl.replaceChildren(
     h('div', { class: 'own-section__head' },

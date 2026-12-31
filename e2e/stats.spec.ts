@@ -106,3 +106,92 @@ test('deleting nights on a phone, when the bar opens or the connection drops mea
   await expect(rows).toContainText('open now');
   expect(problems.list).toEqual([]);
 });
+
+test('the last box before a night is gone tells the truth and waits for an answer', async ({ stack, open }) => {
+  await openBar(stack);
+  await served(stack, 'Ana');
+  await served(stack, 'Ben');
+  await closeBar(stack);
+  await openBar(stack);
+  await served(stack, 'Test');
+  await closeBar(stack);
+  await openBar(stack);
+  const [tonight] = await nightsOf(stack);
+  const desk = await open('/stats/', { as: 'owner' });
+  const rows = desk.locator('.own-nights > li');
+  const dialog = desk.locator('#confirm-dialog');
+  const forever = dialog.getByRole('button', { name: 'Delete forever' });
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toContainText('open now');
+
+  await test.step('a night that was still open when the list loaded is described as it ended', async () => {
+    await served(stack, 'Sue');
+    await closeBar(stack);
+    await rows.first().getByRole('button').click();
+    await desk.getByRole('button', { name: 'Delete night', exact: true }).click();
+    await expect(dialog).toContainText('1 tab, 1 drink served.');
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await desk.keyboard.press('Escape');
+  });
+
+  await test.step('the second half of a double tap, or a held Enter, does not answer it', async () => {
+    const button = desk.getByRole('button', { name: 'Delete night', exact: true });
+    // Right after it opened, before the pause is over.
+    const early = await button.evaluate(async (el: HTMLButtonElement) => {
+      el.click();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const ok = document.querySelector<HTMLButtonElement>('[data-confirm-ok]')!;
+      ok.click();
+      return { disabled: ok.disabled, open: document.querySelector<HTMLDialogElement>('#confirm-dialog')!.open };
+    });
+    expect(early).toEqual({ disabled: true, open: true });
+    await expect(forever).toBeEnabled();
+    await desk.keyboard.press('Enter'); // the focus is on Cancel
+    await expect(dialog).toBeHidden();
+    await button.focus();
+    await desk.keyboard.down('Enter');
+    for (let i = 0; i < 40; i++) { await desk.keyboard.down('Enter'); await desk.waitForTimeout(30); }
+    await desk.keyboard.up('Enter');
+    if (await dialog.isVisible()) await desk.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    expect(await nightsOf(stack)).toHaveLength(3);
+  });
+
+  await test.step('the busiest night comes first, and the list is right even if it was loaded again meanwhile', async () => {
+    await desk.reload();
+    await desk.getByRole('button', { name: 'Delete nights' }).click();
+    for (const box of (await desk.locator('.own-nights input[type=checkbox]').all()).slice(1)) await box.check();
+    await desk.getByRole('button', { name: 'Delete 2 nights' }).click();
+    await expect(dialog).toContainText(/Drinks were served on 2 of them: [^;]+ \(2\); [^;]+ \(1\)\./);
+    // The login changes in another tab of the browser, so this page loads its list again behind the box.
+    const other = await open('/', { sameVisitorAs: desk });
+    const again = desk.waitForResponse(r => r.url().endsWith('/stats/nights'));
+    await other.evaluate(() => {
+      const key = 'streeters.session.v1';
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), exp: 4102444800 }));
+    });
+    await again;
+    await expect(rows).toHaveCount(3);
+    await forever.click();
+    await expect(desk.getByText('2 nights deleted.')).toBeVisible();
+    await expect(rows).toHaveCount(1);
+    expect((await nightsOf(stack)).map(n => n.id)).toEqual([tonight!.id]);
+  });
+
+  await test.step('a list that did not load leaves no button behind for a night, and says so', async () => {
+    await expect(desk.getByRole('button', { name: 'Delete night', exact: true })).toBeVisible();
+    await desk.route('**/api/v2/stats/nights*/**', route => route.abort());
+    await desk.route('**/api/v2/stats/nights', route => route.abort());
+    await desk.getByRole('button', { name: 'Delete night', exact: true }).click();
+    await forever.click();
+    await expect(desk.getByText('Could not load nights')).toBeVisible();
+    await expect(desk.getByRole('button', { name: 'Delete night', exact: true })).toHaveCount(0);
+    await desk.unrouteAll();
+    await desk.locator('.own-nights').getByRole('button', { name: 'Try again' }).click();
+    await expect(rows).toHaveCount(1);
+    await desk.getByRole('button', { name: 'Delete night', exact: true }).click();
+    await forever.click();
+    await expect(desk.getByText('1 night deleted.')).toBeVisible();
+    await expect(desk.getByText('No nights yet')).toBeVisible();
+  });
+});
