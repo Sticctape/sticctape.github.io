@@ -239,7 +239,9 @@ Every drink the bar knows how to make, with a search and a few filters.
 1. Sign in, then tap **Cocktails** in the top row.
 2. Type part of a name in the box **Search by name**. Or type something like "rye" in the ingredient box next to it or below it.
 3. Turn on **In stock only** to see just the drinks the bar has everything for.
-4. Pick an order in the sorting menu: **Name A to Z**, **Name Z to A**, **Newest first**, **Top rated**, **Strongest first** or **Lightest first**.
+4. Pick an order in the sorting menu: **Name A to Z**, **Name Z to A**, **Newest first**, **Top rated**, **Strongest first**, **Lightest first** or **Random**.
+   Random shuffles every drink that fits your search and filters. You can go through all pages and see each drink once. Tap
+   **Shuffle again** above the drinks for a new order.
 5. The list changes by itself, and the line above it says how many drinks were found. Tap a drink's name to open it.
 6. While the bar is open, guests can order from here too: **Add to round** is on every drink the bar can make. The bar can switch that off, see [Drinks that are not on the menu](02-run-the-night.md#drinks-that-are-not-on-the-menu).
 
