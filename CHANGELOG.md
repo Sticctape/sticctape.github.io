@@ -17,7 +17,7 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ### Added
 
-- **The library can be sorted at random.** "Random" in the sorting menu shuffles every drink that fits the search and the filters. The order holds from page to page, so each drink comes up once, and it is still there after a look at a drink. Reloading the page, or picking Random again, is a new shuffle. ([#56](https://github.com/Sticctape/sticctape.github.io/pull/56)) Needs: [InventoryAPI 50](https://github.com/Sticctape/InventoryAPI/pull/50). Without it "Random" is a fixed order.
+- **The library can be sorted at random.** "Random" in the sorting menu shuffles every drink that fits the search and the filters. The order holds from page to page, so each drink comes up once, and going Back from a drink finds it as it was. **Shuffle again** above the drinks is a new shuffle, and so is reloading the page. ([#56](https://github.com/Sticctape/sticctape.github.io/pull/56)) Needs: [InventoryAPI 50](https://github.com/Sticctape/InventoryAPI/pull/50). Without it "Random" is a fixed order.
 
 ### Fixed
 

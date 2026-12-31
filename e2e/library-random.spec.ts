@@ -4,6 +4,7 @@ import { expect, expectNoSidewaysScroll, PASSWORDS, test, type Page, type Stack 
 const results = (page: Page) => page.locator('[data-results]');
 const sort = (page: Page) => page.getByRole('combobox', { name: 'Sort' });
 const pageLabel = (page: Page) => page.locator('[data-page-label]');
+const again = (page: Page) => page.getByRole('button', { name: 'Shuffle again' });
 const next = (page: Page) => page.getByRole('button', { name: 'Next' });
 
 /** The drinks on screen, once they are loaded. */
@@ -22,6 +23,7 @@ test('a guest shuffles the library and pages through all of it', async ({ stack,
   const all = fill(stack);
   const phone = await open('/cocktails/', { as: 'customer', device: 'phone' });
   const sorted = await names(phone);
+  await expect(again(phone)).toBeHidden();
   await sort(phone).selectOption('Random');
   await expect(phone).toHaveURL(/\/cocktails\/\?sort=random$/);
   const first = await names(phone);
@@ -61,11 +63,25 @@ test('a guest shuffles the library and pages through all of it', async ({ stack,
     expect(await names(phone)).not.toEqual(first);
   });
 
-  await test.step('so is picking Random again', async () => {
+  await test.step('"Shuffle again" is one too, also from a later page', async () => {
+    const before = await names(phone);
+    await next(phone).tap();
+    await expect(pageLabel(phone)).toHaveText('Page 2 of 3');
+    await again(phone).tap();
+    await expect(pageLabel(phone)).toHaveText('Page 1 of 3');
+    await expect(phone).toHaveURL(/\/cocktails\/\?sort=random$/);
+    const after = await names(phone);
+    expect(after).toHaveLength(24);
+    expect(after).not.toEqual(before);
+    await expect(again(phone)).toBeVisible();
+  });
+
+  await test.step('and so is going to another order and back', async () => {
     const before = await names(phone);
     await sort(phone).selectOption('Name A to Z');
     await expect(phone).toHaveURL(/\/cocktails\/$/);
     expect(await names(phone)).toEqual(sorted);
+    await expect(again(phone)).toBeHidden();
     await sort(phone).selectOption('Random');
     await expect(phone).toHaveURL(/sort=random$/);
     expect(await names(phone)).not.toEqual(before);
@@ -90,6 +106,8 @@ test('search and "In stock only" leave the shuffle in its order', async ({ stack
   expect(await names(page)).toEqual(extras.filter(n => n !== 'Extra 7').slice(0, 24));
 
   await search.fill('no such drink');
+  await expect(page.getByText('No cocktails match')).toBeVisible();
+  await expect(again(page)).toBeHidden();
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.locator('[data-results-meta]')).toHaveText('60 cocktails');
   await expect(sort(page)).toHaveValue('random');
@@ -107,6 +125,7 @@ test('a link to a shuffled library is a new shuffle, and a visitor still gets th
   const four = await names(visitor);
   expect(four).toHaveLength(4);
   await expect(visitor.locator('[data-filters]')).toBeHidden();
+  await expect(again(visitor)).toBeHidden();
   await visitor.reload();
   expect(await names(visitor)).toEqual(four);
   await visitor.locator('[data-locked]').getByRole('button', { name: 'Sign in' }).click();

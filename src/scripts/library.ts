@@ -14,6 +14,7 @@ import type { Bar, Cocktail } from '../lib/types';
 const form = $<HTMLFormElement>('[data-filters]')!;
 const results = $('[data-results]')!;
 const meta = $('[data-results-meta]')!;
+const reshuffle = $<HTMLButtonElement>('[data-shuffle]')!;
 const pager = $('[data-pager]')!;
 const prev = $<HTMLButtonElement>('[data-prev]')!;
 const next = $<HTMLButtonElement>('[data-next]')!;
@@ -119,6 +120,7 @@ function renderLocked(more: number) {
 
 function showPreview() {
   form.hidden = preview;
+  reshuffle.hidden = preview || query.sort !== 'random';
   results.classList.toggle('grid--four', preview);
 }
 
@@ -143,6 +145,7 @@ async function load(scroll = false) {
     if (!page.data.length) {
       meta.textContent = '';
       results.replaceChildren(stateBlock('empty', 'No cocktails match', filtered ? 'Try a different name or ingredient, or turn off "In stock only".' : 'The library is empty for now.', filtered ? { label: 'Clear filters', onClick: clearFilters } : undefined));
+      reshuffle.hidden = true;
       pager.hidden = true;
       return;
     }
@@ -200,6 +203,8 @@ $('[data-locked-signin]')!.addEventListener('click', () => openSignIn({ then: ()
   scrollTo({ top: 0 });
   form.focus({ preventScroll: true });
 } }));
+// Picking "Random" a second time in the menu tells the page nothing, and on a Home Screen there is no reload.
+reshuffle.addEventListener('click', () => { query = { ...query, seed: newSeed(), page: 1 }; void load(); });
 prev.addEventListener('click', () => { query.page = Math.max(1, (query.page ?? 1) - 1); load(true); });
 next.addEventListener('click', () => { query.page = (query.page ?? 1) + 1; load(true); });
 
