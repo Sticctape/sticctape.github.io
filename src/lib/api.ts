@@ -147,6 +147,8 @@ export interface CocktailQuery {
   ingredient?: string;
   in_stock?: boolean;
   sort?: string;
+  /** Goes with sort "random": the same seed is the same order, so the pages of one shuffle fit together. */
+  seed?: string;
   page?: number;
 }
 
@@ -156,6 +158,7 @@ export function listCocktails(query: CocktailQuery, signal?: AbortSignal) {
   if (query.ingredient) p.set('ingredient', query.ingredient);
   if (query.in_stock) p.set('in_stock', 'true');
   if (query.sort) p.set('sort', query.sort);
+  if (query.seed) p.set('seed', query.seed);
   if (query.page && query.page > 1) p.set('page', String(query.page));
   const qs = p.toString();
   return api<CocktailPage>(`/cocktails${qs ? `?${qs}` : ''}`, { signal }).then(r => ({ ...r, data: r.data.map(withPhotos) }));

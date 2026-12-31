@@ -28,6 +28,7 @@ const fields = {
 };
 
 const SORTS = new Set([...fields.sort.options].map(o => o.value));
+const newSeed = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(36)).join('');
 let query: CocktailQuery = readUrl();
 let ctrl: AbortController | null = null;
 let shown: Cocktail[] = []; // the cards on screen
@@ -37,13 +38,19 @@ let preview = !getSession();
 
 function readUrl(): CocktailQuery {
   const p = new URLSearchParams(location.search);
-  const sort = p.get('sort') ?? 'name';
+  const asked = p.get('sort') ?? 'name';
+  const sort = SORTS.has(asked) ? asked : 'name';
+  // Back from a drink's page finds the shuffle as it was. A reload is a new one, and that starts at its first page.
+  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  const kept: unknown = visit?.type === 'reload' ? null : history.state?.seed;
+  const seed = sort !== 'random' ? undefined : typeof kept === 'string' ? kept : newSeed();
   return {
     q: (p.get('q') ?? '').slice(0, 80),
     ingredient: (p.get('ingredient') ?? '').slice(0, 80),
     in_stock: p.get('in_stock') === '1',
-    sort: SORTS.has(sort) ? sort : 'name',
-    page: Math.max(1, Number.parseInt(p.get('page') ?? '1', 10) || 1),
+    sort,
+    seed,
+    page: seed && seed !== kept ? 1 : Math.max(1, Number.parseInt(p.get('page') ?? '1', 10) || 1),
   };
 }
 
@@ -55,7 +62,8 @@ function writeUrl() {
   if (query.sort && query.sort !== 'name') p.set('sort', query.sort);
   if (query.page && query.page > 1) p.set('page', String(query.page));
   const qs = p.toString();
-  history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+  // Not in the address: a link to a shuffled library is a new shuffle for whoever opens it.
+  history.replaceState(query.seed ? { seed: query.seed } : null, '', qs ? `?${qs}` : location.pathname);
 }
 
 function syncForm() {
@@ -161,7 +169,7 @@ async function load(scroll = false) {
 }
 
 function clearFilters() {
-  query = { sort: query.sort, page: 1 };
+  query = { sort: query.sort, seed: query.seed, page: 1 };
   syncForm();
   load();
 }
@@ -174,6 +182,8 @@ form.addEventListener('input', e => {
     ingredient: fields.ingredient.value.trim(),
     in_stock: fields.in_stock.checked,
     sort: fields.sort.value,
+    // Picking "Random" shuffles. A search or a filter after that only takes drinks away, the rest stay in their order.
+    seed: fields.sort.value === 'random' ? query.seed ?? newSeed() : undefined,
     page: 1,
   };
   clearTimeout(debounce);
