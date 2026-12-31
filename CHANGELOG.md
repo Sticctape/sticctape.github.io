@@ -17,7 +17,7 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ### Added
 
-- **Old nights can be deleted from the stats page.** Tick as many as you like, or tick every night without a drink in one go. A box says which of them had drinks before anything is gone. The night that is open can't be deleted. Tabs and bottle levels stay as they are. ([SITE](https://github.com/Sticctape/sticctape.github.io/pull/SITE)) Needs: [InventoryAPI 52](https://github.com/Sticctape/InventoryAPI/pull/52).
+- **Old nights can be deleted from the stats page.** Tick as many as you like, or tick every night without a drink in one go. A box says which of them had drinks before anything is gone. The night that is open can't be deleted. Tabs and bottle levels stay as they are. ([#58](https://github.com/Sticctape/sticctape.github.io/pull/58)) Needs: [InventoryAPI 52](https://github.com/Sticctape/InventoryAPI/pull/52).
 
 ### Fixed
 
