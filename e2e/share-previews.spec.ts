@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE_DIR } from './support/paths.ts';
-import { expect, test, type Stack } from './support/test.ts';
+import { expect, signIn, test, type Stack } from './support/test.ts';
 
 /** The public address of the site. The tags must name it in full, whatever address the page was asked for on. */
 const PUBLIC = 'https://streeter.cc';
@@ -110,14 +110,30 @@ test('a link to an unknown drink, or one from another bar, gives nothing away', 
   });
 });
 
+// In the real library this one is named after a person. The API keeps it for people who sign in (src/library-preview.ts there).
+test('the drink that is kept from visitors opens once somebody signs in, and its link says nothing', async ({ stack, open }) => {
+  const LINK = '/cocktail/?s=captains-ideal-daiquiri';
+  const page = await lookLikeAChatApp(stack, LINK);
+  expectPlainPage(page);
+  expect(page.html).not.toMatch(/captain|daiquiri/i);
+
+  const phone = await open(LINK, { device: 'phone' });
+  await expect(phone.locator('[data-detail]')).toContainText('We could not find that cocktail');
+  await expect(phone.locator('body')).not.toContainText(/captain/i);
+  await signIn(phone, 'customer');
+  await expect(phone.getByRole('heading', { level: 1 })).toHaveText('Captain\'s Ideal Daiquiri');
+  await expect(phone).toHaveTitle('Captain\'s Ideal Daiquiri | Streeters');
+});
+
 test('an apostrophe or an & in a drink\'s words reads as one everywhere', async ({ stack, open }) => {
   // Bar Assistant sends these texts escaped for HTML.
   stack.ba.cocktail('amelia').garnish = 'A sailor\'s knot & "luck"';
-  const ASHLEY = 'Dark rum, lime and raspberry. Ashley\'s house daiquiri.';
+  const WORDS = 'The captain\'s house drink, tart and dark.';
+  stack.ba.cocktail('amelia').description = WORDS;
 
   await test.step('on the drink\'s page', async () => {
-    const phone = await open('/cocktail/?s=ashleys-ideal-daiquiri', { device: 'phone', as: 'customer' });
-    await expect(phone.locator('.detail__desc')).toHaveText(ASHLEY);
+    const phone = await open('/cocktail/?s=amelia', { device: 'phone', as: 'customer' });
+    await expect(phone.locator('.detail__desc')).toHaveText(WORDS);
   });
   await test.step('in the recipe', async () => {
     const page = await open('/cocktail/?s=amelia', { as: 'friend' });
@@ -125,7 +141,7 @@ test('an apostrophe or an & in a drink\'s words reads as one everywhere', async 
     await expect(page.locator('.detail__body')).toContainText('A sailor\'s knot & "luck"');
   });
   await test.step('in a link', async () => {
-    expect((await lookLikeAChatApp(stack, '/cocktail/?s=ashleys-ideal-daiquiri')).tag('og:description')).toBe(ASHLEY);
+    expect((await lookLikeAChatApp(stack, '/cocktail/?s=amelia')).tag('og:description')).toBe(WORDS);
   });
 });
 

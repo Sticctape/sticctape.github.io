@@ -246,8 +246,8 @@ Every drink the bar knows how to make, with a search and a few filters.
 If it says "No cocktails match", tap **Clear filters** and start over.
 
 **Without a sign-in** the page shows four drinks and no search or filters. Below them it fades out, with a **Sign in** button that
-opens the whole library right there. The four change once a day and are the same for everybody, so reloading the page doesn't show
-more. They are picked from the drinks the bar can make.
+opens the whole library right there. The first one is always The Squirming Coil. The other three change once a day, are the same for
+everybody, so reloading the page doesn't show more, and are picked from the drinks the bar can make.
 
 ## Share a drink
 
@@ -259,6 +259,9 @@ more. They are picked from the drinks the bar can make.
 3. On a phone, pick the app and the person. On a computer without a share window you see "Link copied." Paste it wherever you like.
 
 In most chat apps the link shows the drink's name, a line about it and its photo. Amounts are never in there.
+
+One drink is the exception, because it is named after a person. Its link shows no name and no photo, and the page says "We could not
+find that cocktail" until you sign in.
 
 Good to know:
 
