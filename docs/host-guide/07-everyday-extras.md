@@ -15,7 +15,7 @@ Text in **bold** is exactly what you see on the screen. "Account menu" is the bu
 | [Share a drink](#share-a-drink) | none |
 | [My tab, for guests](#my-tab-for-guests) | any, on a tab |
 | [Guest thumbs](#guest-thumbs) | any, on a tab |
-| [The song now playing](#the-song-now-playing) | owner, not set up yet |
+| [The song now playing](#the-song-now-playing) | owner to connect it, any to see it |
 
 ## Drink of the week
 
@@ -335,22 +335,33 @@ Good to know:
 
 ## The song now playing
 
-This is **not set up yet**, so guests see nothing. Once it is, everyone who is signed in sees the song on your Spotify at the top of tonight's menu while the bar is open, and you see it on the bar queue.
+While the bar is open, everyone who is signed in sees the song on your Spotify at the top of tonight's menu, and you see it on the bar queue. Someone who isn't signed in sees nothing of it.
 
-What it will take:
+**What you need:** nothing on the night. Just play music on your Spotify account. **Address, for the owner:** https://streeter.cc/now-playing/ (account menu, **Now playing**)
 
-1. You need a Spotify account with Premium.
-2. Sign in as owner on https://streeter.cc/now-playing/ (account menu, **Now playing**). It should say **Spotify is not set up yet**, with the steps written out.
-3. Follow the link to the Spotify developer dashboard and create an app there. Copy the redirect address from the page into it. Then add your own Spotify account to the app's user list, under User Management.
-4. In Cloudflare, open the Worker called streeter-api, then Settings, then Variables and Secrets. Add the app's Client ID and its secret under the two names the page gives you. Never put them anywhere else.
-5. Go back to the page. It should now say **Not connected**. Tap **Connect Spotify** and approve it on Spotify's own page.
-6. You come back to the site and see "Spotify is connected" and the date the approval ends.
+It has been connected since 2026-12-30.
+
+### Renew it before June 29, 2027
+
+Spotify ends every approval after 180 days, and nothing reminds you. Put the date in your calendar.
+
+1. Sign in as owner and open the account menu, then **Now playing**. The page shows the date the approval ends.
+2. Tap **Renew** and approve it on Spotify's own page.
+3. You come back to the site and see the new date. Put that one in your calendar too.
+
+### When no song shows
+
+1. Check that the bar is open. The menu and the queue only show a song while it is.
+2. Check that music is really playing, on the Spotify account you connected. Nothing shows while it is paused or during ads and podcasts.
+3. Wait a moment. A new song can take up to about 40 seconds to appear.
+4. Open **Now playing** as owner. It shows whether Spotify is connected and what it hears right now, also while the bar is closed.
+5. If it says **Not connected**, tap **Connect Spotify**.
+6. If it says **Spotify is not set up yet**, the two values from Spotify are missing in Cloudflare. The page has the steps written out.
 
 Good to know:
 
-- Steps 3 and 4 are needed only once. The approval ends after 180 days and nothing reminds you, so put the date in your calendar. Tap **Renew** before then.
 - The site can only see what is playing. It can't control your music or read your playlists.
-- Nothing shows while the music is paused or during ads and podcasts. A new song can take up to about 40 seconds to appear.
+- It needs Spotify Premium on the account that owns the Spotify app.
 - **Disconnect** turns it off again.
 
 ## Not tried yet
@@ -361,7 +372,7 @@ Good to know:
 - The shared pot for new guests was tested on a computer, never with a house full of people.
 - A shared drink link was not sent through a real chat app.
 - Real thumbs were never turned into a rating yet. On 2026-12-28 no drink on the live site had a thumb. After a party where three or more guests rated the same drink, look in Bar Assistant the next morning for a rating by "Guests" on it.
-- Spotify was never connected for real. That it needs Premium, and your account on the app's user list, comes from the site's own notes and was not checked with Spotify.
+- Spotify is connected and the owner page showed a real song on 2026-12-30. The song on the menu and the bar queue was not seen on the live site yet, because the bar was closed.
 - The limits per 24 hours for creating and finding drinks come from the code. The settings on the server were not looked up.
 
 Next: [When something goes wrong](08-when-something-goes-wrong.md)
