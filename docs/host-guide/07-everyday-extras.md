@@ -197,7 +197,7 @@ Every drink of a night on one receipt, like the one each guest has for their own
 2. Switch off **Guests** to leave the names off, and **Pour cost** to leave off what it really cost you. Do that before you hand it around.
 3. Tap **Print** or **Share**. What you switched off is not on those either.
 
-**How the prices work.** A drink costs about five times what its pour costs, like at a bar, and never less than $6. Customs are always $18. The pour is the recipe's amounts at the price of each bottle. The note under the receipt says where those prices came from:
+**How the prices work.** A drink costs about five times what its pour costs, like at a bar, and never less than $6. Customs are always $18. If a drink has a price on your menu in Bar Assistant, that price counts instead. The pour is the recipe's amounts at the price of each bottle. The note under the receipt says where those prices came from:
 
 | In the note | Where the price comes from | How to change it |
 |---|---|---|
@@ -208,7 +208,8 @@ Every drink of a night on one receipt, like the one each guest has for their own
 Good to know:
 
 - Guests see the same prices on their own receipts, so those add up to the party receipt. They never see what a pour or a bottle cost.
-- A drink without a recipe, such as most customs, is under **Not counted**. If you [say what you made](02-run-the-night.md#make-it-and-write-down-what-it-was) and pick it from the library, it counts. Do that before you close the bar.
+- A drink without a recipe, such as most customs, is under **Not counted**. Its price is made up: $18 for a custom, $11 to $16 for anything else. If you [say what you made](02-run-the-night.md#make-it-and-write-down-what-it-was) and pick it from the library, it counts. Do that before you close the bar.
+- Somebody who ordered on the kiosk more than once is one guest, as long as they typed the same name. Guests with the same name on their own phones have their tab code behind it.
 - A new bottle price changes the receipts of past nights too.
 
 ### Save the numbers as a CSV file

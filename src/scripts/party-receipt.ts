@@ -46,7 +46,7 @@ function explain(r: PartyReceipt) {
   const bottles = (label: string, names: string[]) => (names.length ? h('p', {}, h('strong', {}, `${label}: `), `${names.join(', ')}.`) : null);
   note.replaceChildren(
     h('h2', {}, 'Where the prices come from'),
-    h('p', {}, 'A drink is about five times what its pour costs, like at a bar. Customs are always $18. Guests see the same prices on their own receipt, never the pour.'),
+    h('p', {}, 'A drink is about five times what its pour costs, like at a bar. Customs are always $18, a price on the menu in Bar Assistant wins, and a drink without a recipe gets a made-up one. Guests see the same prices on their own receipt, never the pour.'),
     ...[
       bottles('What you paid', r.cost.paid),
       bottles('Price in Bar Assistant', r.cost.listed),

@@ -357,7 +357,8 @@ html.has-cartbar .site-footer { padding-bottom: calc(var(--sp-6) + 5rem + env(sa
   html, body { background: #fff !important; color: #000 !important; }
   .backdrop, .site-header, .site-footer, .skip-link, .cart-bar, .toasts, .no-print, .orders-foot { display: none !important; }
   .receipt { box-shadow: none; -webkit-mask: none; mask: none; animation: none; background: #fff; width: 72mm; padding: 2mm 0; margin: 0 auto; }
-  .receipt__lines li, .receipt__totals div, .receipt__foot { break-inside: avoid; }
+  .receipt__lines li, .receipt__totals div, .receipt__foot, .receipt__barcode { break-inside: avoid; }
+  .receipt__foot, .receipt__barcode { break-after: avoid; }
   .receipt__barcode { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .receipt-page { padding: 0; width: auto; }
 }
