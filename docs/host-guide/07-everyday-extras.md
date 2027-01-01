@@ -189,6 +189,28 @@ Good to know:
 2. Under **Nights**, tap a night. The newest is at the top.
 3. You see **Served**, **Drinks ordered**, **Rounds**, **Tabs**, **Customs**, **Declined**, **Cancelled** and **Avg make time**, and below that **Top drinks**, **Top tabs** and **By hour**.
 
+### Print the party receipt
+
+Every drink of a night on one receipt, like the one each guest has for their own tab. Nobody pays anything.
+
+1. Tap the night, then **Party receipt**.
+2. Switch off **Guests** to leave the names off, and **Pour cost** to leave off what it really cost you. Do that before you hand it around.
+3. Tap **Print** or **Share**. What you switched off is not on those either.
+
+**How the prices work.** A drink costs about five times what its pour costs, like at a bar, and never less than $6. Customs are always $18. The pour is the recipe's amounts at the price of each bottle. The note under the receipt says where those prices came from:
+
+| In the note | Where the price comes from | How to change it |
+|---|---|---|
+| **What you paid** | The price on the bottle | On [Bottles](03-bottles-and-stock.md), open the bottle and fill in **Price paid ($)** |
+| **Price in Bar Assistant** | A price saved on the ingredient in Bar Assistant, in dollars | Change it there. It can take a few minutes to show |
+| **Guessed, no price yet** | What a bottle like that usually costs | Fill in one of the two above |
+
+Good to know:
+
+- Guests see the same prices on their own receipts, so those add up to the party receipt. They never see what a pour or a bottle cost.
+- A drink without a recipe, such as most customs, is under **Not counted**. If you [say what you made](02-run-the-night.md#make-it-and-write-down-what-it-was) and pick it from the library, it counts. Do that before you close the bar.
+- A new bottle price changes the receipts of past nights too.
+
 ### Save the numbers as a CSV file
 
 A CSV file opens in Excel, Numbers or Google Sheets.
@@ -309,7 +331,7 @@ What the buttons in **History** do:
 |---|---|
 | **Order again** | Puts a finished drink back in the round, with the same note, and the same changes as far as they are still offered. It is only there while the bar is open and the drink is not 86'd. A drink that is not on tonight's menu needs [off-menu drinks](02-run-the-night.md#drinks-that-are-not-on-the-menu) switched on, and comes back without the changes. |
 | **Request again** | Opens an old custom request, filled in again. It is only there while the bar is open. A request with something to avoid, or without alcohol, always has this button, so that is not lost. |
-| **Receipt** next to a night, or **All-time receipt** at the top | Opens the joke receipt, with a **Print** and a **Share** button. Nobody pays anything. |
+| **Receipt** next to a night, or **All-time receipt** at the top | Opens the joke receipt, with a **Print** and a **Share** button. Nobody pays anything. [How the prices work](#print-the-party-receipt). |
 
 What they can do under **Tab Options**:
 

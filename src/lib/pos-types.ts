@@ -95,10 +95,7 @@ export interface MyRounds {
   history: { night_id: string; opened_at: string; rounds: Round[] }[];
 }
 
-export interface Receipt {
-  tab: Tab;
-  night: { id: string; opened_at: string } | null;
-  lines: { name: string; for_name: string | null; qty: number; price: number }[];
+export interface ReceiptSums {
   subtotal: number;
   tax_label: string;
   tax: number;
@@ -106,6 +103,19 @@ export interface Receipt {
   tip: number;
   total: number;
   footer: string[];
+}
+export interface Receipt extends ReceiptSums {
+  tab: Tab;
+  night: { id: string; opened_at: string } | null;
+  lines: { name: string; for_name: string | null; qty: number; price: number }[];
+}
+/** Everybody's drinks of one night. Owner only: it has what they cost to pour. */
+export interface PartyReceipt extends ReceiptSums {
+  night: { id: string; opened_at: string; closed_at: string | null };
+  lines: { name: string; qty: number; price: number; cost: number | null }[]; // cost: of all of them together
+  tabs: { name: string; qty: number; total: number }[];
+  /** `unknown`: drinks without a recipe. The names are the bottles counted at what was paid, at Bar Assistant's price, and at a guess. */
+  cost: { total: number; unknown: number; paid: string[]; listed: string[]; guessed: string[] };
 }
 
 /** An ingredient poured tonight with one pour or less left, by the countdown. Staff only. */

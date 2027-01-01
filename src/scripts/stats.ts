@@ -262,6 +262,7 @@ function renderSummary(s: NightStats) {
   const t = s.totals;
   const tile = (n: string | number, l: string) => h('li', { class: 'own-tile' }, h('span', { class: 'own-tile__n' }, String(n)), h('span', { class: 'own-tile__l' }, l));
   const exportNight = h('button', { class: 'btn q-btn-md', type: 'button', onclick: (() => void downloadNight(s.night)) as EventListener }, 'CSV for this night');
+  const receipt = h('a', { class: 'btn btn--primary q-btn-md', href: `/stats/receipt/?night=${encodeURIComponent(s.night.id)}` }, 'Party receipt');
   const deleteNight = s.night.closed_at
     ? h('button', { class: 'btn btn--danger q-btn-md', type: 'button', 'data-delete-night': true, onclick: (() => void removeNights([s.night])) as EventListener }, 'Delete night')
     : null;
@@ -270,7 +271,7 @@ function renderSummary(s: NightStats) {
       h('div', {},
         h('h3', { class: 'own-night-title' }, dateLabel(s.night.opened_at)),
         h('p', { class: 'muted' }, `${clock(s.night.opened_at)} to ${s.night.closed_at ? clock(s.night.closed_at) : 'still open'}`)),
-      h('div', { class: 'own-summary__actions' }, exportNight, deleteNight)),
+      h('div', { class: 'own-summary__actions' }, receipt, exportNight, deleteNight)),
     h('ul', { class: 'own-tiles', 'aria-label': 'Totals' },
       tile(t.completed, 'Served'),
       tile(t.items, 'Drinks ordered'),

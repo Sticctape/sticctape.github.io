@@ -36,6 +36,7 @@ site, plus one small Worker for link previews. Every drink, tonight's menu and t
 | `/next-bottle/` | Owner: which bottle (or pair, or next three) adds the most cocktails, from our recipes or the bar books, plus a "what if" box. Friends and staff get a "What to bring" list of up to five bottles. Guests get nothing |
 | `/review/` | Owner only: approve, edit or reject created drinks before they reach the gallery (linked from the owner menu) |
 | `/stats/` | Owner only: nightly stats, CSV export, deleting past nights, and tab management (linked from the owner menu) |
+| `/stats/receipt/?night=<id>` | Owner only: every drink of a night on one receipt, with the guests and what it cost to pour, to print or share (linked from each night) |
 
 Any other address gets the 404 page, "Not on the menu".
 
