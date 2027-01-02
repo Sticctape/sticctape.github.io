@@ -6,7 +6,7 @@ import { cocktailUrl, ingredientLine } from '../lib/cards';
 import { openDialog, setupDialog } from '../lib/dialogs';
 import { $, drinkImage, h, stateBlock, toast } from '../lib/dom';
 import { getGuestLink, menuLink } from '../lib/guest-link';
-import { THEMES, partyDates, partyEnd, partyIsPast } from '../lib/party';
+import { THEMES, isKeepsake, partyDates, partyEnd, partyIsPast } from '../lib/party';
 import {
   createParty, deleteParty, getParty, listParties, saveParty, setPartyLive, type Party, type PartyBody, type PartyDrink, type PartySummary,
 } from '../lib/party-api';
@@ -258,7 +258,8 @@ async function showQr(p: PartySummary) {
   const url = menuLink(p.slug, link?.code);
   $('[data-qr-title]', dialog)!.textContent = p.name;
   $('[data-qr-note]', dialog)!.textContent = [
-    p.on || p.listed ? 'Opens this menu.' : 'This menu is hidden, so guests who scan this now see nothing. It works once you switch it on or let guests preview it.',
+    isKeepsake(p.slug) ? 'Opens whatever is on tonight, not only this menu, because this code is on the wooden menu from New Year\'s Eve.'
+      : p.on || p.listed ? 'Opens this menu.' : 'This menu is hidden, so guests who scan this now see nothing. It works once you switch it on or let guests preview it.',
     link?.on ? 'It signs whoever scans it in as a guest, no password needed. The link does the same, so only send it to guests.'
       : link ? 'Guests still type the guest password: signing in by scanning is switched off on the Print page.'
         : 'Could not get the sign-in code, so this one asks for the guest password. Close this and try again.',
@@ -365,7 +366,8 @@ function renderEditor() {
         p?.on ? h('p', { class: 'hint' }, 'Switch it off to change this.') : null),
       h('div', { class: 'pm-fields' },
         field('pm-name', 'Name', name),
-        field('pm-slug', 'Link', slug, p ? 'Changing this breaks QR codes you already printed.' : 'The end of the address in the QR code. Lowercase letters, numbers and hyphens.'),
+        field('pm-slug', 'Link', slug, p ? isKeepsake(p.slug) ? 'You can change this: the code on the wooden menu keeps opening tonight\'s menu.'
+          : 'Changing this breaks QR codes you already printed.' : 'The end of the address in the QR code. Lowercase letters, numbers and hyphens.'),
         field('pm-tagline', 'Tagline', textInput(d.tagline, TAGLINE_MAX, v => { d.tagline = v; }), 'One line under the name. Optional.'),
         dates,
       ),
@@ -561,7 +563,9 @@ async function toggleFromEditor() {
 async function remove() {
   const p = draft?.saved;
   if (!p) return;
-  if (!await confirmAction({ title: `Delete ${p.name}?`, body: 'The menu and its QR code stop working. This can\'t be undone.', ok: 'Delete', danger: true })) return;
+  if (!await confirmAction({ title: `Delete ${p.name}?`, body: isKeepsake(p.slug)
+    ? 'The menu is gone for good. Its QR code, the one on the wooden menu, keeps opening tonight\'s menu.'
+    : 'The menu and its QR code stop working. This can\'t be undone.', ok: 'Delete', danger: true })) return;
   try {
     await deleteParty(p.id);
     dirty = false;

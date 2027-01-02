@@ -7,7 +7,7 @@ import { cocktailCard, plainMenuCard, updateInRound } from '../lib/cards';
 import { $, h, skeletonCards, stateBlock } from '../lib/dom';
 import { cardText } from '../lib/menu-text';
 import { CAN_MAKE_URL, takesOffMenu } from '../lib/off-menu';
-import { applyTheme, partyDates, partyIsOver, partyKey } from '../lib/party';
+import { applyTheme, menuAsked, partyDates, partyIsOver, partyKey } from '../lib/party';
 import { canOrder, getSession, onSessionChange } from '../lib/session';
 import { openSignIn } from '../lib/signin';
 import { setupSong } from '../lib/song';
@@ -18,7 +18,7 @@ const chips = $('[data-menu-chips]')!;
 const banner = $('[data-menu-banner]')!;
 
 // /menu/?m=<slug> is one seasonal or party menu, and what its QR code opens; without it this is tonight's menu.
-const wanted = new URLSearchParams(location.search).get('m');
+const wanted = menuAsked(location.search);
 
 let menu: Menu | null = null;
 let bar: Bar | null = null;

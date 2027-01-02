@@ -149,6 +149,10 @@ browser window. It signs you in as a guest there. While the party is hidden, tha
 - While the party is hidden, anyone who scans the code sees **This menu isn't up**. The **QR code** box warns you
   about that. It starts working the moment you switch the party on or allow previews.
 - Do not change the **Link** after you print. The page warns you: **Changing this breaks QR codes you already printed.**
+- **The handmade wooden menu from New Year's Eve** has the code of the menu **New Years Party** on it. That one code opens
+  whatever is on tonight, also when New Years Party is off, changed or deleted. To let guests preview New Years Party itself,
+  send them the address you see after tapping **Preview**, not the link from the **QR code** box. Easier is a new party with a
+  link of its own.
 - The code for tonight's menu is a different one, without `m=` in the address. That one always opens whatever is
   on tonight, party or not.
 

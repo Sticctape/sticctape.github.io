@@ -129,6 +129,9 @@ bookmarks point at it. A menu has a name, look, sections and drinks from the lib
 - **Guests can't see a menu** before it is on, unless "Let guests preview it before it is on" is switched on.
 - **QR code** on each menu points at `/menu/?m=<menu>&signin#g=<code>`, which signs a guest in (see "QR codes that sign guests in").
   It is drawn in the browser (`src/lib/qr.ts`).
+- **A code that can't be printed again** opens tonight's menu instead of its own: `KEEPSAKES` in `src/lib/party.ts`. The one
+  there now is `new-years-party`, on the handmade wooden menu from New Year's Eve 2026. Never take it out. Without `signin`
+  in the address, which is what **Preview** opens, the menu still shows itself.
 - **Looks** are `theme-*` classes in `src/styles/party.css`. To add one: a class there (and its name in the `html:is(...)`
   list below the looks), its id in `PartyTheme` in `src/lib/types.ts`, an entry in `THEMES` in `src/lib/party.ts`, its paper
   version (see "Print pack"), and its id in `THEMES` in streeter-api's `src/parties.ts`. `npm run check` reports errors
@@ -148,6 +151,8 @@ never the guest password, and the code can only make somebody a guest. How it is
 - **The print page and the QR box on `/parties/`** ask for the code each time. If it can't be read, they draw the link without
   one and say so: guests who scan that type the password.
 - **Switch off** and **Make a new code** are on the print page, owner only.
+- **The wooden menu** (`KEEPSAKES`, see "Seasonal and party menus") has a code that outlives a new code and a new guest password,
+  with a switch of its own on the print page (`keepsake`). It is only there when streeter-api keeps such a code.
 - **`/menu/?signin` without a code** still works, for cards from before. It opens the password box. Never put a password in a URL.
 - Don't put a real code in a test, a screenshot or an issue. The mock API's is `0123456789abcdef01234567`.
 

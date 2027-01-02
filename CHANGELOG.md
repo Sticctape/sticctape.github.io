@@ -15,7 +15,10 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-Empty. Everything merged so far is live.
+### Changed
+
+- **The QR code on the wooden menu from New Year's Eve opens tonight's menu,** whatever is on. It was made for the New Years Party menu and would have said "This menu isn't up" once that one is switched off. The Menus page and the print page say so where it matters, and the party's own preview still shows the party. ([#63](https://github.com/Sticctape/sticctape.github.io/pull/63))
+- **That code keeps signing guests in,** also after a new sign-in code or a new guest password, because the wooden menu can't be printed again. The cards from New Year's Eve have the same code, so they keep working too. The owner has a switch for it on the print page. ([#63](https://github.com/Sticctape/sticctape.github.io/pull/63)) Needs: [InventoryAPI 57](https://github.com/Sticctape/InventoryAPI/pull/57). Without it the code ends like on every other card.
 
 ## 2027-01-02
 

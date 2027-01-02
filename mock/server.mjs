@@ -44,6 +44,7 @@ const LATENCY = Number(opt('latency', 150));
 
 const COCKTAILS = JSON.parse(readFileSync(new URL('./cocktails.json', import.meta.url), 'utf8'));
 const PASSWORDS = { own: 'owner', stf: 'staff', frd: 'friend', cus: 'customer' };
+const WOODEN_CODE = '76543210fedcba9876543210'; // the code that is kept, see KEEPSAKES in src/lib/party.ts
 const SPEC_ROLES = ['owner', 'staff', 'friend'];
 const QUEUE_ROLES = ['owner', 'staff'];
 const DRINK_IMG = new URL('./photos/', import.meta.url);
@@ -68,7 +69,7 @@ function seed() {
     open: !flag('closed'),
     tokens: new Map(), // token -> { role, jti, exp }
     loginHits: new Map(),
-    guestLink: { on: true, code: '0123456789abcdef01234567' },
+    guestLink: { on: true, code: '0123456789abcdef01234567', keepsake: true },
   };
 }
 seed();
@@ -187,8 +188,9 @@ async function api(req, res, path, url) {
   if (method === 'GET' && path === '/me') return send(200, { role });
   // Signing in with the code from a scanned card. Mirrors InventoryAPI src/guest-link.ts.
   if (method === 'POST' && path === '/login/link') {
-    const { on, code } = state.guestLink;
-    if (!on || (await readJson(req))?.code !== code) return send(403, { error: 'That code no longer signs you in', code: 'link_off' });
+    const { on, code, keepsake } = state.guestLink;
+    const given = (await readJson(req))?.code;
+    if (!on || !(given === WOODEN_CODE ? keepsake : given === code)) return send(403, { error: 'That code no longer signs you in', code: 'link_off' });
     return send(200, { ok: true, role: 'customer', token: issueToken('customer') });
   }
   if (path === '/guest-link') {
@@ -199,8 +201,9 @@ async function api(req, res, path, url) {
       const body = await readJson(req);
       if (body?.renew === true) link.code = randomBytes(12).toString('hex');
       if (typeof body?.on === 'boolean') link.on = body.on;
+      if (typeof body?.keepsake === 'boolean') link.keepsake = body.keepsake;
     }
-    return send(200, { on: link.on, code: link.on ? link.code : null });
+    return send(200, { on: link.on, code: link.on ? link.code : null, keepsake: link.keepsake });
   }
   if (path.startsWith('/creator/')) {
     let cb;

@@ -1,5 +1,6 @@
 // The QR code on a card signs the guest's phone in. A phone's camera opens the address, so that is what these tests do;
 // that the drawing on the card holds this address is in print-pack.spec.ts.
+import { createHash } from 'node:crypto';
 import { openBar, scanAddress } from './support/bar.ts';
 import { expect, expectNoSidewaysScroll, PASSWORDS, signIn, test, type Page, type Role, type Stack } from './support/test.ts';
 
@@ -318,4 +319,136 @@ test('the QR code on the Menus page signs guests in too', async ({ stack, open }
   await page.locator('.pm-row').getByRole('button', { name: 'QR code' }).click();
   await expect(dialog.locator('[data-qr-note]')).toContainText('Guests still type the guest password');
   await expect(dialog.locator('[data-qr-url]')).toHaveText('https://streeter.cc/menu/?m=nye&signin');
+});
+
+test('the code on the handmade wooden menu signs guests in on whatever is on tonight, long after its own party', async ({ stack, open }) => {
+  await openBar(stack);
+  interface Menu { id: string }
+  const make = async (body: object) => (await stack.api<{ party: Menu }>('/parties', { method: 'POST', as: 'owner', body })).body.party;
+  const flip = async (menu: Menu, live: boolean) =>
+    expect((await stack.api(`/parties/${menu.id}/live`, { method: 'POST', as: 'owner', body: { live } })).status).toBe(200);
+  const party = await make({ name: 'New Years Party', slug: 'new-years-party', theme: 'nye', sections: [{ name: 'Tonight', items: [{ slug: 'final-ward' }] }] });
+  const winter = await make({ kind: 'season', name: 'Winter', slug: 'winter', theme: 'winter', sections: [{ name: 'By the fire', items: [{ slug: 'amelia' }] }] });
+  const tiki = await make({ name: 'Tiki Night', slug: 'tiki', theme: 'tiki', sections: [{ name: 'Rum', items: [{ slug: 'painkiller' }] }] });
+  const sign = await scanned(stack, 'new-years-party'); // cut into wood, so this stays the same for the whole test
+  const title = (page: Page) => page.locator('[data-menu-title]');
+  const theme = (page: Page) => page.evaluate(() => [...document.documentElement.classList].filter(c => c.startsWith('theme-')));
+
+  await flip(party, true);
+  const early = await open(sign, { device: 'phone' });
+  await says(early, 'Signed in as guest.');
+  await expect(title(early)).toHaveText('New Years Party');
+
+  await test.step('the party ends: that phone follows, and a new scan opens the regular menu', async () => {
+    await flip(party, false);
+    await early.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); // unlocked again
+    await expect(early.getByRole('button', { name: /^Add an? Amelia/ })).toBeVisible(); // only on the regular menu
+    await expect(title(early)).toHaveText("Tonight's menu");
+    const phone = await open(sign, { device: 'phone' });
+    await says(phone, 'Signed in as guest.');
+    await expect(title(phone)).toHaveText("Tonight's menu");
+    await expect(phone.getByRole('button', { name: /^Add a Final Ward/ })).toBeVisible();
+    await expect(phone.locator('[data-menu-banner]')).toBeHidden();
+    expect(await theme(phone)).toEqual([]);
+  });
+
+  await test.step('a seasonal menu, and another party on top of it', async () => {
+    for (const [menu, name, drink, look] of [[winter, 'Winter', 'Amelia', 'theme-winter'], [tiki, 'Tiki Night', 'Painkiller', 'theme-tiki']] as const) {
+      await flip(menu, true);
+      const phone = await open(sign, { device: 'phone' });
+      await says(phone, 'Signed in as guest.');
+      await expect(title(phone)).toHaveText(name);
+      await expect(phone.getByRole('button', { name: new RegExp(`^Add an? ${drink}`) })).toBeVisible();
+      expect(await theme(phone)).toEqual([look]);
+    }
+  });
+
+  await test.step('the owner gets tonight\'s menu from it too, and can still preview the old party', async () => {
+    const owner = await open(sign, { as: 'owner' });
+    await expect(title(owner)).toHaveText('Tiki Night');
+    await owner.goto('/parties/');
+    await owner.locator('.pm-row', { hasText: 'New Years Party' }).getByRole('link', { name: 'Preview' }).click();
+    await expect(title(owner)).toHaveText('New Years Party');
+  });
+
+  await test.step('the Menus page and the print page know what this code does', async () => {
+    const owner = await open('/parties/', { as: 'owner' });
+    await owner.locator('.pm-row', { hasText: 'New Years Party' }).getByRole('button', { name: 'QR code' }).click();
+    const note = owner.locator('#qr-dialog [data-qr-note]');
+    await expect(note).toContainText('Opens whatever is on tonight, not only this menu, because this code is on the wooden menu');
+    await expect(note).not.toContainText('see nothing');
+    await owner.goto('/print/?m=new-years-party&sheet=qr');
+    await expect(owner.locator('.pk-card').first().getByRole('img', { name: `QR code for https://streeter.cc${sign}`, exact: true })).toBeVisible();
+    await expect(owner.locator('[data-pk-notes]')).toBeEmpty();
+  });
+
+  await test.step('its party is deleted for good', async () => {
+    const owner = await open(`/parties/#${party.id}`, { as: 'owner' });
+    await expect(owner.getByText('You can change this: the code on the wooden menu keeps opening tonight\'s menu.')).toBeVisible();
+    await owner.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(owner.locator('#confirm-dialog')).toContainText('the one on the wooden menu, keeps opening tonight\'s menu.');
+    await owner.locator('#confirm-dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await says(owner, 'New Years Party deleted');
+    const phone = await open(sign, { device: 'phone' });
+    await says(phone, 'Signed in as guest.');
+    await expect(title(phone)).toHaveText('Tiki Night');
+  });
+});
+
+test('the wooden menu keeps signing guests in after a new code, until the owner switches just that one off', async ({ stack, open }) => {
+  const sign = await scanned(stack, 'new-years-party');
+  // What is done once by hand, see "One code is kept" in InventoryAPI's README.
+  await stack.sql("INSERT INTO settings (key, value, updated_at) VALUES ('guest_link_keepsake', ?, '2027-01-02')",
+    createHash('sha256').update(sign.split('#g=')[1]!).digest('hex'));
+  await change(stack, { renew: true });
+  const { body: { code } } = await stack.api<{ code: string }>('/guest-link', { as: 'staff' });
+  const newCard = `/menu/?signin#g=${code}`;
+  const worksWith = async (address: string) => says(await open(address, { device: 'phone' }), 'Signed in as guest.');
+  const refuses = async (address: string) => expect((await open(address, { device: 'phone' })).locator('#signin-error')).toHaveText(OLD_CARD);
+  await worksWith(sign);
+  await worksWith(newCard);
+
+  const page = await open('/print/?sheet=qr', { as: 'owner' });
+  const box = page.locator('[data-pk-code]');
+  const dialog = page.locator('#confirm-dialog');
+
+  await test.step('another new code: the box says that the wooden menu keeps working, and it does', async () => {
+    await expect(box).toContainText('The wooden menu signs guests in too');
+    await box.getByRole('button', { name: 'Make a new code' }).click();
+    await expect(dialog).toContainText('The wooden menu and the cards and links from New Year\'s Eve 2026 have another code. They keep working until you switch off the wooden menu.');
+    await dialog.getByRole('button', { name: 'Make a new code' }).click();
+    await says(page, 'New code made. Print new cards.');
+    await refuses(newCard);
+    await worksWith(sign);
+  });
+
+  await test.step('its own switch leaves the other cards alone', async () => {
+    const drawn = await page.locator('.pk-card').first().getByRole('img', { name: /^QR code for / }).getAttribute('aria-label');
+    await box.getByRole('button', { name: 'Switch off the wooden menu' }).click();
+    await expectNoSidewaysScroll(page, 'the question');
+    await dialog.getByRole('button', { name: 'Switch off', exact: true }).click();
+    await expect(box).toContainText('The wooden menu asks for the password');
+    await expect(box).toContainText('Scanning signs guests in');
+    await refuses(sign);
+    await worksWith(drawn!.replace('QR code for https://streeter.cc', ''));
+    await box.getByRole('button', { name: 'Switch on the wooden menu' }).click();
+    await expect(box).toContainText('The wooden menu signs guests in too');
+    await worksWith(sign);
+  });
+
+  await test.step('everything off is off for the wooden menu too', async () => {
+    await box.getByRole('button', { name: 'Switch off', exact: true }).click();
+    await expect(dialog).toContainText('The wooden menu asks for it too.');
+    await dialog.getByRole('button', { name: 'Switch off', exact: true }).click();
+    await expect(box).toContainText('Scanning asks for the password');
+    await expect(box).not.toContainText('wooden menu');
+    await refuses(sign);
+  });
+
+  await test.step('staff do not see the switch', async () => {
+    await change(stack, { on: true });
+    const staff = await open('/print/?sheet=qr', { as: 'staff' });
+    await expect(staff.locator('[data-pk-code]')).toContainText('Scanning signs guests in');
+    await expect(staff.locator('[data-pk-code]')).not.toContainText('wooden menu');
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { partyIsOver, partyIsPast } from '../src/lib/party';
+import { menuAsked, partyIsOver, partyIsPast } from '../src/lib/party';
 
 describe('when a party is over', () => {
   const at = (day: number, hour: number, minute = 0) => new Date(2027, 0, day, hour, minute);
@@ -22,5 +22,19 @@ describe('when a party is over', () => {
     expect(partyIsPast(weekend, at(3, 2))).toBe(false);
     expect(partyIsPast(weekend, at(3, 6))).toBe(true);
     expect(partyIsPast({ starts_on: null, ends_on: null }, at(3, 6))).toBe(false);
+  });
+});
+
+describe('the menu an address asks for', () => {
+  it('is the one in the address, or tonight\'s', () => {
+    expect(menuAsked('?m=nye-2026&signin')).toBe('nye-2026');
+    expect(menuAsked('?m=nye-2026')).toBe('nye-2026');
+    expect(menuAsked('?signin')).toBeNull();
+    expect(menuAsked('')).toBeNull();
+  });
+  it('is tonight\'s for the code on the wooden menu, while its preview is still the menu itself', () => {
+    expect(menuAsked('?m=new-years-party&signin')).toBeNull();
+    expect(menuAsked('?m=new-years-party')).toBe('new-years-party');
+    expect(menuAsked('?m=new-years-party-2&signin')).toBe('new-years-party-2');
   });
 });
