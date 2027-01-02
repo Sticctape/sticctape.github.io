@@ -117,7 +117,7 @@ Then print as many as you need.
 |---|---|---|
 | **Tonight's menu** | Whatever menu is on when somebody scans it | Yes, for any night. If a party is on while you print, the QR cards carry its name and look, though. With a seasonal menu on they stay neutral, so they can lie on the bar all year. The menu card and the table tent list the drinks, so they always carry the name of the menu that is on. |
 | A party or a season by name | That one menu | Only for that menu |
-| **New Years Party**, the one from New Year's Eve 2026 | Whatever menu is on when somebody scans it, because this code is on the handmade wooden menu | Yes, for any night |
+| **New Years Party**, the one from New Year's Eve 2026 | Whatever menu is on when somebody scans it, because this code is on the handmade wooden menu | The code works on any night, but the paper says New Years Party. For cards that stay out, pick **Tonight's menu**. |
 
 A menu that is hidden shows nothing to guests until you switch it on or let them preview it. On the table tent and the QR cards, the owner sees this above **Print**: "This menu is hidden, so the code opens nothing until you switch it on or let guests preview it." The paper is fine. The codes start working when you switch the menu on. When a hidden one goes off again, they go back to "This menu isn't up".
 
@@ -126,20 +126,24 @@ All of this goes for the table tent as well, the sign-in and the password includ
 ### Scanning signs guests in
 
 - The QR code has a code of its own in it, not the password. It can only make somebody a guest, for 8 hours. After that they scan the card again.
-- It is the same code on every card, tent and sign, and in the **QR code** box on the Menus page.
-- Anyone with a photo of a card can sign in as a guest too, also from outside your house, just like with a password that is printed on it. They could send orders while the bar is open. If that happens, ban their tab first ([A guest is misbehaving](08-when-something-goes-wrong.md#a-guest-is-misbehaving)), then make a new code. A new code only stops new scans: whoever is in stays in for up to 8 hours, and a password that is printed on the card still works. To shut somebody out completely, the guest password has to change and every guest has to be signed out. That is a job for Cody.
+- It is the same code on every card, tent and sign, and in the **QR code** box on the Menus page. Only the handmade wooden menu and the cards from New Year's Eve 2026 have another one, see [below](#the-handmade-wooden-menu).
+- Anyone with a photo of a card can sign in as a guest too, also from outside your house, just like with a password that is printed on it. They could send orders while the bar is open. If that happens, ban their tab first ([A guest is misbehaving](08-when-something-goes-wrong.md#a-guest-is-misbehaving)), then make a new code. A new code only stops new scans: whoever is in stays in for up to 8 hours, and a password that is printed on the card still works. To shut somebody out completely, switch off the wooden menu as well, and then the guest password has to change and every guest has to be signed out. That last part is a job for Cody.
 - **Cards that don't say "No password needed"** don't have the code. They are from before the site could do this, or from a time when it was switched off. They still open the menu, and then ask for the password. Print new ones to skip that.
 
 The owner has two buttons in the box **Scanning signs guests in** on the print page, under **QR cards** and **Table tent**:
 
 | Button | What it does |
 |---|---|
-| **Switch off** | Scanning asks for the password again, on every card you printed. **Switch on** brings the same cards back to life. Print cards after you switched it on, because the code is only in what you print while it is on. |
+| **Switch off** | Scanning asks for the password again, on every card you printed and on the wooden menu. **Switch on** brings the same cards back to life. Print cards after you switched it on, because the code is only in what you print while it is on. |
 | **Make a new code** | Every card you printed so far stops signing people in, for good. They still open the menu and ask for the password. Print new cards after it. If the print page is open on another device, reload it there first. |
 
 Neither one signs out people who are already in. A new guest password also ends the codes on every printed card.
 
-**The handmade wooden menu counts as a printed card too, and it can't be printed again.** After a new code or a new guest password it still opens tonight's menu, but whoever scans it types the password. **Switch off** and **Switch on** do it no harm.
+### The handmade wooden menu
+
+The wooden menu from New Year's Eve 2026 can't be printed again, so its code is kept. It opens whatever is on tonight and signs people in as a guest, also after **Make a new code** or a new guest password. The paper cards from that party have the same code, so they keep working too.
+
+That goes for anyone with a photo of it as well. If that becomes a problem, the owner opens the print page, sheet **QR cards** or **Table tent**, and taps **Switch off the wooden menu**. Scanning it then opens tonight's menu and asks for the password, and newer cards keep working. **Switch on the wooden menu** brings it back.
 
 ### The guest password on the cards
 
@@ -147,7 +151,7 @@ Neither one signs out people who are already in. A new guest password also ends 
 - Leave the box empty and the card says "No password needed" under the code, and that people who type the address have to ask at the bar for the password. With the codes switched off it says "Ask at the bar for the password".
 - The password you type goes on the paper and nowhere else. It is not saved, not sent anywhere, and it is not inside the QR code. Reload the page and the box is empty again.
 - Only ever type the **guest** password there. The friend, bar staff and owner passwords don't belong on paper.
-- **If the guest password changes later,** the old cards still open the right menu, but they don't sign anybody in any more, and the password printed on them no longer works. Print new cards.
+- **If the guest password changes later,** the old cards (not the ones from New Year's Eve 2026) still open the right menu, but they don't sign anybody in any more, and the password printed on them no longer works. Print new cards.
 - People who are already signed in when the password changes stay in until their 8 hours are up.
 - The password can't be changed on the site itself. That is a job for Cody.
 
@@ -156,6 +160,8 @@ Neither one signs out people who are already in. A new guest password also ends 
 - Changing the **Link** of a menu. The page warns about it: "Changing this breaks QR codes you already printed."
 - Deleting the menu.
 - **Make a new code**, **Switch off** or a new guest password: the card still opens the menu, but guests have to type the password.
+
+None of this breaks the [wooden menu](#the-handmade-wooden-menu), except **Switch off**.
 
 Changing the drinks, the name or the look breaks nothing. The card just shows the old name.
 

@@ -366,7 +366,8 @@ function renderEditor() {
         p?.on ? h('p', { class: 'hint' }, 'Switch it off to change this.') : null),
       h('div', { class: 'pm-fields' },
         field('pm-name', 'Name', name),
-        field('pm-slug', 'Link', slug, p ? 'Changing this breaks QR codes you already printed.' : 'The end of the address in the QR code. Lowercase letters, numbers and hyphens.'),
+        field('pm-slug', 'Link', slug, p ? isKeepsake(p.slug) ? 'You can change this: the code on the wooden menu keeps opening tonight\'s menu.'
+          : 'Changing this breaks QR codes you already printed.' : 'The end of the address in the QR code. Lowercase letters, numbers and hyphens.'),
         field('pm-tagline', 'Tagline', textInput(d.tagline, TAGLINE_MAX, v => { d.tagline = v; }), 'One line under the name. Optional.'),
         dates,
       ),

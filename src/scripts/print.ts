@@ -6,7 +6,7 @@ import { site } from '../content/site';
 import { ApiError, getMenu, getPartyMenu } from '../lib/api';
 import { formatMl, formatOz } from '../lib/batch';
 import { $, h, stateBlock, toast } from '../lib/dom';
-import { getGuestLink, menuLink, newGuestCode, switchGuestLink, type GuestLink } from '../lib/guest-link';
+import { getGuestLink, menuLink, newGuestCode, switchGuestLink, switchKeepsake, type GuestLink } from '../lib/guest-link';
 import { isKeepsake, partyDates } from '../lib/party';
 import { listParties, type PartySummary } from '../lib/party-api';
 import { planPrep, splitDrinks, type PrepRow } from '../lib/prep';
@@ -141,17 +141,33 @@ function scanControls() {
   const buttons = link.on ? [
     change('Switch off', () => switchGuestLink(false), 'Scanning asks for the password now.', {
       title: 'Switch off signing in by scanning?', ok: 'Switch off', danger: true,
-      body: 'Every card asks for the guest password instead, also the ones you already printed. Switch it back on and the same cards work again. Guests who are signed in stay signed in.',
+      body: 'Every card asks for the guest password instead, also the ones you already printed. Switch it back on and the same cards work again. Guests who are signed in stay signed in.'
+        + (link.keepsake ? ' The wooden menu asks for it too.' : ''),
     }),
     change('Make a new code', newGuestCode, 'New code made. Print new cards.', {
       title: 'Make a new code?', ok: 'Make a new code', danger: true,
-      body: 'For when a card or the link got around. A guest password that is printed on the card keeps working. Cards you already printed stop signing guests in for good and ask for the password, so print new ones. The wooden menu from New Year\'s Eve is one of them: it keeps opening tonight\'s menu, but it asks for the password from then on. Guests who are signed in stay signed in.',
+      body: 'For when a card or the link got around. A guest password that is printed on the card keeps working. Cards you already printed stop signing guests in for good and ask for the password, so print new ones. Guests who are signed in stay signed in.'
+        + (link.keepsake ? ' The wooden menu and the cards from New Year\'s Eve 2026 have a code of their own, so they keep working.' : ''),
     }),
   ] : [change('Switch on', () => switchGuestLink(true), 'Scanning signs guests in again.')];
+  // While everything is off there is nothing to say about one code.
+  const keepsake = !link.on || link.keepsake === undefined || !isOwner() ? [] : [
+    h('p', {}, h('strong', {}, link.keepsake ? 'The wooden menu signs guests in too' : 'The wooden menu asks for the password')),
+    h('p', { class: 'hint' }, link.keepsake
+      ? 'It has a code of its own, and so do the cards from New Year\'s Eve 2026. That one keeps working after a new code or a new guest password.'
+      : 'Its code is switched off, and so are the cards from New Year\'s Eve 2026. They still open tonight\'s menu.'),
+    h('div', { class: 'pk-code__do' }, link.keepsake
+      ? change('Switch off the wooden menu', () => switchKeepsake(false), 'The wooden menu asks for the password now.', {
+        title: 'Switch off the wooden menu?', ok: 'Switch off', danger: true,
+        body: 'It still opens tonight\'s menu, but whoever scans it types the guest password. The cards from New Year\'s Eve 2026 have the same code, so they do that too. Newer cards keep signing guests in. You can switch it back on.',
+      })
+      : change('Switch on the wooden menu', () => switchKeepsake(true), 'The wooden menu signs guests in again.')),
+  ];
   return h('div', { class: 'pk-code', 'data-pk-code': true },
     h('p', {}, h('strong', {}, link.on ? 'Scanning signs guests in' : 'Scanning asks for the password')),
     h('p', { class: 'hint' }, link.on ? 'No password needed. The code only ever makes somebody a guest.' : 'Signing in by scanning is switched off, on every card.'),
-    isOwner() ? h('div', { class: 'pk-code__do' }, ...buttons) : null);
+    isOwner() ? h('div', { class: 'pk-code__do' }, ...buttons) : null,
+    ...keepsake);
 }
 
 /** Whole-number box that keeps the last good value while someone is typing. `cleared` runs instead when it is left empty. */

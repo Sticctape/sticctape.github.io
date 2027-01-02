@@ -151,6 +151,8 @@ never the guest password, and the code can only make somebody a guest. How it is
 - **The print page and the QR box on `/parties/`** ask for the code each time. If it can't be read, they draw the link without
   one and say so: guests who scan that type the password.
 - **Switch off** and **Make a new code** are on the print page, owner only.
+- **The wooden menu** (`KEEPSAKES`, see "Seasonal and party menus") has a code that outlives a new code and a new guest password,
+  with a switch of its own on the print page (`keepsake`). It is only there when streeter-api keeps such a code.
 - **`/menu/?signin` without a code** still works, for cards from before. It opens the password box. Never put a password in a URL.
 - Don't put a real code in a test, a screenshot or an issue. The mock API's is `0123456789abcdef01234567`.
 

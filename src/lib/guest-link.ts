@@ -3,11 +3,15 @@ import { site } from '../content/site';
 import { api } from './api';
 import type { Role } from './types';
 
-/** `code` is null while signing in by scanning is switched off. */
-export interface GuestLink { on: boolean; code: string | null }
+/**
+ * `code` is null while signing in by scanning is switched off. `keepsake` is the switch of the code on the wooden menu (KEEPSAKES
+ * in party.ts), which a new code or a new guest password leaves alone. Not there when the API has no such code.
+ */
+export interface GuestLink { on: boolean; code: string | null; keepsake?: boolean }
 
 export const getGuestLink = (signal?: AbortSignal) => api<GuestLink>('/guest-link', { signal });
 export const switchGuestLink = (on: boolean) => api<GuestLink>('/guest-link', { method: 'POST', body: { on } });
+export const switchKeepsake = (keepsake: boolean) => api<GuestLink>('/guest-link', { method: 'POST', body: { keepsake } });
 export const newGuestCode = () => api<GuestLink>('/guest-link', { method: 'POST', body: { renew: true } });
 export const loginWithCode = (code: string) =>
   api<{ role: Role; token: string }>('/login/link', { method: 'POST', body: { code }, auth: false, timeoutMs: 8000 });
