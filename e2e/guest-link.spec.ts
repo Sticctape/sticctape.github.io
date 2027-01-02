@@ -415,7 +415,7 @@ test('the wooden menu keeps signing guests in after a new code, until the owner 
   await test.step('another new code: the box says that the wooden menu keeps working, and it does', async () => {
     await expect(box).toContainText('The wooden menu signs guests in too');
     await box.getByRole('button', { name: 'Make a new code' }).click();
-    await expect(dialog).toContainText('The wooden menu and the cards from New Year\'s Eve 2026 have a code of their own, so they keep working.');
+    await expect(dialog).toContainText('The wooden menu and the cards and links from New Year\'s Eve 2026 have another code. They keep working until you switch off the wooden menu.');
     await dialog.getByRole('button', { name: 'Make a new code' }).click();
     await says(page, 'New code made. Print new cards.');
     await refuses(newCard);

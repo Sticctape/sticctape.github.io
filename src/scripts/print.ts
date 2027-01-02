@@ -147,19 +147,19 @@ function scanControls() {
     change('Make a new code', newGuestCode, 'New code made. Print new cards.', {
       title: 'Make a new code?', ok: 'Make a new code', danger: true,
       body: 'For when a card or the link got around. A guest password that is printed on the card keeps working. Cards you already printed stop signing guests in for good and ask for the password, so print new ones. Guests who are signed in stay signed in.'
-        + (link.keepsake ? ' The wooden menu and the cards from New Year\'s Eve 2026 have a code of their own, so they keep working.' : ''),
+        + (link.keepsake ? ' The wooden menu and the cards and links from New Year\'s Eve 2026 have another code. They keep working until you switch off the wooden menu.' : ''),
     }),
   ] : [change('Switch on', () => switchGuestLink(true), 'Scanning signs guests in again.')];
   // While everything is off there is nothing to say about one code.
   const keepsake = !link.on || link.keepsake === undefined || !isOwner() ? [] : [
     h('p', {}, h('strong', {}, link.keepsake ? 'The wooden menu signs guests in too' : 'The wooden menu asks for the password')),
     h('p', { class: 'hint' }, link.keepsake
-      ? 'It has a code of its own, and so do the cards from New Year\'s Eve 2026. That one keeps working after a new code or a new guest password.'
-      : 'Its code is switched off, and so are the cards from New Year\'s Eve 2026. They still open tonight\'s menu.'),
+      ? 'It has a code of its own, the same as the cards and links from New Year\'s Eve 2026. That one keeps working after a new code or a new guest password.'
+      : 'Its code is switched off, also on the cards and links from New Year\'s Eve 2026. It still opens tonight\'s menu.'),
     h('div', { class: 'pk-code__do' }, link.keepsake
       ? change('Switch off the wooden menu', () => switchKeepsake(false), 'The wooden menu asks for the password now.', {
         title: 'Switch off the wooden menu?', ok: 'Switch off', danger: true,
-        body: 'It still opens tonight\'s menu, but whoever scans it types the guest password. The cards from New Year\'s Eve 2026 have the same code, so they do that too. Newer cards keep signing guests in. You can switch it back on.',
+        body: 'It still opens tonight\'s menu, but whoever scans it types the guest password. The cards and links from New Year\'s Eve 2026 have the same code, so they ask for it too. Newer cards keep signing guests in. You can switch it back on.',
       })
       : change('Switch on the wooden menu', () => switchKeepsake(true), 'The wooden menu signs guests in again.')),
   ];

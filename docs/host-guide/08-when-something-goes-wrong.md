@@ -47,7 +47,7 @@ Scanning a QR card is the quickest way in: it signs the phone in without a passw
 | The phone says | What it means | What to do |
 | --- | --- | --- |
 | **That password did not work. Try again.** | A typo, or an old password. | Steps 1 to 4 below. |
-| **This card can't sign you in any more. Type the password, or ask at the bar.** | The card is from before somebody made a new code or changed the guest password, or signing in by scanning is switched off, for every card or only for the wooden menu. | Type the guest password. For the next guests, open the print page as the owner and tap **QR cards**: tap **Switch on** if the box says **Scanning asks for the password**, else print new cards. |
+| **This card can't sign you in any more. Type the password, or ask at the bar.** | The card is from before somebody made a new code or changed the guest password, or signing in by scanning is switched off, for every card or only for the wooden menu. | Type the guest password. For the next guests, open the print page as the owner and tap **QR cards**: tap **Switch on** if the box says **Scanning asks for the password**. Tap **Switch on the wooden menu** if it was the wooden menu or a card from New Year's Eve 2026. Else print new cards. |
 | **Enter the password.** | The box was empty. | Type it again. |
 | **Too many attempts, try again in a minute** | There were more than 60 tries in a minute from your house. Everybody on your Wi-Fi counts together. Scans and typed passwords are counted apart. | Try the other way in, or wait one minute. If it keeps coming back, see the note below the steps. |
 | **Your browser would not save the sign-in. Allow cookies for this site or free up some space, then try again.** | The password was right, but the browser refuses to keep it. That happens when the browser blocks cookies for this site or the phone is full. | Allow cookies for the site, or free up some space, then try again. |
@@ -201,8 +201,10 @@ To take it back, tap **Unban** on the same row.
 | Close **My tab** for them: no history, no cancelling, no answers to your questions | Sign them out, or stop them from reading the menu |
 | Stop drink alerts to their phone | Stop **the person**. On another phone or browser, or after signing out and tapping **Forget my tab**, they can sign in again and start a new tab with a new name. |
 
-To really keep somebody out, the guest password has to change and every guest has to be signed out. That needs the runbook.
-The QR cards you printed stop signing people in at the same moment. Everybody else then signs in again with the new password, or scans a new card. A phone that still says **Guest** at the top has to
+To really keep somebody out, first tap **Switch off the wooden menu** on the print page, sheet **QR cards**, as the owner. The
+[wooden menu](06-print-the-pack.md#the-handmade-wooden-menu) and the cards from New Year's Eve 2026 only stop signing people in
+with that button. Then the guest password has to change and every guest has to be signed out. That needs the runbook.
+All other QR cards stop signing people in at the same moment. Everybody else then signs in again with the new password, or scans a new card. A phone that still says **Guest** at the top has to
 sign out first. Their tabs are still there.
 
 Do not use **Delete** for this. It removes the tab with all its drinks from your stats for good.

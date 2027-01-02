@@ -135,15 +135,15 @@ The owner has two buttons in the box **Scanning signs guests in** on the print p
 | Button | What it does |
 |---|---|
 | **Switch off** | Scanning asks for the password again, on every card you printed and on the wooden menu. **Switch on** brings the same cards back to life. Print cards after you switched it on, because the code is only in what you print while it is on. |
-| **Make a new code** | Every card you printed so far stops signing people in, for good. They still open the menu and ask for the password. Print new cards after it. If the print page is open on another device, reload it there first. |
+| **Make a new code** | Every card you printed so far stops signing people in, for good, except the wooden menu and what has the same code ([below](#the-handmade-wooden-menu)). They still open the menu and ask for the password. Print new cards after it. If the print page is open on another device, reload it there first. |
 
-Neither one signs out people who are already in. A new guest password also ends the codes on every printed card.
+Neither one signs out people who are already in. A new guest password also ends the codes on every printed card, with the same exception.
 
 ### The handmade wooden menu
 
-The wooden menu from New Year's Eve 2026 can't be printed again, so its code is kept. It opens whatever is on tonight and signs people in as a guest, also after **Make a new code** or a new guest password. The paper cards from that party have the same code, so they keep working too.
+The wooden menu from New Year's Eve 2026 can't be printed again, so its code is kept. It opens whatever is on tonight and signs people in as a guest, also after **Make a new code** or a new guest password. The paper cards from that party have the same code, and so do links you copied from the **QR code** box before 2027, so they keep working too.
 
-That goes for anyone with a photo of it as well. If that becomes a problem, the owner opens the print page, sheet **QR cards** or **Table tent**, and taps **Switch off the wooden menu**. Scanning it then opens tonight's menu and asks for the password, and newer cards keep working. **Switch on the wooden menu** brings it back.
+That goes for anyone with a photo or such a link as well. If that becomes a problem, the owner opens the print page, sheet **QR cards** or **Table tent**, and taps **Switch off the wooden menu**. Scanning it then opens tonight's menu and asks for the password, and newer cards keep working. **Switch on the wooden menu** brings it back.
 
 ### The guest password on the cards
 
