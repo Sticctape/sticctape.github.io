@@ -15,10 +15,7 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-### Changed
-
-- **The QR code on the wooden menu from New Year's Eve opens tonight's menu,** whatever is on. It was made for the New Years Party menu and would have said "This menu isn't up" once that one is switched off. The Menus page and the print page say so where it matters, and the party's own preview still shows the party. ([#63](https://github.com/Sticctape/sticctape.github.io/pull/63))
-- **That code keeps signing guests in,** also after a new sign-in code or a new guest password, because the wooden menu can't be printed again. The cards from New Year's Eve have the same code, so they keep working too. The owner has a switch for it on the print page. ([#63](https://github.com/Sticctape/sticctape.github.io/pull/63)) Needs: [InventoryAPI 57](https://github.com/Sticctape/InventoryAPI/pull/57). Without it the code ends like on every other card.
+Empty. Everything merged so far is live.
 
 ## 2027-01-02
 
@@ -28,6 +25,8 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ### Changed
 
+- **The QR code on the wooden menu from New Year's Eve opens tonight's menu,** whatever is on. It was made for the New Years Party menu and would have said "This menu isn't up" once that one is switched off. The Menus page and the print page say so where it matters, and the party's own preview still shows the party. ([#63](https://github.com/Sticctape/sticctape.github.io/pull/63))
+- **That code keeps signing guests in,** also after a new sign-in code or a new guest password, because the wooden menu can't be printed again. The cards from New Year's Eve have the same code, so they keep working too. The owner has a switch for it on the print page. ([#63](https://github.com/Sticctape/sticctape.github.io/pull/63)) Needs: [InventoryAPI 57](https://github.com/Sticctape/InventoryAPI/pull/57). Without it the code ends like on every other card.
 - **The prices on receipts are real bar prices,** about five times what the pour costs. Guests see the price, never the cost. ([#61](https://github.com/Sticctape/sticctape.github.io/pull/61)) Needs: [InventoryAPI 55](https://github.com/Sticctape/InventoryAPI/pull/55).
 - **A printed receipt keeps its barcode,** and the top of the name is no longer cut off. ([#61](https://github.com/Sticctape/sticctape.github.io/pull/61))
 
