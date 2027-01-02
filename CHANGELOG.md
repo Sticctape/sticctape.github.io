@@ -15,6 +15,10 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
+Empty. Everything merged so far is live.
+
+## 2027-01-02
+
 ### Added
 
 - **A receipt for the whole party.** Each night on the stats page has a **Party receipt**: every drink, every guest's total and what it all really cost to pour, to print or share. Names and costs can be switched off first. The note under it says which bottle prices are what was paid and which are guesses. ([#61](https://github.com/Sticctape/sticctape.github.io/pull/61)) Needs: [InventoryAPI 55](https://github.com/Sticctape/InventoryAPI/pull/55).
