@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Party receipt" description="Owner tools: every drink of a night on one receipt. Nothing to pay." noindex>
+  <div class="container container--narrow receipt-page">
+    <nav class="crumbs no-print" aria-label="Breadcrumb">
+      <a href="/stats/">Stats</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Party receipt</span>
+    </nav>
+    <div class="receipt-controls no-print" data-receipt-controls hidden>
+      <div class="receipt-controls__show">
+        <label class="switch"><input type="checkbox" role="switch" data-show-guests checked /> Guests</label>
+        <label class="switch"><input type="checkbox" role="switch" data-show-cost checked /> Pour cost</label>
+      </div>
+      <div class="receipt-controls__btns">
+        <button class="btn btn--sm" type="button" data-receipt-print>Print</button>
+        <button class="btn btn--sm" type="button" data-receipt-share>Share</button>
+      </div>
+    </div>
+    <div data-receipt></div>
+    <aside class="receipt-note no-print" data-receipt-note hidden></aside>
+  </div>
+</Base>
+
+<script>
+  import '../../scripts/party-receipt';
+</script>

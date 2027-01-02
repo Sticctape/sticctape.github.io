@@ -268,6 +268,15 @@ export function createPos(deps) {
     for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return 11 + (h % 6);
   }
+  const priced = it => {
+    const custom = it.type === 'custom';
+    const name = custom ? `${it.made_name || 'Custom request'} + bartender's ego surcharge` : it.made_name || it.cocktail_name;
+    return { name, price: custom ? 18 : priceFor(name, it.made_slug || it.cocktail_slug), cost: custom && !it.made_slug ? null : Math.round(name.length * 23) / 100 };
+  };
+  const sums = lines => {
+    const subtotal = lines.reduce((a, l) => a + l.qty * l.price, 0);
+    return { subtotal, tax_label: 'Good vibes tax 0%', tax: 0, tip_label: 'Friendship discount 100%', tip: -subtotal, total: 0 };
+  };
   function receipt(tab, nightParam) {
     const night = nightParam === 'all' ? null : s.nights.find(n => n.id === nightParam) ?? null;
     const items = s.items.filter(it => {
@@ -276,26 +285,49 @@ export function createPos(deps) {
     }).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const lines = [];
     for (const it of items) {
-      const custom = it.type === 'custom';
-      const name = custom ? `${it.made_name || 'Custom request'} (bartender's ego surcharge)` : it.made_name || it.cocktail_name;
-      const price = custom ? 18 : priceFor(name, it.made_slug || it.cocktail_slug);
+      const { name, price } = priced(it);
       const for_name = it.for_name || null;
       const same = lines.find(l => l.name === name && l.for_name === for_name && l.price === price);
       if (same) same.qty++;
       else lines.push({ name, for_name, qty: 1, price });
     }
-    const subtotal = lines.reduce((a, l) => a + l.qty * l.price, 0);
-    const count = lines.reduce((a, l) => a + l.qty, 0);
     return {
       tab: tabView(tab),
       night: night ? { id: night.id, opened_at: night.opened_at } : null,
-      lines, subtotal, tax_label: 'Good vibes tax 0%', tax: 0, tip_label: 'Tip (paid in stories)', tip: 0, total: 0,
+      lines, ...sums(lines),
       footer: [
         '$0.00 DUE - paid in friendship',
-        count ? `${count} drink${count === 1 ? '' : 's'} served with questionable precision` : 'Nothing yet. The night is young.',
+        items.length ? `${items.length} drink${items.length === 1 ? '' : 's'} enjoyed at Streeters` : 'Nothing enjoyed yet. The night is young.',
         'No refunds on hangovers',
-        'Thank you for drinking at Streeters',
       ],
+    };
+  }
+  function partyReceipt(night) {
+    const lines = [], tabs = [];
+    let cost = 0, unknown = 0;
+    for (const it of s.items) {
+      const r = roundOf(it);
+      if (r?.night_id !== night.id || it.status !== 'completed') continue;
+      const p = priced(it);
+      const line = lines.find(l => l.name === p.name && l.price === p.price) ?? lines[lines.push({ name: p.name, qty: 0, price: p.price, cost: null }) - 1];
+      line.qty++;
+      if (p.cost === null) unknown++;
+      else { cost += p.cost; line.cost = Math.round(((line.cost ?? 0) + p.cost) * 100) / 100; }
+      const name = s.tabs.get(r.tab_id)?.name ?? 'Somebody';
+      const tab = tabs.find(t => t.name === name) ?? tabs[tabs.push({ name, qty: 0, total: 0 }) - 1];
+      tab.qty++;
+      tab.total += p.price;
+    }
+    const most = (a, b) => b.qty - a.qty || a.name.localeCompare(b.name);
+    const n = lines.reduce((a, l) => a + l.qty, 0);
+    return {
+      night: { id: night.id, opened_at: night.opened_at, closed_at: night.closed_at ?? null },
+      lines: lines.sort(most), tabs: tabs.sort(most), ...sums(lines),
+      footer: ['$0.00 DUE - paid in friendship', `${n} drinks enjoyed by ${tabs.length} guests`, 'The bartender would like to sit down now.'],
+      cost: {
+        total: Math.round(cost * 100) / 100, unknown,
+        paid: n ? ['Bourbon Whiskey', 'Falernum'] : [], listed: n ? ['Campari'] : [], guessed: n ? ['Gin', 'Maraschino Liqueur', 'Sweet Vermouth'] : [],
+      },
     };
   }
 
@@ -765,6 +797,11 @@ export function createPos(deps) {
       if (needOwner()) return true;
       const n = s.nights.find(x => x.id === m[1]);
       return n ? send(200, nightStats(n)) : err(404, 'Night not found', 'not_found'), true;
+    }
+    if (method === 'GET' && (m = /^\/stats\/nights\/([A-F0-9]{10})\/receipt$/.exec(path))) {
+      if (needOwner()) return true;
+      const n = s.nights.find(x => x.id === m[1]);
+      return n ? send(200, partyReceipt(n)) : err(404, 'Night not found', 'not_found'), true;
     }
     if (method === 'POST' && path === '/stats/nights/delete') {
       if (needOwner()) return true;

@@ -104,6 +104,7 @@ The links in the top row are there for everyone, except **Shelf**, which shows u
 | Bottles | streeter.cc/bottles/ | owner | Account menu, **Bottles** |
 | Shopping list | streeter.cc/shopping/ | owner | Account menu, **Shopping list** |
 | Stats and tabs | streeter.cc/stats/ | owner | Account menu, **Stats**, or on the queue **Bar**, then **Stats and tabs** |
+| Party receipt | streeter.cc/stats/receipt/ | owner | **Stats**, tap a night, then **Party receipt** |
 
 Good to know:
 
@@ -145,7 +146,7 @@ Step 7 matters most. Several of these pages have not been used on the live site 
 
 | Word | What it means here |
 |---|---|
-| Tab | A guest's name on this site, with everything they ordered. It is not a bill. The receipt has joke prices on it and nothing is ever due. Each tab has a short code, like K7QD, so two people with the same name don't get mixed up. |
+| Tab | A guest's name on this site, with everything they ordered. It is not a bill. The receipt has bar prices on it and nothing is ever due. Each tab has a short code, like K7QD, so two people with the same name don't get mixed up. |
 | Round | The drinks one person sends in one go, up to six. A round shows up as one ticket in the queue. |
 | Ticket | The card on the bar queue for one round, with a row for each drink. |
 | 86 | Bar talk for "we're out of it". An 86'd drink stays on the menu but can't be ordered. The list is cleared the next time you open the bar. |
