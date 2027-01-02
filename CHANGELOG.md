@@ -15,7 +15,9 @@ pages. The API behind them is its own repo, [InventoryAPI](https://github.com/St
 
 ## [Unreleased]
 
-Empty. Everything merged so far is live.
+### Changed
+
+- **The QR code on the wooden menu from New Year's Eve opens tonight's menu,** whatever is on. It was made for the New Years Party menu and would have said "This menu isn't up" once that one is switched off. It still signs guests in. The Menus page and the print page say so where it matters, and the party's own preview still shows the party.
 
 ## 2027-01-02
 

@@ -117,6 +117,7 @@ Then print as many as you need.
 |---|---|---|
 | **Tonight's menu** | Whatever menu is on when somebody scans it | Yes, for any night. If a party is on while you print, the QR cards carry its name and look, though. With a seasonal menu on they stay neutral, so they can lie on the bar all year. The menu card and the table tent list the drinks, so they always carry the name of the menu that is on. |
 | A party or a season by name | That one menu | Only for that menu |
+| **New Years Party**, the one from New Year's Eve 2026 | Whatever menu is on when somebody scans it, because this code is on the handmade wooden menu | Yes, for any night |
 
 A menu that is hidden shows nothing to guests until you switch it on or let them preview it. On the table tent and the QR cards, the owner sees this above **Print**: "This menu is hidden, so the code opens nothing until you switch it on or let guests preview it." The paper is fine. The codes start working when you switch the menu on. When a hidden one goes off again, they go back to "This menu isn't up".
 
@@ -137,6 +138,8 @@ The owner has two buttons in the box **Scanning signs guests in** on the print p
 | **Make a new code** | Every card you printed so far stops signing people in, for good. They still open the menu and ask for the password. Print new cards after it. If the print page is open on another device, reload it there first. |
 
 Neither one signs out people who are already in. A new guest password also ends the codes on every printed card.
+
+**The handmade wooden menu counts as a printed card too, and it can't be printed again.** After a new code or a new guest password it still opens tonight's menu, but whoever scans it types the password. **Switch off** and **Switch on** do it no harm.
 
 ### The guest password on the cards
 

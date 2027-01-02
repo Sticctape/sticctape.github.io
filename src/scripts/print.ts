@@ -7,7 +7,7 @@ import { ApiError, getMenu, getPartyMenu } from '../lib/api';
 import { formatMl, formatOz } from '../lib/batch';
 import { $, h, stateBlock, toast } from '../lib/dom';
 import { getGuestLink, menuLink, newGuestCode, switchGuestLink, type GuestLink } from '../lib/guest-link';
-import { partyDates } from '../lib/party';
+import { isKeepsake, partyDates } from '../lib/party';
 import { listParties, type PartySummary } from '../lib/party-api';
 import { planPrep, splitDrinks, type PrepRow } from '../lib/prep';
 import { cutColumns, menuParts, shortText, splitParts, type MenuPart } from '../lib/print-text';
@@ -145,7 +145,7 @@ function scanControls() {
     }),
     change('Make a new code', newGuestCode, 'New code made. Print new cards.', {
       title: 'Make a new code?', ok: 'Make a new code', danger: true,
-      body: 'For when a card or the link got around. A guest password that is printed on the card keeps working. Cards you already printed stop signing guests in for good and ask for the password, so print new ones. Guests who are signed in stay signed in.',
+      body: 'For when a card or the link got around. A guest password that is printed on the card keeps working. Cards you already printed stop signing guests in for good and ask for the password, so print new ones. The wooden menu from New Year\'s Eve is one of them: it keeps opening tonight\'s menu, but it asks for the password from then on. Guests who are signed in stay signed in.',
     }),
   ] : [change('Switch on', () => switchGuestLink(true), 'Scanning signs guests in again.')];
   return h('div', { class: 'pk-code', 'data-pk-code': true },
@@ -342,7 +342,7 @@ function codeNotes(): string[] {
   const p = parties.find(x => x.slug === source);
   return [
     link ? '' : 'Could not get the sign-in code, so this QR code asks for the guest password. Reload the page before you print.',
-    p && !p.on && !p.listed ? 'This menu is hidden, so the code opens nothing until you switch it on or let guests preview it.' : '',
+    p && !p.on && !p.listed && !isKeepsake(p.slug) ? 'This menu is hidden, so the code opens nothing until you switch it on or let guests preview it.' : '',
   ].filter(Boolean);
 }
 

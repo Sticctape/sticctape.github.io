@@ -19,6 +19,20 @@ export function applyTheme(theme: string | null | undefined) {
   for (const t of THEMES) root.classList.toggle(`theme-${t.id}`, t.id === theme);
 }
 
+/**
+ * Menus whose QR code is on something that can't be printed again. Scanned, that code opens whatever is on tonight, also
+ * once the menu it was made for is off, changed or deleted. This one is on the handmade wooden menu from New Year's Eve 2026.
+ */
+const KEEPSAKES = ['new-years-party'];
+export const isKeepsake = (slug: string | null | undefined) => !!slug && KEEPSAKES.includes(slug);
+
+/** The menu that /menu/ is asked for, or null for tonight's. Only QR codes have `signin`, so Preview still shows a keepsake's own menu. */
+export function menuAsked(search: string): string | null {
+  const query = new URLSearchParams(search);
+  const slug = query.get('m');
+  return isKeepsake(slug) && query.has('signin') ? null : slug;
+}
+
 /** Changes when another menu becomes tonight's, or tonight's is edited. */
 export const partyKey = (p: PartyInfo | null | undefined) => (p ? `${p.slug}@${p.version}` : '');
 
